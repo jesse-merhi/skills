@@ -2,7 +2,7 @@
 
 Use the round's models and effort from [Step 3](../SKILL.md#3-choose-a-review-mode) and [Step 4](../SKILL.md#4-repeat-rounds-until-only-minor-findings-remain) in place of harness reviewer defaults. Prefer a findings-only role configured for the exact model and effort.
 
-- **T3 Code.** Use `orchestrator_capabilities` and launch with `delegate_task`, setting effort in `target.options`. Follow `AGENTS.md` (`Model turns`) for provider selection (including Antigravity and Cursor fallbacks), effort option names and keeping fast mode off.
+- **T3 Code.** Use `orchestrator_capabilities` and launch with `delegate_task`, setting effort in `target.options` (and `runtimeMode: "auto"` for Codex from a `full-access` parent; omit otherwise). Follow `AGENTS.md` (`Model turns`) for provider selection (including Antigravity and Cursor fallbacks), effort option names and keeping fast mode off.
 - **Native Codex.** Use `spawn_agent` with `fork_turns="none"` only for supported models and settings.
 - **Native Claude Code.** Use fresh native `Agent` calls only for supported models and settings.
 - **Other harnesses.** Use native subagent tools only for models and settings they support. Require a fresh context with no inherited session history.
