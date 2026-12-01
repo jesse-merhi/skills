@@ -15,7 +15,7 @@ Give the implementer the goal, owned files, constraints and acceptance checks. L
 
 ## Codex models: Sol and Astra
 
-In T3 Code, use a Codex connection verified as signed in with ChatGPT in the provider settings. Use `orchestrator_capabilities` for the instance ID, model and effort. A display name alone does not verify sign-in. Call `delegate_task` with `role: "implementation"`, `target.providerInstanceId` set to the verified connection, `target.model: "gpt-6.2-sol"` (or `"gpt-6.2-astra"`) and `target.options: [{id: "reasoningEffort", value: "xhigh"}]`. Follow the launcher's continuation.
+In T3 Code, use a Codex connection verified as signed in with ChatGPT in the provider settings. A display name alone does not verify sign-in. Use `orchestrator_capabilities` for the instance ID, model, effort and parent `runtimeMode`. Call `delegate_task` with `role: "implementation"`, `target.providerInstanceId` set to the verified connection, `target.model: "gpt-6.2-sol"` (or `"gpt-6.2-astra"`), `target.options: [{id: "reasoningEffort", value: "xhigh"}]` and the Codex `runtimeMode` rule in `AGENTS.md` (`Model turns`). Follow the launcher's continuation.
 
 Outside T3 Code, use the installed Codex CLI in the assigned worktree. Run `env -u CODEX_API_KEY -u OPENAI_API_KEY codex login status` first and confirm it reports ChatGPT sign-in. Clear both variables for the launch to keep an inherited API key from overriding the saved login. Pass the implementation brief on standard input. For Astra, use `-m gpt-6.2-astra`.
 
