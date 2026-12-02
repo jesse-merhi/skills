@@ -8,9 +8,9 @@ metadata:
 
 # Grilling
 
-Map the full decision tree and get the user's confirmation before acting. Investigate facts yourself; every decision remains the user's. The deliverable is the shared understanding, not implementation.
+Map the full decision tree. Investigate facts yourself. The user decides scope, behavior, meaningful trade-offs, and irreversible or user-facing choices. Resolve routine, reversible implementation details from evidence and repository conventions. The deliverable is the shared understanding, not implementation.
 
-Ask every question with settled prerequisites in one round, with a short recommendation for each. Phrase each question so “yes” accepts your recommendation. Leave dependent questions for later rounds.
+In each round, ask all questions that need the user's judgment and have settled prerequisites. Give a short recommendation for each and phrase the question so “yes” accepts it. Leave dependent questions for later rounds.
 
 ```markdown
 ❓ **Q1**. **<question title>**: <question body and choices, worded so "yes" accepts the recommendation>
@@ -24,11 +24,11 @@ Ask every question with settled prerequisites in one round, with a short recomme
 ➡️ <recommended answer>
 ```
 
-Wait for answers, update the tree, and repeat. For blocking environmental facts, send a bounded background subagent and continue with independent questions. Do not silently decide a branch.
+Wait for answers, update the tree, and repeat. For blocking environmental facts, send a bounded background subagent and continue with independent questions.
 
 Use `Agent` with `subagent_type: "investigator"`. Supply its objective, worktree and revision or source, scope, constraints, acceptance criteria, and evidence. Keep synthesis here. If unavailable, report it and investigate locally.
 
-When no questions remain, every branch is visited, and no assumption is silently decided, summarize the understanding and wait for user confirmation.
+Once you've visited every branch and the user has settled all their decisions, summarize the shared understanding, including routine choices and their assumptions. Ask the user to confirm it, then wait.
 
 ## Ground it in project evidence
 

@@ -8,9 +8,9 @@ metadata:
 
 # Grilling
 
-Map the full decision tree and get the user's confirmation before acting. Investigate facts yourself; every decision remains the user's.
+Map the full decision tree. Investigate facts yourself. The user decides scope, behavior, meaningful trade-offs, and irreversible or user-facing choices. Use evidence and repository conventions to settle routine, reversible implementation details.
 
-1. Separate environmental facts from user decisions. Ask every question with settled prerequisites in one round; leave dependent questions for later.
+1. In each round, ask all questions that need the user's judgment and have settled prerequisites. Leave dependent questions for later rounds.
 2. For a blocking fact, send a background subagent. Batch independent fact-finding and continue with questions that do not depend on it.
 
 Use `Agent` with `subagent_type: "investigator"`. Supply its objective, worktree and revision or source, scope, constraints, acceptance criteria, and evidence. Keep synthesis here. If unavailable, report it and investigate locally.
@@ -29,8 +29,8 @@ Use `Agent` with `subagent_type: "investigator"`. Supply its objective, worktree
    ➡️ <recommended answer>
    ```
 
-4. Wait for answers, update the tree, and repeat until no questions remain, every branch is visited, and no assumption is silently decided.
-5. Ask the user to confirm the shared understanding before acting.
+4. Wait for answers, update the tree, and repeat until you've visited every branch and the user has settled all their decisions.
+5. Summarize the shared understanding, including routine choices and their assumptions. Ask the user to confirm it before acting.
 
 Keep recommendations short. Report facts when they change a question or recommendation, not as a research log.
 
