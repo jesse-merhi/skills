@@ -8,9 +8,9 @@ metadata:
 
 # Grilling
 
-Map the full decision tree and get the user's confirmation before acting. Investigate facts yourself; every decision remains the user's.
+Map the full decision tree. Investigate facts yourself. The user decides scope, behavior, meaningful trade-offs, and irreversible or user-facing choices. Resolve routine, reversible implementation details from evidence and repository conventions.
 
-In each round, ask the full frontier—all questions whose prerequisites are settled—with a recommendation for each, then wait. Phrase each question so “yes” accepts your recommendation. Leave dependent questions for later rounds. Update the tree after each answer.
+In each round, ask all questions that need the user's judgment and have settled prerequisites. Give a recommendation for each and phrase the question so “yes” accepts it. Leave dependent questions for later rounds. Wait for answers and update the tree after each one.
 
 Use this format, separating questions with a horizontal rule:
 
@@ -28,9 +28,9 @@ Use this format, separating questions with a horizontal rule:
 
 If an environmental fact blocks a question, send a background subagent to establish it while asking independent questions.
 
-Use the configured investigator. Supply its objective, worktree and revision or source, scope, constraints, acceptance criteria, and evidence. Keep question sequencing and synthesis here; the user owns decisions. If unavailable, report it and investigate locally.
+Use the configured investigator. Supply its objective, worktree and revision or source, scope, constraints, acceptance criteria, and evidence. Keep question sequencing and synthesis here. If unavailable, report it and investigate locally.
 
-Finish questioning only when the frontier is empty, every branch is visited, and no assumption is silently decided. Ask the user to confirm the shared understanding before acting.
+Once you've visited every branch and the user has settled all their decisions, summarize the shared understanding, including routine choices and their assumptions. Ask the user to confirm it before acting.
 
 ## Ground it in project evidence
 
