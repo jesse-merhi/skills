@@ -1,0 +1,59 @@
+{
+  "sweeps": [
+    {
+      "id": "skills-audit",
+      "tier": "structural",
+      "schedule": "Every other Friday at 09:30 Australia/Sydney. Choose the first eligible Friday when activating the schedule.",
+      "watchPaths": [".", ":(exclude).sweeps/"],
+      "owns": ["skills/", "packages/skill-layout-lint/", "MAINTENANCE.md", "README.md"],
+      "externalTriggers": ["A maintenance item reaches its seven-day review deadline", "The set of reviewed sweep runs in the 14-day ledger window changes"],
+      "collector": {
+        "fixture": "Use clean checkouts, the locked dependencies, the repo's GPT-6 skill catalogue, and matching macOS and Linux environments. Freeze the audit date and a copy of .sweeps/ledger.jsonl across base and head. Review coverage is the set of reviewed sweep runs closed in the preceding 14 days.",
+        "commands": {
+          "promptBudget": "skills/skill-cleaner/scripts/skill-cleaner --root ./skills --root-only --all --no-logs --model gpt-6 --context-tokens 128000 --budget-percent 2 --chars-per-token 4 --json",
+          "skillLint": "bun run lint:skills",
+          "installerEntryPoints": "test -x ./install-skills && node --check ./install-skills && test -x ./install-codex-profiles && node --check ./install-codex-profiles",
+          "executableTests": "./tests/skills-test",
+          "codeLint": "bun run lint",
+          "typecheck": "bun run check",
+          "effectDiagnostics": "bun run diagnostics",
+          "vitest": "bun run test"
+        }
+      },
+      "primaryMetrics": {
+        "promptBudgetPercent": {
+          "kind": "value", "unit": "percent of skill prompt allocation", "direction": "lower", "budget": 100, "mde": 0,
+          "evidence": "Multiply promptBudget's budget.unbudgetedBudgetUsedRatio by 100. Keep the untruncated estimate and list the largest descriptions."
+        },
+        "lintViolations": {
+          "kind": "count", "unit": "findings", "direction": "lower", "budget": 0, "mde": 0,
+          "evidence": "Count error: and warning: findings from skillLint and retain their paths and messages. Treat an execution failure without a lint report as missing evidence."
+        },
+        "overdueMaintenance": {
+          "kind": "count", "unit": "open items", "direction": "lower", "budget": 0, "mde": 0,
+          "evidence": "Count open MAINTENANCE.md items due as of the frozen audit date using the maintenance policy."
+        },
+        "nonConvergingReviewRounds": {
+          "kind": "count", "unit": "rounds", "direction": "lower", "budget": 0, "mde": 0,
+          "evidence": "For audit collection, count distinct reviewRounds in the ledger window where a confirmed blocker persisted after repair or reappeared in the same subsystem. This is an exact count. A valid ledger with no in-scope reviewed runs yields zero. Record missing reviewRounds for a reviewed run as a coverage gap. For a convergence candidate, pin replay cases, review model, effort and rubric before the card. Run at least three matched base/head replays and use their repeated-blocker counts as noisy verdict samples."
+        }
+      },
+      "guardrails": {
+        "crossMachineUsage": {
+          "kind": "count", "unit": "failed portability checks", "direction": "lower", "budget": 0, "mde": 0, "critical": true,
+          "evidence": "Run installerEntryPoints and executableTests on macOS and Linux. Check variant discovery and relative links. Record missing host or harness coverage."
+        },
+        "testSuites": {
+          "kind": "count", "unit": "failed commands", "direction": "lower", "budget": 0, "mde": 0, "critical": true,
+          "evidence": "Run executableTests, codeLint, typecheck, effectDiagnostics and vitest independently on each revision. Count nonzero exits. Count skillLint findings only in lintViolations."
+        }
+      },
+      "ratchets": {
+        "promptBudgetPercent": "After a confirmed reduction, cap the fixed-fixture estimate at the verified value in CI.",
+        "lintViolations": "Keep lint:skills in Validate. Tighten the relevant rule or enforce the lower verified count.",
+        "overdueMaintenance": "Keep the zero-overdue target. Use the existing due-date policy and check it from CI when the dates can be read reliably.",
+        "nonConvergingReviewRounds": "Keep the existing code-review repeated-blocker gate. Ratchet a reproducible cause with a lint or test check when one fits."
+      }
+    }
+  ]
+}
