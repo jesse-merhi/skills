@@ -249,6 +249,7 @@ The simplifier edits within scope. Independent reviewers assess the result witho
 | --- | --- |
 | [`writing-for-agents`](skills/writing-for-agents/SKILL.md) | How to write skills, `AGENTS.md`, and `CLAUDE.md` so the instruction actually changes behaviour. Read this before adding a skill. |
 | [`skill-cleaner`](skills/skill-cleaner/SKILL.md) | Audits installed skill roots for duplicates, unused skills, and prompt-budget pressure, with safety checks before deleting. |
+| [`sweep`](skills/sweep/SKILL.md) | Runs recurring codebase sweeps from [`.sweeps/sweeps.json`](.sweeps/sweeps.json), measures a baseline, and verifies approved changes against guardrails. |
 | [`cleanup`](skills/cleanup/SKILL.md) | Discovers and removes the complete local footprint of finished or abandoned work while preserving saved work and shared infrastructure, then archives the session when asked. |
 | [`wait-efficiently`](skills/wait-efficiently/SKILL.md) | Waits on commands, CI, and subagents through native event-driven mechanisms instead of burning tokens on heartbeats. |
 
