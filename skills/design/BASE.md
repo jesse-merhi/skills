@@ -23,7 +23,7 @@ Start with the user's task and real content. Read existing screens, components, 
 
 Put important content and actions first. Choose fitting hierarchy, type, spacing, and colour; make distinctive choices without inventing a design system for a small change.
 
-For implementation, build a working slice with realistic content and relevant empty, loading, error, and narrow-screen states. Inspect and refine it.
+For implementation, build a working slice with realistic content and relevant empty, loading, error, and narrow-screen states. Keep transitions calm without adding avoidable latency: reserve space for dynamic controls and chrome, keep previous valid content or options visible under subtle progress while refreshing or loading lazy views, warm likely next views on intent, and share one delay timer across chained loading steps so actions do not make the screen jump or flash blank. Inspect and refine it.
 
 A review reports observed problems and suggestions, not edits. For implementation, use `frontend-ui-validation` or project-native UI checks; reuse applicable evidence.
 

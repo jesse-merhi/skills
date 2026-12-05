@@ -38,7 +38,7 @@ Implement the approved hypothesis within `owns` and hand off any new findings ou
 Apply the reference's verdict rules to the matched evidence.
 
 - `CONFIRMED_WIN` · Keep the tighter CI budget, lint rule or test and follow the repository's readiness rules.
-- `TRADEOFF` · Show the improvement and guardrail deltas. Check in before keeping the change.
+- `TRADEOFF` · Show the improvement and guardrail deltas, including any UI transition jumpiness or blank frames introduced by lazy-loading, deferral, or removed warming. Check in before keeping the change unless paired with a calm transition handoff.
 - `NOISE` or `REGRESSION` · Revert the candidate edits and preserve unrelated work.
 
 Use `INCOMPLETE` for missing or unmatched evidence and hold the candidate from readiness. Follow the repository's publication and merge rules.
