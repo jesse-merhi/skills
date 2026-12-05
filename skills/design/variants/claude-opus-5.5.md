@@ -25,7 +25,7 @@ Put important content and actions first. Choose fitting hierarchy, type, spacing
 
 When neither the product nor the brief sets a visual direction, avoid these stock defaults: a cream or off-white background, italic accent words in headlines, numbered "01/02/03" section labels, monospace labels, and pill-shaped buttons. When implementing, check the first render: list your other style choices and where each came from, and replace any that are stock rather than drawn from the product or its subject.
 
-For implementation, build a working slice with realistic content and relevant empty, loading, error, and narrow-screen states. Inspect and refine it.
+For implementation, build a working slice with realistic content and relevant empty, loading, error, and narrow-screen states. Keep transitions calm without adding avoidable latency: reserve space for dynamic controls and chrome, keep previous valid content or options visible under subtle progress while refreshing or loading lazy views, warm likely next views on intent, and share one delay timer across chained loading steps so actions do not make the screen jump or flash blank. Inspect and refine it.
 
 A review reports observed problems and suggestions, not edits. For implementation, use `frontend-ui-validation` or project-native UI checks; reuse applicable evidence.
 
