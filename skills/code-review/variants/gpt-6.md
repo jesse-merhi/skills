@@ -72,10 +72,10 @@ Confirm bugs through real callers and supported inputs and check counterevidence
 The coordinator sets severity for every confirmed finding, including its own, and considers the reviewer's proposal. Record one sentence per finding explaining what goes wrong for the user or caller, which flows are affected, how often it happens in supported use and which blocking criterion applies, if any.
 
 - **Blocking.** The change introduces or exposes wrong output in normal use, lost or corrupted data, a security or permission failure, a broken requirement or contract, or a UI failure that stops or misleads users in the affected journey. Also block substantial waste identified by Step 2 when a simpler alternative preserves behavior.
-- **Minor.** A supported, non-blocking issue is cosmetic, easily recovered or confined to unusual use. Fix it only if the fix is trivial and adds no branching or risk, or if the user requests it. Otherwise, defer it with a reason and a revisit trigger.
+- **Minor.** A supported, non-blocking issue is cosmetic, easily recovered or confined to unusual use. Defer it by default with a reason and a revisit trigger. Fix it only if the user requests it, or if the fix is trivial and adds no branching or risk. On its own it does not justify another round.
 - **Not actionable.** Reject preferences and checks tooling already settles. Reject a non-blocking finding if its fix adds unrequested behavior or options, or if it has a recoverable consequence and requires several independent unlikely conditions.
 
-Weigh fix complexity against severity. A rare trigger can still meet a blocking criterion. Settle unclear triggers from callers, deployment and targeted probes. For a race, timing or ordering finding, show which actors overlap in supported deployments, the interleaving and what breaks. Report other serious defects in affected behavior as non-blocking concerns with evidence.
+Weigh fix complexity against severity. A rare trigger still blocks when its consequence is severe and hard to recover from, such as corrupted persisted data, a security breach or lost user work. Settle unclear triggers from callers, deployment and targeted probes. For a race, timing or ordering finding, show which actors overlap in supported deployments, the interleaving and what breaks. Report other serious defects in affected behavior as non-blocking concerns with evidence.
 
 ### Decide whether to repeat
 
