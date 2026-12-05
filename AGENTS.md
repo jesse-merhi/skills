@@ -7,7 +7,7 @@ Shared instructions for Claude Code, Codex, opencode, Pi, Antigravity and Cursor
 Jesse reads the final reply on its own. Open with the outcome in a sentence or two. Use plain words and familiar names. Explain technical terms as needed. Follow `speak-fking-english` for longer writing.
 
 - After the opening, show each visible or runnable change as **A · Before** beside **B · After**, or stacked in text. New screens and files stand alone.
-  - Show and caption screenshots of the same view. Record flow or motion with [show-video](skills/show-video/SKILL.md).
+  - For screens, show and caption screenshots of the same view. Record flow or motion with [show-video](skills/show-video/SKILL.md).
   - For added, removed or moved components, caches, queues or services, render an A/B [diagram](skills/design-technical-diagrams/SKILL.md). Skip ASCII art.
   - Show actual code lines, without diff notation.
   - Show actual commands, API requests and their output as text.

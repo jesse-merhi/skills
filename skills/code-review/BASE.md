@@ -71,7 +71,7 @@ Confirm bugs through real callers and supported inputs and check counterevidence
 
 The coordinator sets severity for every confirmed finding, including its own, and considers the reviewer's proposal. Record one sentence per finding explaining what goes wrong for the user or caller, which flows are affected, how often it happens in supported use and which blocking criterion applies, if any.
 
-- **Blocking.** The change introduces or exposes wrong output in normal use, lost or corrupted data, a security or permission failure, a broken requirement or contract, or a UI failure that stops or misleads users in the affected journey. Also block substantial waste identified by Step 2 when a simpler alternative preserves behavior.
+- **Blocking.** The change introduces or exposes wrong output in normal use, lost or corrupted data, a security or permission failure, a broken requirement or contract, or a UI failure that stops or misleads users in the affected journey. Also block substantial waste under Step 2's criteria when a simpler alternative preserves behavior.
 - **Minor.** A supported, non-blocking issue is cosmetic, easily recovered or confined to unusual use. Defer it by default with a reason and a revisit trigger. Fix it only if the user requests it, or if the fix is trivial and adds no branching or risk. On its own it does not justify another round.
 - **Not actionable.** Reject preferences and checks tooling already settles. Reject a non-blocking finding if its fix adds unrequested behavior or options, or if it has a recoverable consequence and requires several independent unlikely conditions.
 
@@ -88,7 +88,7 @@ Route authorized fixes and selected UI improvements through Step 2's implementat
   - In single-reviewer mode, keep that mode unless repairs newly cross a Step 3 council trigger or Step 3’s post-round escalation applies.
   - In a council review, return to the full four-model council if repairs cross a new high-risk boundary or subsystem, or on the same revision if a targeted re-check leaves a repair disputed (before asking the user under **Stop and ask the user**). After other blocking or uncontained fixes, use a targeted re-check in Round 2 or later. Launch fresh **GPT-6.2 Sol and GPT-6.2 Astra**, plus any other council member who raised a confirmed blocking finding in the previous round, all at **high**. For other round triggers, retain the previous round's mode unless UI polish gating applies.
 - **Finish** when the reviewed revision has no blocking findings and no other round trigger applies. Report any contained fixes the coordinator verified by checks after the round.
-- **Stop and ask the user** if a repair requires a decision about an explicit requirement, scope or product behavior, or if a blocker survives the simplified redesign. Also ask when missing evidence, tools or authority prevent progress after any applicable escalation. Report the pattern, evidence and decision needed.
+- **Stop and ask the user** if a repair requires a decision about an explicit requirement, scope or product behavior, or if a blocker survives that cut or simplified redesign. Also ask when missing evidence, tools or authority prevent progress after any applicable escalation. Report the pattern, evidence and decision needed.
 
 ## 5. Report and finish
 
