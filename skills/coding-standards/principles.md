@@ -20,6 +20,12 @@ A comment should say something. Rows of dashes or equals signs only add noise an
 
 A helper whose whole body is `return other(sameArgs)` adds a name and a hop without adding meaning. Call the underlying function directly. Keep a wrapper only when it captures a concept, enforces an invariant, or marks a real boundary. Do not add a wrapper solely for test convenience.
 
+## Reuse existing code and avoid redundant logic
+
+`no-redundant-or-duplicated-code` · `any`
+
+Check the repository and current changes for reusable code before adding helpers, branches, state or abstractions. Combine duplicate logic when one clear path handles every supported case. Keep unrelated helpers, temporary scripts and redundant scaffolding out of the change.
+
 ## No broad snapshots in ordinary tests
 
 `no-large-test-snapshots` · `tests`

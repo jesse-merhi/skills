@@ -234,6 +234,13 @@
 			}
 		},
 		{
+			"id": "no-redundant-or-duplicated-code",
+			"title": "Reuse existing code and avoid redundant logic",
+			"principle": "Check the repository and current changes for reusable code before adding helpers, branches, state or abstractions. Combine duplicate logic when one clear path handles every supported case. Keep unrelated helpers, temporary scripts and redundant scaffolding out of the change.",
+			"scope": "any",
+			"origin": "Jesse's minimalist PR and code-reuse standard"
+		},
+		{
 			"id": "no-large-test-snapshots",
 			"title": "No broad snapshots in ordinary tests",
 			"principle": "A whole-output snapshot fails on every unrelated change and gets re-recorded without being read, so it stops proving anything. Assert the specific fields or behaviour the test is about, and keep deliberate serializer coverage in files named for it.",
