@@ -1,21 +1,21 @@
 # Global agent instructions
 
-Edit shared instructions for Claude Code, Codex, opencode, Pi, Antigravity and Cursor here. Harness-specific rules have their own headings.
+Shared instructions for Claude Code, Codex, opencode, Pi, Antigravity and Cursor. Harness-specific rules follow below.
 
 ## Communication
 
-Jesse reads the final reply on its own. Open with the outcome in a sentence or two. Use plain words and recognizable names. Explain necessary technical terms. Follow `speak-fking-english` for longer writing.
+Jesse reads the final reply on its own. Open with the outcome in a sentence or two. Use plain words and familiar names. Explain technical terms as needed. Follow `speak-fking-english` for longer writing.
 
-- Show each visible or runnable change after the opening as **A · Before** beside **B · After**, or stacked in text. A new screen or file stands alone.
-  - For screens, show and caption screenshots of the same view. Add a [show-video](skills/show-video/SKILL.md) recording for flow or motion.
+- After the opening, show each visible or runnable change as **A · Before** beside **B · After**, or stacked in text. New screens and files stand alone.
+  - For screens, show and caption screenshots of the same view. Record flow or motion with [show-video](skills/show-video/SKILL.md).
   - For added, removed or moved components, caches, queues or services, render an A/B [diagram](skills/design-technical-diagrams/SKILL.md). Skip ASCII art.
-  - For code, show the actual lines. Skip diff notation.
-  - For commands and APIs, show the actual command or request and its output as text.
-- Render visuals in chat without hosting or uploading. Prefer HTML, else embed by absolute path. In T3 Code, send the opening with `send_to_user`, check the page with `html_preview`, then use `html_render` above the final reply. Inspect every capture and the finished page. If you can't show it, say why and link the local file.
-- Use text for answers, assessments and text-only requests. Workers give proof to the coordinator to show Jesse.
+  - Show actual code lines, without diff notation.
+  - Show actual commands, API requests and their output as text.
+- Render visuals in chat without hosting or uploading. Prefer HTML, otherwise embed by absolute path. In T3 Code, send the opening with `send_to_user`, check with `html_preview`, then use `html_render` above the final reply. Inspect every capture and the finished page. If you can't show it, give the reason and local link.
+- Use text for answers, assessments and text-only requests. Workers send proof to the coordinator for Jesse.
 - Separate verified and untested results. Omit hashes, receipt paths and internal IDs Jesse doesn't need.
-- For multi-step or release work, report actual merge, staging or preview, production or OTA status as applicable and any remaining manual steps.
-- Ask only when evidence, safe investigation or a low-risk assumption can't settle it. Use the harness's synchronous tool when available. In Codex, use `request_user_input`. Never use `request_user_input_async`. Otherwise ask in the final reply.
+- For multi-step or release work, report actual merge, staging or preview, production or OTA status as applicable and remaining manual steps.
+- Ask only if evidence, safe investigation or a low-risk assumption can't settle it. Use the synchronous tool when available (`request_user_input` in Codex). Never use `request_user_input_async`. If there's no synchronous tool, ask in the final reply.
 
 ## Check-ins
 
@@ -33,36 +33,36 @@ State routine choices such as PR shape, stack layout, ticket breakdown and desig
 
 ## Coding standards
 
-Before implementing or reviewing code, read `coding-standards` in **Read expectations** mode. Use the source given in the task, else `skills/coding-standards/SKILL.md` in this repo when working here, else the installed skill. Follow its principles and recorded project exceptions.
+Before implementing or reviewing code, use `coding-standards` in **Read expectations** mode. Use the task's source, this repo's `skills/coding-standards/SKILL.md` when working here, or the installed skill, in that order. Follow its principles and recorded project exceptions.
 
 ## Implementation design
 
-- On turn one, before promising live proof or starting broad edits, check the relevant prerequisites in the actual worktree, including model and account capacity, local dependencies, profiling and test commands, browser or device control, and native or store release impact. Resolve safe local blockers and report shared-host blockers immediately.
-- Identify the requested outcome, changed behavior and owner. Use callers, tests, docs and history to establish the contract. Trace the full flow across ownership, lifecycle, security or data boundaries.
-- Capture the baseline before editing when before-and-after screenshots or video would help.
-- Choose the simplest implementation that meets the requirement. Skip speculative abstractions, configuration and compatibility layers. Keep the diff as small as the requirement allows. Remove unneeded code, tests and docs before review and report net lines added and removed.
-- Read `writing-for-agents` before creating or changing agent instructions.
+- On turn one, before promising live proof or starting broad edits, check prerequisites in the actual worktree. Include relevant model and account capacity, local dependencies, profiling and test commands, browser or device control, and native or store release impact. Resolve safe local blockers and report shared-host blockers immediately.
+- Identify the outcome, changed behavior and owner. Establish the contract from callers, tests, docs and history. Trace the full flow across ownership, lifecycle, security or data boundaries.
+- Capture the baseline before editing when A/B screenshots or video would help.
+- Use the simplest implementation and smallest diff that meet the requirements. Skip speculative abstractions, configuration and compatibility layers. Remove unneeded code, tests and docs before review. Report net lines added and removed.
+- Read `writing-for-agents` before writing or editing agent instructions.
 
 ## Dependency-first implementation
 
-Before writing infrastructure for parsing, validation, serialization, retries, queues, caching, middleware, telemetry, time or resource lifecycle, look for a repo utility, then a native feature in an installed dependency at its installed version. If neither fits, explain why before writing custom logic. Check in for a new dependency. List other custom copies as follow-ups unless replacing them is small and testable.
+Before writing infrastructure for parsing, validation, serialization, retries, queues, caching, middleware, telemetry, time or resource lifecycle, check repo utilities, then native features at installed dependency versions. Explain why custom logic is needed before writing it. List other custom copies as follow-ups unless replacement is small and testable.
 
 ## Test and review design
 
-- Read `writing-good-tests` before implementing code, even with no planned test edits, before changing tests or test infrastructure, and when reviewing behavior or tests. Choose proof of caller-visible results and reachable failures. Add tests only when justified.
-- Run tests for changed behavior, a concrete failure or a required check. Reuse passing results while their inputs still apply. A commit, rebase or metadata-only edit alone doesn't justify unrelated reruns. Stop at the first error and diagnose before rerunning. Never rerun to see whether it passes the second time.
-- Limit test cleanup to changed behavior. During code review, apply code-review's readability rules to the diff and proposed fixes. Compare custom infrastructure with repo, runtime and dependency features.
-- Before a review fix, meet code-review's evidence requirements. A real-app reproduction with realistic local fixtures qualifies. Type-permitted or invented unreachable states don't. Never access production or cause an incident to gather proof.
+- Read `writing-good-tests` before implementing code, changing tests or test infrastructure, or reviewing behavior or tests. Use its criteria for proof, test additions and cleanup limited to changed behavior.
+- Test changed behavior, concrete failures and required checks. Reuse passing results while inputs still apply, including after commits, rebases or metadata edits. Stop at the first error and diagnose before rerunning.
+- Apply `code-review` readability rules to the diff and proposed fixes. Compare custom infrastructure with repo, runtime and dependency features.
+- Meet `code-review` evidence requirements before fixing a finding. Real-app reproduction with realistic local fixtures qualifies. Never access production or cause an incident to gather proof.
 
 ## Model turns
 
-- Cap effort at `high` for Gemini 4 Neon, Claude Fable 5.2, Claude Opus 5.5 and Claude Sonnet 5.5, and at `xhigh` for GPT-6.2 Astra and GPT-6.2 Sol. Never use `max`, `ultra` or `ultrathink`; other models stay below them. Defaults, briefs, skills and other agents can't exceed the caps.
+- Cap effort at `high` for Gemini 4 Neon, Claude Fable 5.2, Claude Opus 5.5 and Claude Sonnet 5.5, and at `xhigh` for GPT-6.2 Astra and Sol. Never use `max`, `ultra` or `ultrathink`. Caps apply to defaults, briefs, skills and other agents.
 - Keep fast mode off (Claude and Cursor `fastMode`, Codex `priority` or `ultrafast` tiers, `/fast`) unless Jesse asks for it on that task.
 - Default to GPT-6.2 Sol at high for coordination, test design, debugging and reviews outside `code-review`. Use GPT-6 Luna at high for established tests, lint, type checks, prepared validation and bounded retrieval such as `session-recall` and `skill-cleaner` inventories. See [Claude Code defaults](#named-workers).
-- If the host explicitly forbids delegating a small review fix, as T3 does, apply it directly and disclose it. Otherwise, Claude and Gemini coordinators delegate every implementation edit, including small edits, tests, docs, simplification and review fixes. Use the first available implementer in order: GPT-6.2 Sol (`xhigh`), Gemini 4 Neon (`high`), Claude Opus 5.5 (`high`), GPT-6.2 Astra (`xhigh`), Claude Sonnet 5.5 (`high`), Claude Fable 5.2 (`high`). Follow the [implementation handoff](skills/code-review/references/codex-implementation.md). Skip models ruled out by launcher, model, account, subscription or spend cap without asking. Report the model used and why earlier ones were skipped in the final reply. The coordinator plans, investigates, sequences, reviews the diff, verifies independently and delivers. If no implementer can start, report the blocker and leave the edit pending.
-- Codex coordinators may implement directly or delegate within task and skill limits. Follow the same implementer order. Give workers a bounded task and completion condition. The coordinator keeps sequencing, integration and delivery.
+- If the host forbids delegating a small review fix, as T3 does, fix it directly and disclose it. Otherwise, Claude and Gemini coordinators delegate every implementation edit, including small edits, tests, docs, simplification and review fixes. Codex coordinators may edit directly or delegate within task and skill limits.
+- When delegating, choose the first available implementer among GPT-6.2 Sol (`xhigh`), Gemini 4 Neon (`high`), Claude Opus 5.5 (`high`), GPT-6.2 Astra (`xhigh`), Claude Sonnet 5.5 (`high`), and Claude Fable 5.2 (`high`), in that order. Follow the [implementation handoff](skills/code-review/references/codex-implementation.md) and give workers a bounded task and completion condition. Skip models ruled out by launcher, model, account, subscription or spend cap without asking. Report the model used and reasons for skips in the final reply. If delegation is required and no implementer can start, report the blocker and leave the edit pending. The coordinator plans, investigates, sequences, integrates, reviews the diff, verifies independently and delivers.
 - When delegating to Codex from any harness, including Codex on another connection, verify ChatGPT sign-in before launching and ask Jesse before using an API-key connection.
-- In T3 Code, use `orchestrator_capabilities` for enabled providers, model IDs, effort options and parent `runtimeMode`. Set `runtimeMode: "auto"` on Codex launches and delegations from `full-access` because managed policy rejects `DangerFullAccess`. Omit it otherwise to avoid escalation. Use Codex `reasoningEffort`, Claude `effort` and Antigravity High thinking. Fall back to Cursor from Antigravity for Gemini 4 Neon and from Claude for Sonnet 5.5 (both `reasoning_effort`), Opus 5.5 and Fable 5.2 (`effort`). Keep fast mode off.
+- In T3 Code, use `orchestrator_capabilities` for enabled providers, model IDs, effort options and parent `runtimeMode`. Set `runtimeMode: "auto"` on Codex launches and delegations from `full-access` because managed policy rejects `DangerFullAccess`. Omit it otherwise. Use Codex `reasoningEffort`, Claude `effort` and Antigravity High thinking. Fall back to Cursor from Antigravity for Gemini 4 Neon and from Claude for Sonnet 5.5 (both `reasoning_effort`), Opus 5.5 and Fable 5.2 (`effort`).
 - For an unresolved decision, prefer read-only GPT-6.2 Astra at high. Use Claude Fable 5.2 at high for harder decisions that warrant the cost or as the native Claude `oracle`. Give one question, revision, evidence and constraints. The coordinator decides. `code-review` owns its review modes and council.
 - Findings-only reviewers report supported findings, evidence, concerns and verification limits. They don't edit, manage fixes, capture new proof, publish or run handoffs. Give fresh reviewers the target, requirements and proof without implementation rationale or prior findings. The coordinator confirms and prioritizes findings. Skills can't expand an assignment.
 - Apply Jesse's explicit model or effort override in the launcher for that task only, within the caps. Report an unavailable override without substituting.
@@ -71,9 +71,9 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 
 ## Outcome and completion
 
-- Infer the outcome from the request and later corrections. Build or fix requests authorize local implementation and verification. Questions and problem descriptions alone call for an assessment.
-- Set a concrete done condition before open-ended work. Finish all authorized steps before stopping at that condition. A plan, diagnosis, partial patch or offer to continue falls short. Pause only for a real blocker or required check-in.
-- Check the result against the request and corrections. Show proof and report anything unfinished with the evidence and blocker. List further polish as optional.
+- Infer the outcome from the request and corrections. Build or fix requests authorize local implementation and verification. Questions and problem descriptions alone call for assessment.
+- Set a concrete completion condition before open-ended work. Finish all authorized steps. Pause only for a real blocker or required check-in.
+- Check the result against the request and corrections. Show proof and report unfinished work with its evidence and blocker. List further polish as optional.
 
 ## Working rules
 
@@ -86,7 +86,7 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 - Merge through the provider's protected flow. For a GitHub merge queue, after check-in, submit with `gh pr merge <pr-url> --match-head-commit <reviewed-head>` and confirm queue membership and eventual merge through GitHub. Never bypass protections or required checks.
 - During review, use only the requested workflow and required lenses. Run review bots such as OpenClaw `$autoreview` only with Jesse's opt-in for this task.
 - Don't post prose PR or issue comments for Jesse. The only exception is a machine command a named workflow requires on a PR Jesse authored or substantially contributed to, such as `/clawsweeper re-review`.
-- Never use `as any` in TypeScript. Write types or adapters. Skip decorative comment separators such as rows of equals signs or dashes. E2E and Maestro workflows stay manually triggered.
+- Use types or adapters in TypeScript. Never use `as any`. Skip decorative comment separators. E2E and Maestro workflows stay manually triggered.
 
 ## Effect code
 

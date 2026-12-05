@@ -45,6 +45,6 @@ Use `INCOMPLETE` for missing or unmatched evidence and hold the candidate from r
 
 ## 5. Record & Post-Merge Tripwire
 
-Append the verdict or reason the run stopped to `ledger.jsonl` with the tested revisions, deltas, coverage, evidence and any review rounds. On `CONFIRMED_WIN`, update `baselines/<id>.json` and `coverage.json` with the verified candidate. Record human-approved taste choices and deferrals once in `decisions.json`, even when no edit follows. Consult them before proposing the same change again.
+Append the verdict or reason the run stopped to `ledger.jsonl` with the tested revisions, deltas, coverage and evidence. After `code-review`, the coordinator records `reviewRounds` from the round record using the [ledger schema](references/manifest-and-schemas.md#run-records). On `CONFIRMED_WIN`, update `baselines/<id>.json` and `coverage.json` with the verified candidate. Record human-approved taste choices and deferrals once in `decisions.json`, even when no edit follows. Consult them before proposing the same change again.
 
 For a high-impact runtime, CI, or mobile change going to merge, register a post-merge check in `tripwires.jsonl` with its probe and expected bounds. Assign an owner who will see the merge and arrange the check in the next 24–72 hours. Report what changed, the verdict, measured deltas, guardrails and any pending decision or check.
