@@ -236,7 +236,7 @@
 		{
 			"id": "no-redundant-or-duplicated-code",
 			"title": "Reuse existing code and avoid redundant logic",
-			"principle": "Check the repository and current changes for reusable code before adding helpers, branches, state or abstractions. Combine duplicate logic when one clear path handles every supported case. Keep unrelated helpers, temporary scripts and redundant scaffolding out of the change.",
+			"principle": "Check the repository, current changes and overlapping sibling packages for reusable code before adding modules, components, styles, helpers, branches, state or abstractions. Put genuinely shareable new building blocks in an existing shared package or common module from the start, and keep product-specific logic local. Extract shared parts when a second real consumer needs the same behavior or UI; if concurrent work prevents updating a sibling package, check in before leaving a substantial temporary copy. Combine duplicate logic when one clear path handles every supported case. Keep unrelated helpers, temporary scripts and redundant scaffolding out of the change.",
 			"scope": "any",
 			"origin": "Jesse's minimalist PR and code-reuse standard"
 		},

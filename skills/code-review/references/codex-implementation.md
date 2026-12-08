@@ -11,7 +11,7 @@
 
 If the launcher, model, account, subscription or spend cap rules one out, move to the next without asking. In the final reply, name the model that did the work and why earlier ones were skipped. If none can start, leave the edit pending and report why.
 
-Give the implementer the goal, owned files, constraints and acceptance checks. Let it choose the implementation. Inspect the returned diff and independently verify the result. Route further edits through the same implementer while it stays available. If the host explicitly forbids delegating a small review fix, apply it directly and disclose it. For other edits the host won't let you delegate, report the blocker and leave the edit pending.
+Give the implementer the goal, owned files, constraints and acceptance checks. Include relevant shared and sibling packages in scope so the implementer can follow `coding-standards`' `no-redundant-or-duplicated-code` and refactor touched boundaries cleanly. Let it choose the implementation. Inspect the returned diff and independently verify the result. Route further edits through the same implementer while it stays available. If the host explicitly forbids delegating a small review fix, apply it directly and disclose it. For other edits the host won't let you delegate, report the blocker and leave the edit pending.
 
 ## Codex models: Sol and Astra
 
