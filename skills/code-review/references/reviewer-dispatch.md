@@ -9,6 +9,6 @@ Use the round's models and effort from [Step 3](../SKILL.md#3-choose-a-review-mo
 
 Launch the selected reviewers in parallel when supported. Skip any reviewer you cannot launch at high effort with its named model.
 
-Give each fresh reviewer the same stable commit or recorded patch, base, full diff, requirements, standards, reusable proof and the selected review lenses (both by default). Leave out implementation rationale, simplifier conclusions and prior findings. Never resume an implementer or an earlier reviewer or fork session history.
+Give each fresh reviewer the same stable commit or recorded patch, base, full diff, requirements, standards, reusable proof and the selected review lenses (both by default). When changed or new code could overlap with sibling or shared packages, name those packages so reviewers can check for cross-package duplication alongside the diff. Leave out implementation rationale, simplifier conclusions and prior findings. Never resume an implementer or an earlier reviewer or fork session history.
 
 Reviewers may run permitted read-only probes and fault checks in scratch copies. They do not spawn other reviewers. Keep the reviewed revision unedited until the round is complete and check each result as it arrives.

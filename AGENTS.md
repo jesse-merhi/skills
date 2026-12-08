@@ -40,12 +40,12 @@ Before implementing or reviewing code, use `coding-standards` in **Read expectat
 - On turn one, before promising live proof or starting broad edits, check prerequisites in the actual worktree. Include relevant model and account capacity, local dependencies, profiling and test commands, browser or device control, and native or store release impact. Resolve safe local blockers and report shared-host blockers immediately.
 - Identify the outcome, changed behavior and owner. Establish the contract from callers, tests, docs and history. Trace the full flow across ownership, lifecycle, security or data boundaries.
 - Capture the baseline before editing when A/B screenshots or video would help.
-- Use the simplest implementation and smallest diff that meet the requirements. Skip speculative abstractions, configuration and compatibility layers. Remove unneeded code, tests and docs before review. Report net lines added and removed.
+- Use the simplest design that meets the requirements. Skip speculative abstractions, configuration and compatibility layers. Refactor touched code as you go when a cleaner structure gives the new code a natural home, even if it grows the diff. Put clearly shareable new code in existing shared packages or common modules from the start. Extract shared code when a second real consumer needs it. If concurrent work prevents updating a sibling package, check in before making a substantial copy as a temporary stopgap. Remove unneeded code, tests and docs before review. Report net lines added and removed.
 - Read `writing-for-agents` before writing or editing agent instructions.
 
 ## Dependency-first implementation
 
-Before writing infrastructure for parsing, validation, serialization, retries, queues, caching, middleware, telemetry, time or resource lifecycle, check repo utilities, then native features at installed dependency versions. Explain why custom logic is needed before writing it. List other custom copies as follow-ups unless replacement is small and testable.
+Before writing infrastructure for parsing, validation, serialization, retries, queues, caching, middleware, telemetry, time or resource lifecycle, check repo utilities, then native features at installed dependency versions. Explain why custom logic is needed before writing it. List pre-existing custom copies as follow-ups unless replacement is small and testable.
 
 ## Test and review design
 
