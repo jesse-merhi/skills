@@ -96,9 +96,11 @@ Read all of `node_modules/effect/AGENTS.md` before writing or changing Effect co
 
 When `preview_*` is available, use it for work that doesn't need Jesse, such as local servers or public pages. Use Jesse's Dia browser for his accounts, sign-in, passkeys, two-factor codes, CAPTCHA and flows he wants to watch or take over.
 
-- In Dia, use the harness's browser extension. Codex uses its browser integration. Claude uses `mcp__chrome__*` under T3 and `mcp__claude-in-chrome__*` elsewhere. Read `anthropic-skills:chrome-browser` before the first Claude extension call. See [setup](claude/README.md#claude-extension-under-t3). If a site asks for permission, ask Jesse to click Allow, then retry.
+- In Dia, use the harness's browser extension. Codex uses its browser integration. Claude uses `mcp__chrome__*` under T3 and `mcp__claude-in-chrome__*` elsewhere. Read `anthropic-skills:chrome-browser` before the first Claude extension call. See [setup](claude/README.md#claude-extension-under-t3). If a site asks for browser permission, ask Jesse to click Allow, then retry.
 - If the extension is unavailable, use `dia` MCP tools. Dia asks Jesse to approve each new connection. Keep one server for the session without restarting, running a second or reconnecting per task.
-- Open a new Dia tab and leave his other tabs alone. At a password, passkey, two-factor or payment step, tell Jesse what to do in Dia and wait for his confirmation.
+- Open a new Dia tab and leave his other tabs alone.
+- On any device, click **Continue with Google** when offered and select an already-signed-in account. Prefer Jesse's work Google account if offered, otherwise his usual personal Gmail account.
+- At a sign-in or payment step reserved for Jesse under [Check-ins](#check-ins), a CAPTCHA or a new OAuth consent prompt, pause and ask Jesse to handle it in Dia. Wait for his confirmation.
 - If both routes fail, report which failed and why. Keep the task in Dia and that profile.
 
 ## Claude Code
