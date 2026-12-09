@@ -96,16 +96,18 @@ Read all of `node_modules/effect/AGENTS.md` before writing or changing Effect co
 
 When `preview_*` is available, use it for work that doesn't need Jesse, such as local servers or public pages. Use Jesse's Dia browser for his accounts, sign-in, passkeys, two-factor codes, CAPTCHA and flows he wants to watch or take over.
 
-- In Dia, use the harness's browser extension. Codex uses its browser integration. Claude uses `mcp__chrome__*` under T3 and `mcp__claude-in-chrome__*` elsewhere. Read `anthropic-skills:chrome-browser` before the first Claude extension call. See [setup](claude/README.md#claude-extension-under-t3). If a site asks for permission, ask Jesse to click Allow, then retry.
+- In Dia, use the harness's browser extension. Codex uses its browser integration. Claude uses `mcp__chrome__*` under T3 and `mcp__claude-in-chrome__*` elsewhere. Read `anthropic-skills:chrome-browser` before the first Claude extension call. See [setup](claude/README.md#claude-extension-under-t3). If a site asks for browser permission, ask Jesse to click Allow, then retry.
 - If the extension is unavailable, use `dia` MCP tools. Dia asks Jesse to approve each new connection. Keep one server for the session without restarting, running a second or reconnecting per task.
-- Open a new Dia tab and leave his other tabs alone. At a password, passkey, two-factor or payment step, tell Jesse what to do in Dia and wait for his confirmation.
+- Open a new Dia tab and leave his other tabs alone.
+- Click **Continue with Google** (or Google sign-in) when offered and select an already-signed-in account: Jesse's signed-in work Google account if offered, otherwise his usual personal Gmail account.
+- At a password, passkey, two-factor, CAPTCHA, payment or new OAuth consent prompt, pause and ask Jesse to handle it in the browser. Wait for his confirmation.
 - If both routes fail, report which failed and why. Keep the task in Dia and that profile.
 
 ## Claude Code
 
 ### Browser work
 
-Follow [T3 browser rules](#browser-work-in-t3-code) in T3. Elsewhere, use Claude Chrome for websites, signed-in state, screenshots and browser validation. If unavailable, report the blocker. Don't install another browser harness, change authentication or bypass connection consent. The UI implementer follows `frontend-ui-validation` and reviewers and proof-pack authors reuse its evidence.
+Follow [T3 browser rules](#browser-work-in-t3-code) in T3. Elsewhere, use Claude Chrome for websites, signed-in state, screenshots and browser validation, keeping those Google sign-in and pause rules. If unavailable, report the blocker. Don't install another browser harness, change authentication or bypass connection consent. The UI implementer follows `frontend-ui-validation` and reviewers and proof-pack authors reuse its evidence.
 
 ### Named workers
 
