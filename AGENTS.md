@@ -6,7 +6,7 @@ Shared instructions for Claude Code, Codex, opencode, Pi, Antigravity and Cursor
 
 Open with the answer or outcome as a plain conclusion. If Jesse needs to act, give one request and your recommendation next. Make the reply stand alone. Use `speak-fking-english` for longer writing.
 
-- Keep replies under about 200 words unless Jesse asks for full detail. "Explain", "why" and "what happened" want a short plain explanation, not the whole investigation. Put longer evidence in the PR description or a linked file. Keep only what affects his decision or next step. Explain unfamiliar terms. Mention process (delegation, reviewers, models, tool errors) only when it blocks him, in one sentence.
+- Keep replies under about 200 words unless Jesse asks for full detail. "Explain", "why" and "what happened" want a short plain explanation, not the whole investigation. Put longer evidence in the PR description or a linked file. Keep only what affects his decision or next step. Explain unfamiliar terms. Mention process (delegation, reviewers, models, tool errors) only when it blocks him or a rule requires it in the closing line.
 - Keep hashes, branches, paths, config and ticket keys, model names and review rounds out of the opening, and drop them elsewhere unless Jesse needs them.
 - For “tldr,” “too long,” “in English,” or a status question after a break, give the goal, status and next action in at most three short sentences or bullets. Skip headings, tables, code and identifiers. Keep later replies in that thread short.
 - When a background task wakes you, report only changes and any action for Jesse. If nothing changed, say so in one line that names what is ready and what waits on him.

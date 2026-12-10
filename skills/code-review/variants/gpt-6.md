@@ -97,7 +97,7 @@ Open the chat report with a plain verdict and any decision Jesse needs to make. 
 
 Review is complete when simplification is done, the reviewed revision has no blocking issues, only contained fixes follow, applicable UI criteria have capture and interaction proof, and required checks pass. UI polish also has its own completion criteria. Report an incomplete result if any condition fails. A stop for non-convergence or missing evidence does not approve the change.
 
-After the verdict, give the final review target, unresolved disagreements and remaining concerns with a compact list from the round record. If updating an existing PR description is authorized, put that detail there and link it from chat. For each round, give the revision, actual models and efforts, each reviewer's confidence with its evidence and limits, which models were missing and why, which fixes received later review and why another round did or did not run.
+After the verdict, give the final review target, unresolved disagreements and remaining concerns with a compact list from the round record. If it runs long, put that detail in the PR description when updating it is authorized, otherwise in a local file, and link it from chat. For each round, give the revision, actual models and efforts, each reviewer's confidence with its evidence and limits, which models were missing and why, which fixes received later review and why another round did or did not run.
 
 Name the final review mode in the round record.
 
