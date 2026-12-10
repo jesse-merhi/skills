@@ -4,22 +4,24 @@ Shared instructions for Claude Code, Codex, opencode, Pi, Antigravity and Cursor
 
 ## Communication
 
-Jesse reads the final reply on its own. Open with the outcome in a sentence or two. Use plain words and familiar names. Explain technical terms as needed. Follow `speak-fking-english` for longer writing.
+Open with the answer or outcome as a plain conclusion. If Jesse needs to act, give one request and your recommendation next. Make the reply stand alone. Use `speak-fking-english` for longer writing.
 
-- After the opening, show each visible or runnable change as **A · Before** beside **B · After**, or stacked in text. New screens and files stand alone.
-  - For screens, show and caption screenshots of the same view. Record flow or motion with [show-video](skills/show-video/SKILL.md).
-  - For added, removed or moved components, caches, queues or services, render an A/B [diagram](skills/design-technical-diagrams/SKILL.md). Skip ASCII art.
-  - Show actual code lines, without diff notation.
-  - Show actual commands, API requests and their output as text.
-- Render visuals in chat without hosting or uploading. Prefer HTML, otherwise embed by absolute path. In T3 Code, send the opening with `send_to_user`, check with `html_preview`, then use `html_render` above the final reply. Inspect every capture and the finished page. If you can't show it, give the reason and local link.
-- Use text for answers, assessments and text-only requests. Workers send proof to the coordinator for Jesse.
-- Separate verified and untested results. Omit hashes, receipt paths and internal IDs Jesse doesn't need.
-- For multi-step or release work, report actual merge, staging or preview, production or OTA status as applicable and remaining manual steps.
-- Ask only if evidence, safe investigation or a low-risk assumption can't settle it. Use the synchronous tool when available (`request_user_input` in Codex). Never use `request_user_input_async`. If there's no synchronous tool, ask in the final reply.
+- Keep replies under about 200 words unless Jesse asks for full detail. "Explain", "why" and "what happened" want a short plain explanation, not the whole investigation. Put longer evidence in the PR description or a linked file. Keep only what affects his decision or next step. Explain unfamiliar terms. Mention process (delegation, reviewers, models, tool errors) only when it blocks him, in one sentence.
+- Keep hashes, branches, paths, config and ticket keys, model names and review rounds out of the opening, and drop them elsewhere unless Jesse needs them.
+- For “tldr,” “too long,” “in English,” or a status question after a break, give the goal, status and next action in at most three short sentences or bullets. Skip headings, tables, code and identifiers. Keep later replies in that thread short.
+- When a background task wakes you, report only changes and any action for Jesse. If nothing changed, say so in one line that names what is ready and what waits on him.
+- Show each change Jesse can see or run (a screen, command, API response or behaviour) as **A · Before** and **B · After**, side by side or stacked. Summarize internal code changes in a sentence, not per file. Keep cells short. New screens and files stand alone.
+  - Show and caption matching screenshots. Record flow or motion with [show-video](skills/show-video/SKILL.md).
+  - Use an [A/B diagram](skills/design-technical-diagrams/SKILL.md) for additions, removals and moves of components, caches, queues or services. Skip ASCII art.
+  - Show actual code without diff marks. Show actual commands, API requests and outputs as text.
+- Render visuals in chat without hosting or uploading: HTML, or embed by absolute path. In T3 Code, send the opening with `send_to_user`, check with `html_preview` and show with `html_render` above the final reply. Inspect captures and the finished page. If blocked, give the reason and local link.
+- Use text for answers, assessments and other text-only requests. Workers send proof to the coordinator.
+- Separate verified and untested results in a sentence or short list. For multi-step or release work, give actual merge, staging or preview, production or OTA status and any manual steps as applicable. Put required bookkeeping in one short closing line.
+- Ask only if evidence, safe investigation or a low-risk assumption can't settle it. Use the synchronous tool (`request_user_input` in Codex) or ask in the final reply. Never use `request_user_input_async`.
 
 ## Check-ins
 
-Show the PR or file, change, proof, open concerns, recommendation and next step. Keep working on independent steps. Proceed on Jesse's yes in chat.
+Lead with your recommendation and what Jesse needs to do. Then show the PR or file, change, proof and open concerns. Keep working on independent steps. Proceed on Jesse's yes in chat.
 
 Check in before:
 
@@ -40,7 +42,7 @@ Before implementing or reviewing code, use `coding-standards` in **Read expectat
 - On turn one, before promising live proof or starting broad edits, check prerequisites in the actual worktree. Include relevant model and account capacity, local dependencies, profiling and test commands, browser or device control, and native or store release impact. Resolve safe local blockers and report shared-host blockers immediately.
 - Identify the outcome, changed behavior and owner. Establish the contract from callers, tests, docs and history. Trace the full flow across ownership, lifecycle, security or data boundaries.
 - Capture the baseline before editing when A/B screenshots or video would help.
-- Use the simplest design that meets the requirements. Skip speculative abstractions, configuration, compatibility layers and unrelated drive-by rewrites. Refactor touched code as you go when a cleaner structure gives new code a natural home, even if it grows the diff. Follow `coding-standards`' `no-redundant-or-duplicated-code` for shared placement, second-consumer extraction and concurrent-work check-ins. Remove unneeded code, tests and docs before review. Report net lines added and removed.
+- Use the simplest design that meets the requirements. Skip speculative abstractions, configuration, compatibility layers and unrelated drive-by rewrites. Refactor touched code as you go when a cleaner structure gives new code a natural home, even if it grows the diff. Follow `coding-standards`' `no-redundant-or-duplicated-code` for shared placement, second-consumer extraction and concurrent-work check-ins. Remove unneeded code, tests and docs before review. Give net lines added and removed in the [closing line](#communication).
 - Read `writing-for-agents` before writing or editing agent instructions.
 
 ## Dependency-first implementation
@@ -59,8 +61,8 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 - Cap effort at `high` for Gemini 4 Neon, Claude Fable 5.2, Claude Opus 5.5 and Claude Sonnet 5.5, and at `xhigh` for GPT-6.2 Astra and Sol. Never use `max`, `ultra` or `ultrathink`. Caps apply to defaults, briefs, skills and other agents.
 - Keep fast mode off (Claude and Cursor `fastMode`, Codex `priority` or `ultrafast` tiers, `/fast`) unless Jesse asks for it on that task.
 - Default to GPT-6.2 Sol at high for coordination, test design, debugging and reviews outside `code-review`. Use GPT-6 Luna at high for established tests, lint, type checks, prepared validation and bounded retrieval such as `session-recall` and `skill-cleaner` inventories. See [Claude Code defaults](#named-workers).
-- If the host forbids delegating a small review fix, as T3 does, fix it directly and disclose it. Otherwise, Claude and Gemini coordinators delegate every implementation edit, including small edits, tests, docs, simplification and review fixes. Codex coordinators may edit directly or delegate within task and skill limits.
-- When delegating, choose the first available implementer among GPT-6.2 Sol (`xhigh`), Gemini 4 Neon (`high`), Claude Opus 5.5 (`high`), GPT-6.2 Astra (`xhigh`), Claude Sonnet 5.5 (`high`), and Claude Fable 5.2 (`high`), in that order. Follow the [implementation handoff](skills/code-review/references/codex-implementation.md) and give workers a bounded task and completion condition. Skip models ruled out by launcher, model, account, subscription or spend cap without asking. Report the model used and reasons for skips in the final reply. If delegation is required and no implementer can start, report the blocker and leave the edit pending. The coordinator plans, investigates, sequences, integrates, reviews the diff, verifies independently and delivers.
+- If the host forbids delegating a small review fix, as T3 does, fix it directly and disclose it in the [closing line](#communication). Otherwise, Claude and Gemini coordinators delegate every implementation edit, including small edits, tests, docs, simplification and review fixes. Codex coordinators may edit directly or delegate within task and skill limits.
+- When delegating, choose the first available implementer among GPT-6.2 Sol (`xhigh`), Gemini 4 Neon (`high`), Claude Opus 5.5 (`high`), GPT-6.2 Astra (`xhigh`), Claude Sonnet 5.5 (`high`), and Claude Fable 5.2 (`high`), in that order. Follow the [implementation handoff](skills/code-review/references/codex-implementation.md) and give workers a bounded task and completion condition. Skip models ruled out by launcher, model, account, subscription or spend cap without asking. Give the model used and reasons for skips in the [closing line](#communication). If delegation is required and no implementer can start, report the blocker and leave the edit pending. The coordinator plans, investigates, sequences, integrates, reviews the diff, verifies independently and delivers.
 - When delegating to Codex from any harness, including Codex on another connection, verify ChatGPT sign-in before launching and ask Jesse before using an API-key connection.
 - In T3 Code, use `orchestrator_capabilities` for enabled providers, model IDs, effort options and parent `runtimeMode`. Set `runtimeMode: "auto"` on Codex launches and delegations from `full-access` because managed policy rejects `DangerFullAccess`. Omit it otherwise. Use Codex `reasoningEffort`, Claude `effort` and Antigravity High thinking. Fall back to Cursor from Antigravity for Gemini 4 Neon and from Claude for Sonnet 5.5 (both `reasoning_effort`), Opus 5.5 and Fable 5.2 (`effort`).
 - For an unresolved decision, prefer read-only GPT-6.2 Astra at high. Use Claude Fable 5.2 at high for harder decisions that warrant the cost or as the native Claude `oracle`. Give one question, revision, evidence and constraints. The coordinator decides. `code-review` owns its review modes and council.

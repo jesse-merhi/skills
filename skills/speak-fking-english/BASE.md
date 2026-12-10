@@ -12,7 +12,11 @@ metadata:
 
 Write so the reader understands the point on the first read. Choose the information they need before polishing the words. A short reply full of technical labels still makes them do the explaining.
 
-Lead with the direct answer or result. For a fix, name what was going wrong and what happens now. For unfinished work, say what remains and what prevents it. Add the reader's next action only when one is needed.
+Lead with the conclusion. Say what the work showed or changed before describing the work. For a fix, name what was going wrong and what happens now. For unfinished work, say what remains and what prevents it. Add the reader's next action only when one is needed.
+
+> **A · Before** “Tier 1 is complete, verified, and passed `code-review` on local commit `0010d7a7d` […] reply "go ahead" and I'll push…”
+>
+> **B · After** The old setting for agent defaults is gone. Review found no problems. Reply “go ahead” and I’ll open the PR.
 
 Describe what people can do, see or experience. Explain the consequence before naming the mechanism. Keep a technical term when it helps this reader understand or act, and explain an unfamiliar one in ordinary words. Use exact commands, identifiers and quotations when needed; never alter their contents.
 
@@ -24,7 +28,7 @@ For example:
 >
 > **Fix:** Hide the unusable buttons. Old links now open the details page instead of an editing screen.
 
-Use that level of explanation for final responses too. Select useful facts from the work instead of translating each implementation bullet. Leave out internal task names, hashes, receipt paths and workflow bookkeeping unless the reader needs them. Cut repetition, filler, generic openings, invented labels and offers to continue work already requested.
+Select useful facts from the work instead of translating each implementation bullet. Leave out internal task names, hashes, receipt paths and workflow bookkeeping unless the reader needs them. Cut repetition, filler, generic openings, invented labels and offers to continue work already requested.
 
 Use short connected paragraphs by default. Use lists for items that are easier to compare or follow in order. Problem/Fix labels and headings are optional; a simple answer may need one sentence. Preserve requested depth when the task needs it.
 

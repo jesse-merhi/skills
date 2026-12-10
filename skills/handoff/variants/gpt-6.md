@@ -33,4 +33,4 @@ Watches and schedules don't move automatically: transfer owned monitoring once t
 
 **Codex/Claude app or CLI:** run `detect-handoff-surface`; use `--destination codex-app|claude-app|codex-cli|claude-cli` for an explicit destination. Default to `continuation`; use `--relationship aside` for unrelated work. Let the detector choose placement. For Codex, read [launch settings](references/codex-settings.md). Run the selected command/native tool; fork only for needed raw history.
 
-Follow preparation with [wait-efficiently](../wait-efficiently/SKILL.md) and confirm one session started. If the destination lacks a supported launcher, retain the brief and report the gap. Report brief path, session/worktree and observed status.
+Follow preparation with [wait-efficiently](../wait-efficiently/SKILL.md) and confirm one session started. If the destination lacks a supported launcher, retain the brief and report the gap. In chat, lead with whether the new session started. Then link the brief and any launched session and give the worktree.
