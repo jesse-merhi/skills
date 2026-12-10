@@ -93,16 +93,18 @@ Route authorized fixes and selected UI improvements through Step 2's implementat
 
 ## 5. Report and finish
 
-Report the final round against the revision it assessed.
+Open the chat report with a plain verdict and any decision Jesse needs to make. Summarize useful simplifications and concerns that affect his next step.
 
-- **Single-reviewer review** when single-reviewer mode ran. Name the actual model and effort, including the reason if it used the fallback.
+Review is complete when simplification is done, the reviewed revision has no blocking issues, only contained fixes follow, applicable UI criteria have capture and interaction proof, and required checks pass. UI polish also has its own completion criteria. Report an incomplete result if any condition fails. A stop for non-convergence or missing evidence does not approve the change.
+
+After the verdict, give the final review target, unresolved disagreements and remaining concerns with a compact list from the round record. If it runs long, put that detail in the PR description when updating it is authorized, otherwise in a local file, and link it from chat. For each round, give the revision, actual models and efforts, each reviewer's confidence with its evidence and limits, which models were missing and why, which fixes received later review and why another round did or did not run.
+
+Name the final review mode in the round record.
+
+- **Single-reviewer review** when single-reviewer mode ran. Give the fallback reason if used.
 - **Full council** when all four members assessed that revision in a council round.
-- **Restricted council** when one to three members assessed it in a council round. Name each missing model and why it did not qualify.
-- **Full or restricted council with a targeted re-check** when a council review closes on a clean targeted round. Say which round convened the council and whether it was full or restricted, with reasons for missing seats. Give the final revision, the models and effort used for the re-check, why each was selected, and why any selected reviewer was unavailable.
+- **Restricted council** when one to three members assessed it in a council round.
+- **Full or restricted council with a targeted re-check** when a council review closes on a clean targeted round. Name the council round and whether it was full or restricted. Give the reason each re-check reviewer was selected.
 
-Any of these completes `code-review` when simplification is done, the reviewed revision has no blocking issues, only contained fixes follow, applicable UI criteria have capture and interaction proof, and required checks pass. UI polish also has its own completion criteria. Report an incomplete result if any condition fails. A stop for non-convergence or missing evidence does not approve the change.
-
-Report useful simplifications and a concise account of each round from the round record: why another round did or did not run, each reviewer’s confidence with its evidence basis and limits, missing models and reasons, which fixes received later review, the final target, unresolved disagreements and residual concerns. Never carry confidence onto later edits or call unreviewed repairs approved.
-
-Put the report in chat, or in an existing PR description when updating that PR is authorized, and leave readiness and the check-in to the caller. Include any [show-video](../show-video/SKILL.md) recording; a clean or findings-only review needs no new one by itself.
+Never carry confidence onto later edits or call unreviewed repairs approved. Leave readiness and the check-in to the caller. Include any [show-video](../show-video/SKILL.md) recording. A clean or findings-only review needs no new one by itself.
 
