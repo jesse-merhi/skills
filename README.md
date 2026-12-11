@@ -204,7 +204,7 @@ Every skill in the repo, once each.
 
 ### Review and PR delivery
 
-The simplifier edits within scope. Independent reviewers assess the result without inheriting implementation rationale. The coordinator resolves findings and verifies repairs.
+Codex normally simplifies its own change. Claude and Gemini coordinators delegate edits. Independent reviewers assess the result without inheriting implementation rationale. The coordinator resolves findings and verifies repairs.
 
 | Skill | What it does |
 | --- | --- |

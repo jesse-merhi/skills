@@ -22,7 +22,9 @@ Honor narrower requests and report their limits. Findings-only permits inspectio
 
 ## 2. Simplify
 
-Keep the resulting design simple while preserving in-scope refactors of touched code and shared placement; drop unrelated rewrites. Run this pass even after implementation. Give one implementation agent the target, requirements, owned files (including relevant shared and sibling packages), repair authority and checks. Claude and Gemini coordinators follow the [implementation handoff](references/codex-implementation.md). In native Codex, select the configured `implementer` role with `spawn_agent` when available. A Codex coordinator may simplify directly when dispatch is unavailable and disclose that.
+Simplify once after implementation. Keep useful refactors and shared code in scope. Drop unrelated rewrites.
+
+Codex simplifies directly by default. Claude and Gemini coordinators delegate edits. When delegating, follow the [implementation handoff](references/codex-implementation.md) and give one implementer the target, requirements, owned files (including affected sibling and shared packages), repair authority and checks. For native Codex delegation, use the configured `implementer` role with `spawn_agent` when available.
 
 - **Remove waste.** Apply [coding-standards](../coding-standards/SKILL.md) and [writing-good-tests](../writing-good-tests/SKILL.md) to the change and directly affected code, tests and fixtures. Remove accidental generated changes and leftovers from earlier rounds. Check callers before deleting guards, cleanup, error handling, public contracts or tests. Distinguish test consolidation from retirement without replacement.
 - **Consolidate duplicated code.** Apply `no-redundant-or-duplicated-code` across the change and overlapping sibling or shared packages.
@@ -30,7 +32,7 @@ Keep the resulting design simple while preserving in-scope refactors of touched 
 - **Make the flow readable on the first pass.** Keep related work together and trace each branch's result, including fields added, moved or omitted. Extract a function if its name clarifies a step. Keep it inline if the jump makes reading harder. Skip changes based only on taste.
 - **Check React prop contracts.** Use [typescript-discipline](../typescript-discipline/SKILL.md#react-prop-contracts) to establish supported caller states before removing optionality or fallbacks.
 
-The simplifier returns its patch, a concrete before/after explanation, checks and unresolved concerns, or proposals for findings-only work. Integrate and resolve verification failures before review.
+For findings-only work, propose changes without editing. Otherwise, integrate any delegated patch and resolve verification failures before independent review. Record the concrete before and after, checks and unresolved concerns.
 
 ## 3. Choose a review mode
 

@@ -30,7 +30,7 @@ The full council needs Codex plus either Cursor or both Claude and Antigravity. 
 
 For established validation, `writing-good-tests` selects `test_executor` and defines the batch, result record and failure handoff.
 
-`grilling` delegates factual questions. `code-review` delegates simplification, then selects a single independent reviewer or council to assess standards and correctness. The coordinator keeps sequencing, integration, shared verification and delivery.
+`grilling` delegates factual questions. In `code-review`, Codex simplifies directly by default, then selects a single independent reviewer or council to assess standards and correctness. The coordinator keeps sequencing, integration, shared verification and delivery.
 
 On a launcher exposing these roles, set `agent_type="investigator"` or `agent_type="implementer"` on `spawn_agent`. Supply task-specific context, for example:
 

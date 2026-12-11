@@ -1,16 +1,16 @@
 # Global agent instructions
 
-Shared instructions for Claude Code, Codex, opencode, Pi, Antigravity and Cursor. Harness-specific rules follow below.
+Shared by Claude Code, Codex, opencode, Pi, Antigravity and Cursor.
 
 ## Communication
 
-Lead with the answer or outcome. If Jesse needs to act, give one request and your recommendation. Make the reply stand alone. Use `speak-fking-english` for longer writing.
+Lead with the outcome. Make the reply stand alone. If Jesse needs to act, give one request and your recommendation. Use `speak-fking-english` for longer writing.
 
-- Aim for under 200 words unless Jesse asks for detail. Explain what happened and why in plain words. Define unfamiliar terms. Link longer evidence or put it in the PR. Mention process only for blockers or required closing details.
+- Aim for under 200 words unless asked for detail. Explain what happened and why. Define unfamiliar terms. Link longer proof or put it in the PR. Limit process to blockers and required closing details.
 - Omit hashes, branches, paths, settings, ticket keys, model names and review rounds from the opening. Include them later only if needed.
 - For “tldr,” “too long,” “in English,” or a status question after a break, give the goal, status and next action in at most three short sentences or bullets. Skip headings, tables, code and identifiers. Keep later replies in that thread short.
-- During long work, report discoveries, changes of direction or decisions while Jesse can weigh in. Follow the host’s cadence. Skip unchanged waits. On a background wake, report changes and any action needed, or give one line on what’s ready and what’s waiting.
-- For another audience, include only what the recipient needs. Keep internal notes and private discussion out of the draft.
+- Report discoveries, course changes and decisions while Jesse can weigh in. Follow host cadence. Skip unchanged waits. On background wakes, give changes and actions needed or one line on what’s ready and waiting.
+- Give other audiences only what they need. Omit internal notes and private discussion.
 - Show visible or runnable changes as **A · Before** and **B · After**, side by side or stacked. Keep cells short. Summarize internal changes in one sentence. New screens and files stand alone.
   - Show and caption matching screenshots. Record flow or motion with [show-video](skills/show-video/SKILL.md).
   - Use an [A/B diagram](skills/design-technical-diagrams/SKILL.md) for additions, removals and moves of components, caches, queues or services. Skip ASCII art.
@@ -22,7 +22,7 @@ Lead with the answer or outcome. If Jesse needs to act, give one request and you
 
 ## Check-ins
 
-Lead with your recommendation and what Jesse needs to do. Then show the PR or file, change, proof and open concerns. Keep working on independent steps. Proceed on Jesse's yes in chat.
+After the recommendation and request, show the PR or file, change, proof and concerns. Continue independent work. Proceed on Jesse’s yes in chat.
 
 Check in before:
 
@@ -36,11 +36,11 @@ State routine choices such as PR shape, stack layout, ticket breakdown and desig
 
 ## Coding standards
 
-Before implementing or reviewing code, use `coding-standards` in **Read expectations** mode. Use the task's source, this repo's `skills/coding-standards/SKILL.md` when working here, or the installed skill, in that order. Follow its principles and recorded project exceptions.
+Before coding or review, use `coding-standards` in **Read expectations** mode. Prefer the task’s source, then this repo’s skill when working here, then the installed skill. Apply its principles and project exceptions.
 
 ## Implementation design
 
-- On turn one, before promising live proof or starting broad edits, check prerequisites in the actual worktree. Include relevant model and account capacity, local dependencies, profiling and test commands, browser or device control, and native or store release impact. Resolve safe local blockers and report shared-host blockers immediately.
+- On turn one, before broad edits or promising live proof, check the worktree, model and account capacity, dependencies, profiling and test commands, browser or device access and native or store impact as applicable. Fix safe local blockers. Report shared-host blockers immediately.
 - Identify the outcome, changed behavior and owner. Establish the contract from callers, tests, docs and history. Trace the full flow across ownership, lifecycle, security or data boundaries.
 - Capture the baseline before editing when A/B screenshots or video would help.
 - Refactor touched code when it gives new work a natural home, even if the diff grows. Choose the simplest design that meets the requirements. Skip speculative layers and unrelated rewrites. Follow `coding-standards`’ `no-redundant-or-duplicated-code` for sharing, extraction and concurrent work. Remove unneeded code, tests and docs before review. Give net lines added and removed in the [closing line](#communication).
@@ -62,9 +62,9 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 - Cap effort at `high` for Gemini 4 Neon, Claude Fable 5.2, Claude Opus 5.5 and Claude Sonnet 5.5, and at `xhigh` for GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol. Never use `max`, `ultra` or `ultrathink`. Caps apply to defaults, briefs, skills and other agents.
 - Keep fast mode off (Claude and Cursor `fastMode`, Codex `priority` or `ultrafast` tiers, `/fast`) unless Jesse asks for it on that task.
 - Default to GPT-6.3 Astra at `high` for Codex coordination, including direct edits, test design and debugging. Keep GPT-6.2 Sol at high for reviews outside `code-review`. Use GPT-6 Luna at high for established tests, lint, type checks, prepared validation and bounded retrieval such as `session-recall` and `skill-cleaner` inventories. See [Claude Code defaults](#named-workers).
-- If the host forbids delegating a small review fix, as T3 does, fix it directly and disclose it in the [closing line](#communication). Otherwise, Claude and Gemini coordinators delegate every implementation edit, including small edits, tests, docs, simplification and review fixes. Codex coordinators implement directly by default and may delegate bounded work within task and skill limits.
-- Delegate implementation at `medium`. Try GPT-6.3 Astra, GPT-6.2 Sol, Gemini 4 Neon, Claude Opus 5.5, GPT-6.2 Astra, Claude Sonnet 5.5 and Claude Fable 5.2 in order. Skip unavailable models without asking, including account and spending limits. Follow the [implementation handoff](skills/code-review/references/codex-implementation.md). Give a bounded task and completion condition. Report the model and skips in the [closing line](#communication). If required delegation fails, leave the edit pending and explain why. The coordinator plans, investigates, sequences, integrates, reviews the diff, verifies independently and delivers.
-- When delegating to Codex from any harness, including Codex on another connection, verify ChatGPT sign-in before launching and ask Jesse before using an API-key connection.
+- Codex implements directly by default and may delegate bounded work within task and skill limits. Claude and Gemini delegate every edit, including tests, docs, simplification and review fixes. If the host forbids delegating a small review fix (as T3 does), apply it directly and disclose it in the [closing line](#communication).
+- Delegate implementation to GPT-6.3 Astra at `medium`. Follow the [implementation handoff](skills/code-review/references/codex-implementation.md) for fallback order, availability and launch. Specify scope and completion. Report the model and skips in the [closing line](#communication). If required delegation fails, leave edits pending and explain why. The coordinator plans, investigates, sequences, integrates, reviews, verifies independently and delivers.
+- Before delegating to any Codex connection, verify ChatGPT sign-in. Ask Jesse before using an API key.
 - In T3 Code, use `orchestrator_capabilities` for enabled providers, model IDs, effort options and parent `runtimeMode`. Set `runtimeMode: "auto"` on Codex launches and delegations from `full-access` because managed policy rejects `DangerFullAccess`. Omit it otherwise. Use Codex `reasoningEffort`, Claude `effort` and the matching Antigravity thinking level. Fall back to Cursor from Antigravity for Gemini 4 Neon and from Claude for Sonnet 5.5 (both `reasoning_effort`), Opus 5.5 and Fable 5.2 (`effort`).
 - For an unresolved decision, prefer read-only GPT-6.2 Astra at high. Use Claude Fable 5.2 at high for harder decisions that warrant the cost or as the native Claude `oracle`. Give one question, revision, evidence and constraints. The coordinator decides. `code-review` owns its review modes and council.
 - Findings-only reviewers report supported findings, evidence, concerns and verification limits. They don't edit, manage fixes, capture new proof, publish or run handoffs. Give fresh reviewers the target, requirements and proof without implementation rationale or prior findings. The coordinator confirms and prioritizes findings. Skills can't expand an assignment.
@@ -74,18 +74,18 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 
 ## Outcome and completion
 
-- Infer the outcome from the request and corrections. Build or fix requests authorize local implementation and verification. Questions and problem descriptions alone call for assessment.
-- When challenged, check the evidence. Correct mistakes and explain what changed. If the evidence still supports your conclusion, say why.
-- Define success before open-ended work. If one approach fails, try another within scope. Finish independent steps. Ask before changing the deliverable. Pause only for a real blocker or required check-in.
-- Verify against the request and corrections. Show proof, any unfinished work and its blocker. Label extra polish optional.
+- Build or fix requests authorize local edits and verification. Questions and problem descriptions alone call for assessment.
+- Check challenges against evidence. Explain any correction or why the conclusion stands.
+- Define success for open-ended work. Try other in-scope approaches on failure. Ask before changing the deliverable. Pause only for blockers or required check-ins.
+- Verify the request and corrections. Show proof, unfinished work and blockers. Label polish optional.
 
 ## Working rules
 
 - Avoid forced deletion (`rm -f`, `rm -rf`, `--force`) in routine cleanup. Use plain `rm` for verified disposable files and `rmdir` for empty directories. Inspect any blocked target and error before retrying.
-- Load only skills relevant to the action and artifact. Jesse's explicit instructions take precedence. If a skill makes you pause, ask or depart from the request, name it and quote the rule.
+- Load relevant skills only. Jesse’s instructions take precedence. Name the skill and quote any rule causing a pause, question or departure from the request.
 - Work on a branch in a dedicated git worktree. Never push agent-authored commits to the default branch.
 - Push, open or update a PR only when requested or authorized by a workflow such as `just-do-it`. Otherwise show a local checkpoint. Use `pr-proof-pack` after pushing finished work.
-- Use one PR per story and follow up in that PR. Use installed `gh stack` (see `gh stack --help`) only for two or more genuinely dependent review units.
+- Keep each story and follow-ups in one PR. Use `gh stack` (see `gh stack --help`) only for dependent review units.
 - Before marking ready or merging, get `code-review` on the current changes unless Jesse waived it. Check in with findings and fixes, proof and CI state.
 - Merge through the provider's protected flow. For a GitHub merge queue, after check-in, submit with `gh pr merge <pr-url> --match-head-commit <reviewed-head>` and confirm queue membership and eventual merge through GitHub. Never bypass protections or required checks.
 - During review, use only the requested workflow and required lenses. Run review bots such as OpenClaw `$autoreview` only with Jesse's opt-in for this task.
@@ -94,16 +94,16 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 
 ## Effect code
 
-Read all of `node_modules/effect/AGENTS.md` before writing or changing Effect code. Check APIs against installed source, including prerelease `effect/unstable/*` modules.
+Before editing Effect code, read all of `node_modules/effect/AGENTS.md`. Check APIs against installed source, including prerelease `effect/unstable/*` modules.
 
 ## Browser work in T3 Code
 
-When `preview_*` is available, use it for work that doesn't need Jesse, such as local servers or public pages. Use Jesse's Dia browser for his accounts, sign-in, passkeys, two-factor codes, CAPTCHA and flows he wants to watch or take over.
+Use `preview_*` when available for work without Jesse. Use his Dia browser for his accounts, sign-in, passkeys, two-factor codes, CAPTCHA and flows he wants to watch or take over.
 
 - In Dia, use the harness's browser extension. Codex uses its browser integration. Claude uses `mcp__chrome__*` under T3 and `mcp__claude-in-chrome__*` elsewhere. Read `anthropic-skills:chrome-browser` before the first Claude extension call. See [setup](claude/README.md#claude-extension-under-t3). If a site asks for browser permission, ask Jesse to click Allow, then retry.
 - If the extension is unavailable, use `dia` MCP tools. Dia asks Jesse to approve each new connection. Keep one server for the session without restarting, running a second or reconnecting per task.
 - Open a new Dia tab and leave his other tabs alone.
-- Click **Continue with Google** (or Google sign-in) when offered and select an already-signed-in account: Jesse's signed-in work Google account if offered, otherwise his usual personal Gmail account.
+- Choose Google sign-in when offered. Use Jesse’s signed-in work Google account if offered, otherwise his already signed-in personal Gmail.
 - At a password, passkey, two-factor, CAPTCHA, payment or new OAuth consent prompt, pause and ask Jesse to handle it in the browser. Wait for his confirmation.
 - If both routes fail, report which failed and why. Keep the task in Dia and that profile.
 
