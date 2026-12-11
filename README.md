@@ -109,7 +109,7 @@ default, no advisor and Opus as the default subagent model. The launch command
 and optional [named workers](claude/README.md) preserve explicit user choices
 within the [effort caps](AGENTS.md#model-turns).
 Claude and Gemini plan and check the work. They assign implementation edits
-to the first available model in the [implementer order](AGENTS.md#model-turns),
+to the first available model in the [implementer order](skills/code-review/references/codex-implementation.md),
 starting with GPT-6.3 Astra at `medium`, report any fallback, and apply small review
 fixes directly (with disclosure) only when the host explicitly forbids delegating
 them. Codex coordinators

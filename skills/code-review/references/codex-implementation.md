@@ -1,6 +1,6 @@
 # Hand off implementation
 
-`AGENTS.md` (`Model turns`) owns delegation exceptions, effort caps, the fast-mode ban and T3 Code provider/option routing. Claude and Gemini coordinators delegate implementation edits, including tests, documentation and review fixes, at `medium` effort. Use the first available model in this order.
+`AGENTS.md` (`Model turns`) owns delegation exceptions, effort caps, the fast-mode ban and T3 Code provider/option routing. Codex normally edits directly. Claude and Gemini coordinators delegate edits, including tests, documentation and review fixes. When delegating, use `medium` effort and the first available model in this order.
 
 1. GPT-6.3 Astra
 2. GPT-6.2 Sol
@@ -10,9 +10,11 @@
 6. Claude Sonnet 5.5
 7. Claude Fable 5.2
 
-If the launcher, model, account, subscription or spend cap rules one out, move to the next without asking. In the final reply, name the model that did the work and why earlier ones were skipped. If none can start, leave the edit pending and report why.
+If the launcher, model, account, subscription or spend cap rules one out, move to the next without asking. In the final reply, name the model that did the work and why earlier ones were skipped.
 
-Give the implementer the goal, owned files, constraints and acceptance checks. Include relevant shared and sibling packages in scope so the implementer can follow `coding-standards`' `no-redundant-or-duplicated-code` and refactor touched boundaries cleanly. Let it choose the implementation. Inspect the returned diff and independently verify the result. Route further edits through the same implementer while it stays available. If the host explicitly forbids delegating a small review fix, apply it directly and disclose it. For other edits the host won't let you delegate, report the blocker and leave the edit pending.
+Give the implementer the goal, owned files, constraints and acceptance checks. Include relevant shared and sibling packages in scope so the implementer can follow `coding-standards`' `no-redundant-or-duplicated-code` and refactor touched boundaries cleanly. Let it choose the implementation. Inspect the returned diff and independently verify the result. Route further edits through the same implementer while it stays available.
+
+If no implementer can start or the host blocks delegation, do authorized work directly when delegation is optional. If delegation is required, leave the edit pending and explain why. The exception is a small review fix the host explicitly forbids delegating. Apply it directly and disclose it.
 
 ## Codex models: Astra and Sol
 
