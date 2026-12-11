@@ -17,7 +17,7 @@ Search likely terms: repo names, errors, filenames or feature words, and widen t
 
 Check result cards for topic, repository, date and matching text, then read relevant log excerpts. Prefer full sessions unless seeking worker output. Worker transcripts may not reopen as sidebar tasks: `src` locates the log and `parent` the coordinator.
 
-Return the session identifier and the evidence-supported answer, distinguishing quotations from summaries. Old decisions are context, not proof of current correctness; verify current code or docs before acting.
+Return the session identifier and the evidence-supported answer, distinguishing quotations from summaries. Check later corrections and current code or docs before acting. If today's behavior differs from the recalled decision, explain the difference and cite the evidence for each.
 
 Keep transcripts local and unchanged; never upload them. Recall alone does not authorize thread management or edits to the app's database.
 

@@ -1,4 +1,4 @@
 interface:
   display_name: "Design"
   short_description: "Design clear, deliberate product interfaces"
-  default_prompt: "Use $design to improve this interface around its users, content, and existing design system."
+  default_prompt: "Use $design to make the main action clear with real content and the existing design system. Check the result in the rendered interface."

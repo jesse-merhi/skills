@@ -23,7 +23,7 @@ Choose evidence with [Proof selection](references/proof-selection.md) and handle
 
 ## 3. Update
 
-Update using [PR writing](references/pr-writing.md).
+Use [PR writing](references/pr-writing.md) for a reviewer who missed the development conversation. Explain the effect on users, how to verify it and any rollout limits. Keep private notes and internal deliberations out of the PR.
 
 Verify the signed-in account belongs to the user and they authored the PR. This workflow permits updating their title, description and proof attachments, unless the request is read-only. For another author's PR, prepare the proposed changes, then ask before editing. Limit changes to the proof pack; put evidence in the body, not comments.
 

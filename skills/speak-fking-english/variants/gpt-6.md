@@ -10,7 +10,7 @@ metadata:
 
 # Speak fking English
 
-Write so the reader understands the point on the first read. Choose the information they need before polishing the words. A short reply full of technical labels still makes them do the explaining.
+Identify the reader and what they need to know or do. When drafting from internal notes, include only what belongs in that reader’s message. Keep relevant uncertainty and omit private discussion, suspected causes without evidence and internal instructions.
 
 Lead with the conclusion. Say what the work showed or changed before describing the work. For a fix, name what was going wrong and what happens now. For unfinished work, say what remains and what prevents it. Add the reader's next action only when one is needed.
 
@@ -30,7 +30,7 @@ For example:
 
 Select useful facts from the work instead of translating each implementation bullet. Leave out internal task names, hashes, receipt paths and workflow bookkeeping unless the reader needs them. Cut repetition, filler, generic openings, invented labels and offers to continue work already requested.
 
-Use short connected paragraphs by default. Use lists for items that are easier to compare or follow in order. Problem/Fix labels and headings are optional; a simple answer may need one sentence. Preserve requested depth when the task needs it.
+Match the requested format, depth and voice. Use a list when readers need to compare choices or follow steps. A simple answer can stand on its own.
 
 ## Cut AI padding
 

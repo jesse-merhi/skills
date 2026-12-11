@@ -2,11 +2,11 @@
 
 Use this when changing a skill's variants or adding a model. [writing-for-agents](../SKILL.md) links each model's guide.
 
-Read the human-owned, model-neutral `BASE.md` and relevant shared resources first, then the applicable model guide. GPT-6.2 Astra, GPT-6.2 Sol and Luna share one GPT-6 profile and complete prompt per skill.
+Read the human-owned, model-neutral `BASE.md` and relevant shared resources first, then the applicable model guide. Astra, Sol and Luna share one GPT-6 profile and complete prompt per skill. Check which other variants link to the file before editing it.
 
 Change shared behaviour in the base first, then adapt every supported `variants/<profile>.md`. Existing variants do not override the base. Preserve behaviour, permissions, exact commands, evidence and completion criteria. Model guidance adds no gates or delegation. Share resources and metadata unless runtime behaviour differs.
 
-Keep a complete prompt at every profile path. Byte-identical variants should use relative symlinks to one regular file in the same `variants/` directory. Before a profile-specific edit, replace its link with a copy; review all consuming models when editing shared text. Keep `BASE.md` separate and root `SKILL.md` linked to `variants/gpt-6.md`.
+Keep a complete prompt at every profile path. Byte-identical variants should use relative symlinks to one regular file in the same `variants/` directory. For a profile-specific edit, give that profile its own regular file. If other profiles link to the file you’re changing, preserve their original content in one regular file and point the remaining links there. Keep `BASE.md` separate and root `SKILL.md` linked to `variants/gpt-6.md`.
 
 The `gemini` profile for Antigravity, Gemini CLI and Cursor's `auto` install uses the model-neutral `BASE.md` as its complete prompt.
 

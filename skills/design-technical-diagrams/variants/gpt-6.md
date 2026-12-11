@@ -15,11 +15,11 @@ skill-render-diagram flow.dot --output-dir <new-directory> --width 960
 
 The helper sizes and routes the graph, writes SVG, HTML preview, and source, and rejects undersized labels. Use `--direction LR` for left-to-right flow. An existing Mermaid or project-native renderer also works.
 
-Use short labels, real ownership or phase groups, connector space, and restrained product colours. For crowded graphs, change direction, shorten labels, or split by reader question rather than shrinking everything; say so when you deliver more than one diagram.
+Use the reader’s names for components. Group them by actual ownership or phase, leave room for connectors and use product colours sparingly. For crowded graphs, change direction, shorten labels, or split by reader question rather than shrinking everything; say so when you deliver more than one diagram.
 
 Inspect the export at destination width for readable labels, clipping, overlap, arrow direction, crossings, and an obvious main path. Check requested narrow layouts separately. Fix and inspect until no issues remain.
 
-Show the diagram in the reply: render its HTML preview in the host's chat viewer when it has one, otherwise embed the SVG with an absolute path. Don't substitute ASCII art or a hosted link. Include the editable source, inspected size, and limitations. Keep surrounding explanation brief.
+Show the diagram in the reply: render its HTML preview in the host's chat viewer when it has one, otherwise embed the SVG with an absolute path. Don't substitute ASCII art or a hosted link. Include the editable source, inspected size, and limitations. Explain only what the reader needs to interpret the diagram.
 
 ## References
 

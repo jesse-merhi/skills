@@ -24,7 +24,7 @@ For T3 delegated tasks, keep `taskId`; completion wakes the parent, while `task_
 
 ## Completion waits
 
-Hold the longest early-return wait the host allows; send an update first if a deadline is near. For requested delays, use the host's `sleep` or `quiet-wait 5m`.
+Hold the longest early-return wait the host allows. Update the user first if a deadline is near. During a wait, report a changed result, blocker or decision when it matters. Skip repeated updates while nothing changes. For requested delays, use the host's `sleep` or `quiet-wait 5m`.
 
 Save command IDs and run-owned log/result paths before waiting. Outer cells and inner commands have distinct handles. After a lost handle, recover the operation or saved result before relaunching; timeout isn't completion. Inspect logs for results, failures or concrete stalls, not elapsed time alone.
 

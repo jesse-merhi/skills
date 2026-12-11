@@ -1,4 +1,4 @@
 interface:
   display_name: "Skill Cleaner"
   short_description: "Audit skill budget, usage, and duplicates"
-  default_prompt: "Use $skill-cleaner to audit loaded agent skills, duplicate skill copies, unused skills from recent logs, and compact description candidates."
+  default_prompt: "Use $skill-cleaner to audit loaded skills, duplicates and recent use. Suggest shorter descriptions and explain which cleanup candidates still need evidence."

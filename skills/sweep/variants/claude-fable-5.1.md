@@ -27,7 +27,7 @@ Record findings outside `owns` in `handoffs.jsonl` for the responsible owner, ev
 
 ## 3. Pareto Decision Card (Read-Only Until Approved)
 
-Give the user a one-screen Decision Card ranked by measured impact. For each owned hypothesis, show the symptom, who it affects and how, the baseline and expected metric delta, the guardrails at risk, and the CI budget, lint rule or test to tighten if it works. Prioritize the measured top three unless a current deferral covers a higher-impact item. Use inline `html_render` for side-by-side evidence or a scorecard when it helps.
+Give the user a one-screen Decision Card ranked by measured impact. For each owned hypothesis, explain the symptom and who it affects. Separate the measured baseline from the predicted change. Name the guardrails at risk and the CI budget, lint rule or test to tighten if it works. Prioritize the measured top three unless a current deferral covers a higher-impact item. Use inline `html_render` for side-by-side evidence or a scorecard when it helps.
 
 Bring explicitly requested taste choices to the card even when objective checks pass. Get approval for a concrete criterion. If a candidate repairs a guardrail or implements a taste choice, use the failed checks or unmet cases as that candidate's primary target. Measure the baseline before editing and keep the registered guardrails. State that no candidate files have been edited and show the specific choice. If the run pauses for approval, append `AWAITING_APPROVAL` after the card. If there is no owned change or choice to approve, report the evidence and stop. Record a complete report with no candidate as `REPORTED`.
 

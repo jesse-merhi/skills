@@ -12,17 +12,17 @@ The profile implements the [shared model policy](../AGENTS.md#model-turns):
 
 | Role | Model | Reasoning |
 | --- | --- | --- |
-| Coordinator | GPT-6.2 Sol | high |
-| `implementer` — implementation, test design and repairs | GPT-6.2 Sol | `xhigh` |
+| Coordinator | GPT-6.3 Astra | high |
+| `implementer` — implementation, test design and repairs | GPT-6.3 Astra | medium |
 | `test_executor` — established validation execution | GPT-6 Luna | high |
 | `investigator` — bounded investigation and research | GPT-6 Luna | high |
 | `findings_reviewer` — independent findings only | GPT-6.2 Sol | high |
 | `oracle` — optional read-only decision advice | GPT-6.2 Astra | high |
-| Unnamed child | GPT-6.2 Sol | high |
+| Unnamed child | GPT-6.3 Astra | medium |
 
-At most four child threads run concurrently. Delegate only useful independent work; the profile does not launch a fixed agent tree. The coordinator owns integration and verification under `AGENTS.md`. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role.
+At most four child threads run concurrently. Implement directly by default. Delegate only useful independent work; the profile does not launch a fixed agent tree. The coordinator owns integration and verification under `AGENTS.md`. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role.
 
-GPT-6.2 Sol, Astra and Luna availability depends on the account and client rollout. These settings select the requested models; they do not grant access. If the launcher cannot use a pinned profile role's model, report that limitation without silently substituting another model. For delegated implementation when Sol is unavailable, follow the shared implementer order in [`AGENTS.md` (`Model turns`)](../AGENTS.md#model-turns) (for example, using an unnamed child with explicit settings or implementing directly). See the official [Codex model guidance](https://learn.chatgpt.com/docs/models).
+Model availability depends on the account and client rollout. These settings select the requested models; they do not grant access. If the launcher cannot use a pinned profile role's model, report that limitation without silently substituting another model. If optional implementation delegation is unavailable, implement directly. For an authorized fallback worker, follow the [implementer order](../skills/code-review/references/codex-implementation.md) using an unnamed child with explicit settings. See the official [Codex model guidance](https://learn.chatgpt.com/docs/models).
 
 Astra, Sol and Luna share one GPT-6 skill profile. Install it once with `./install-skills --harness codex --model gpt-6`; switching among those models needs no separate skill view. Changing model settings does not refresh copied skills after repository updates. See [INSTALL.md](../INSTALL.md#codex-claude-code-antigravity-gemini-cli-and-cursor) for refresh and root ownership.
 
@@ -30,7 +30,7 @@ The full council needs Codex plus either Cursor or both Claude and Antigravity. 
 
 For established validation, `writing-good-tests` selects `test_executor` and defines the batch, result record and failure handoff.
 
-`grilling` delegates factual questions. `code-review` delegates simplification, then selects a single independent reviewer or council to assess standards and correctness. The coordinator keeps sequencing, integration, shared verification and delivery.
+`grilling` delegates factual questions. In `code-review`, Codex simplifies directly by default, then selects a single independent reviewer or council to assess standards and correctness. The coordinator keeps sequencing, integration, shared verification and delivery.
 
 On a launcher exposing these roles, set `agent_type="investigator"` or `agent_type="implementer"` on `spawn_agent`. Supply task-specific context, for example:
 

@@ -1,4 +1,4 @@
 interface:
   display_name: "Grilling"
   short_description: "Stress-test decisions in frontier rounds"
-  default_prompt: "Use $grilling to map this decision tree and grill me on the whole settled frontier each round."
+  default_prompt: "Use $grilling to test my assumptions against the evidence. Ask the questions I can decide now and recommend an answer for each."

@@ -1,4 +1,4 @@
 interface:
   display_name: "Scientific Sweep"
   short_description: "Measure and verify recurring codebase sweeps"
-  default_prompt: "Use $sweep to run a registered codebase sweep and show the measured findings for approval before changing code."
+  default_prompt: "Use $sweep to run a registered sweep. Show the measurements and proposed changes separately so I can decide before you edit."

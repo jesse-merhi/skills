@@ -1,6 +1,6 @@
 ---
 name: writing-good-tests
-description: 'Use during coding and review to delete low-value tests, keep useful real journeys, and justify every permanent keeper.'
+description: 'Use during coding and review to choose proof, protect important journeys and assess which tests to keep or retire.'
 metadata:
   sources: |
     - adapted from [skills/engineering/tdd](https://github.com/mattpocock/skills/tree/abeeaf95660ba9e8b7c753eb38f441ca707a8823/skills/engineering/tdd) — recorded upstream review.
@@ -8,15 +8,15 @@ metadata:
 
 # Writing Good Tests
 
-Delete first. Every permanent keeper, including E2E, must catch a credible, consequential, non-obvious accidental regression that effective existing proof misses and is worth maintaining. Otherwise delete it or record no-test-needed. Unique branches, prior bugs, sensitive categories and coverage percentages do not earn retention. No test or deletion quota.
+Start with the failure and the proof already in place. Preserve explicitly required tests and checks. For every other permanent test, including E2E, identify a credible, consequential, non-obvious regression that existing proof would miss without it. Keep it when that protection is worth maintaining. Otherwise retire it or record why no test is needed. No test or deletion quota.
 
-Default to no dedicated tests for configuration, plumbing, routine helpers and obvious guards. Prefer clear code and useful executable workflows over testing each internal function. “A developer could break this line” or a failing mutant proves detection, not maintenance value. Keep complete golden journeys that prove useful actions and lasting results. Delete repeated permutations, incidental assertions, source/constant mirrors and test-only scaffolding. Low-value layers and last owners may retire without replacements; state what loses permanent coverage and why.
+Keep complete journeys that prove useful actions and lasting results. Prefer clear code to dedicated tests for configuration, plumbing, routine helpers and obvious guards. A unique branch, prior bug, sensitive category, coverage percentage, failing mutant or runner entry alone does not justify a test.
 
-Retirement does not invite new tests for the same guards at another level. When claiming consolidation, inspect equivalent reachable input, relevant branch, asserted outcome and execution cadence. Types, manual checks and planned tests are not permanent replacements. Preserve explicitly required tests/checks and justified consequential proof; runner registration alone does not make a test required.
+Remove repeated permutations, incidental assertions, source or constant mirrors and unused scaffolding. To claim consolidation, verify equivalent reachable inputs, branch, asserted outcome and execution cadence. Types, manual checks and planned tests cannot replace permanent coverage. When retiring the last low-value check, state what loses coverage and why. Do not recreate the same guards at another level.
 
 ## Choose proof
 
-When choosing or proposing a test boundary, include one line on what it catches and what it misses.
+When choosing or proposing a test boundary, explain in one line which failure the test would expose and which outcome still needs other evidence.
 
 Trace real callers and supported inputs through the changed contract. Inspect nearby tests and all working changes, including deletions. Name the failure, independent expected result and gap in existing proof. Invented rejection inputs prove nothing. Build small fixtures from application definitions; do not alter production behavior to fit them or add test-only seams.
 

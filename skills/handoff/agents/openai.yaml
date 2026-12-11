@@ -1,4 +1,4 @@
 interface:
   display_name: "Handoff"
   short_description: "Transfer work to a fresh full session"
-  default_prompt: "Use $handoff to transfer this work to a fresh full session with verified context and placement."
+  default_prompt: "Use $handoff to start a fresh full session with the right checkout, current decisions, verified progress and remaining work. Confirm it started."

@@ -1,4 +1,4 @@
 interface:
   display_name: "Speak Fking English"
   short_description: "Make the point concise and easy to understand"
-  default_prompt: "Use $speak-fking-english to make this concise and easy to understand."
+  default_prompt: "Use $speak-fking-english to rewrite this for the intended reader. Keep the facts, uncertainty and voice. Leave out internal notes the reader doesn’t need."
