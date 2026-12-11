@@ -1,4 +1,4 @@
 interface:
   display_name: "Writing Good Tests"
   short_description: "Delete low-value tests; justify every keeper"
-  default_prompt: "Use $writing-good-tests during coding or review: delete low-value tests, justify every keeper, keep useful complete journeys, separate temporary verification from permanent coverage, and complete required checks."
+  default_prompt: "Use $writing-good-tests to remove low-value tests and keep coverage of important user journeys. Explain which failures each keeper catches and run the required checks."

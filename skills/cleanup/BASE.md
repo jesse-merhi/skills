@@ -5,7 +5,7 @@ description: 'Remove verified, disposable local artifacts from finished or aband
 
 # Cleanup
 
-Identify the task's checkout, branch, processes, services, and generated files. Prove ownership with exact paths, working directories, labels, or native records—not names alone.
+Identify the task's checkout, branch, processes, services and generated files. Treat names as clues. Verify ownership from exact paths, working directories, labels or native records.
 
 Start with the read-only inventory:
 
@@ -19,7 +19,7 @@ Keep user work, shared services, credentials, reusable databases/caches, and rem
 
 From a directory you will keep, read needed configuration, stop owned processes and services, remove disposable state, then remove the worktree and local branch. Delete the current agent worktree last.
 
-Verify with the same paths and identifiers. Report what was removed, retained, or needs a decision. If the user asks for a dry run, stop after the inventory.
+Verify against the same paths and identifiers. Report what you removed, what you kept and which decisions remain. For a dry run, stop after inventory and describe proposed removals without claiming they happened.
 
 ## Artifact discovery
 

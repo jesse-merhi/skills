@@ -26,7 +26,7 @@ Batch independent configuration and usage checks. Verify unfamiliar harness beha
 
 - Separate the live model-visible inventory from filesystem fallback. `--no-live` forces fallback; `--root <path> --root-only` limits the scan to supplied roots. For another harness, supply its roots and use its local usage evidence.
 - Read budget pressure with roots, enabled state, description candidates, duplicates and unused candidates. Estimates use Codex's 2% allocation and `ceil(utf8_bytes / 4)`; check the model and context source, or use `--context-tokens` for an exact override.
-- Duplicate names alone do not justify deletion. Compare bodies and ownership; symlinked roots and file reads are realpath-deduped.
+- Before recommending removal, compare bodies and ownership. Two names may resolve to the same file, and two files with the same name may serve different workflows. The inventory deduplicates symlinked roots and file reads by real path.
 - Missing recent usage is not proof of disuse. Default logs cover recent Codex history and sessions, not archives unless `--deep-logs` is used. Evidence comes from user messages and tool-call arguments, not developer catalogs.
 
 ## Apply only requested cleanup

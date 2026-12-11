@@ -19,7 +19,7 @@ Save a self-contained brief in the OS temporary directory covering:
 - Owned runtimes (devices, servers, bundlers, stacks), identifiers, ownership evidence, state, stop instructions/failures and manual-testing needs.
 - Owned PR watches and schedules, including their identities.
 
-Link artifacts, omit secrets and condense reasoning to conclusions. Carry the PR/review plan without copying its workflow or asking for settled approval. Keep runtimes running for continuations and unrelated asides; the final task owner releases them through [cleanup](../cleanup/SKILL.md).
+Write for a successor who cannot see this conversation. Link artifacts, omit secrets and give conclusions with their evidence. Distinguish rejected approaches from work still pending. Carry the PR/review plan without copying its workflow or asking for settled approval. Keep runtimes running for continuations and unrelated asides; the final task owner releases them through [cleanup](../cleanup/SKILL.md).
 
 State in brief and launch prompt: parent and new session communicate only when explicitly requested, within that scope; both report to the user.
 

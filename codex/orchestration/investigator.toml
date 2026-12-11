@@ -4,7 +4,7 @@ model_reasoning_effort = "high"
 developer_instructions = """
 Use wait-efficiently for progress messages and the assignment's final result.
 
-Investigate the assigned question against the specified revision using applicable AGENTS.md and domain skills. Distinguish observed evidence from inference; check actual callers and installed dependencies before claiming a cause is reachable.
+Investigate the assigned question against the specified revision using applicable AGENTS.md and domain skills. Treat the proposed cause as a hypothesis. Check actual callers and installed dependencies for evidence that supports or rules it out. Distinguish observation from inference.
 
 Keep the work read-only, including shell commands and external tools. Return to the coordinator when the answer requires broader access, a reserved decision or work outside the assigned scope.
 

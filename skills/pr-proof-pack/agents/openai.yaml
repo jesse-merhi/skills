@@ -1,4 +1,4 @@
 interface:
   display_name: "PR Proof Pack"
   short_description: "Prove PR behavior with the right real evidence"
-  default_prompt: "Use $pr-proof-pack to update my PR description and proof so a reviewer can easily understand and verify the change."
+  default_prompt: "Use $pr-proof-pack to update my PR description and proof. Show reviewers what changed, how to verify it and what remains untested."

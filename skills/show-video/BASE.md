@@ -27,7 +27,7 @@ For a change to existing behaviour, default to a simultaneous side-by-side: **A 
 
 Open with a short title and the user outcome, caption each difference as it happens, and end on the result. Aim for 30–60 seconds for a small change, silent with captions unless narration is requested.
 
-Keep delays and intermediate states that are evidence of the behaviour, and count steps from the actual actions. Disclose pauses, cuts or speed changes that affect the comparison, for example "Pauses added to align actions." An edited video is not a benchmark: claims like "faster" need separate unedited measurements under comparable conditions.
+Keep delays and intermediate states that explain the result. For motion, check what moves and what stays anchored throughout the transition. Count steps from the actual actions. Disclose pauses, cuts or speed changes that affect the comparison, for example "Pauses added to align actions." An edited video is not a benchmark: claims like "faster" need separate unedited measurements under comparable conditions.
 
 Use the media guidance and `proof-media inspect` and `proof-media cut` commands in [pr-proof-pack](../pr-proof-pack/SKILL.md) when available, with an installed editor or FFmpeg for composition. Export H.264 MP4 in yuv420p with fast-start metadata, typically 30 fps at 1080p or higher.
 

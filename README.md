@@ -56,8 +56,8 @@ anything it did not put there.
 To install or switch just this repo's skills, run one command from the clone:
 
 ```sh
-./install-skills --harness codex --model gpt-6.2-sol
-./install-skills --harness codex --model astra
+./install-skills --harness codex --model gpt-6.3-astra
+./install-skills --harness codex --model sol
 ./install-skills --harness codex --model luna
 ./install-skills --harness claude --model fable
 ./install-skills --harness claude --model opus
@@ -110,18 +110,18 @@ and optional [named workers](claude/README.md) preserve explicit user choices
 within the [effort caps](AGENTS.md#model-turns).
 Claude and Gemini plan and check the work. They assign implementation edits
 to the first available model in the [implementer order](AGENTS.md#model-turns),
-starting with GPT-6.2 Sol at `xhigh`, report any fallback, and apply small review
+starting with GPT-6.3 Astra at `medium`, report any fallback, and apply small review
 fixes directly (with disclosure) only when the host explicitly forbids delegating
 them. Codex coordinators
-can implement directly or delegate. For optional read-only advice, start with
+implement directly by default. For optional read-only advice, start with
 Astra and use Fable for harder calls that warrant it. Shared policy lives in
 `AGENTS.md`. `wait-efficiently` handles waiting for commands, CI, and agents;
 `handoff` transfers work to a fresh full session.
 
 For opt-in Codex orchestration, run `./install-codex-profiles`, then
-`codex --profile orchestration`. This pins GPT-6.2 Sol at `xhigh` for implementation
-and at high for coordination and findings-only review, Luna at high for bounded
-investigation and prepared validation, and Astra at high for read-only oracle advice.
+`codex --profile orchestration`. GPT-6.3 Astra coordinates at `high` and runs
+delegated implementation at `medium`. The [role table](codex/README.md)
+lists the specialist models for review, validation, investigation and advice.
 The coordinator retains decisions and delivery; consultation adds no mandatory
 gate. The profile does not edit your base configuration or install global agents.
 See [Codex orchestration](codex/README.md) for the role settings and limits.

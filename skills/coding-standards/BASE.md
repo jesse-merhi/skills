@@ -11,7 +11,7 @@ Read expectations by default; enforcement modes run only on explicit request. Th
 
 Read [principles.md](principles.md) in full, including unenforced standards. When reading a prompt directly under `variants/`, find the sheet one directory up. Apply relevant principles and read the target's scoped agent guidance and `lint/standards/ADOPTION.md` if present. Preserve project exceptions; a missing adoption record does not block this mode.
 
-Use relevant expectations during implementation. During review, assess changed behavior and report relevant ids, evidence, exceptions and verification gaps. Apply the review workflow's findings criteria to supported violations; a missing linter or style preference alone is not a finding. Do not claim unassessed compliance.
+Apply relevant principles to the changed behavior. In review, tie each supported violation to its principle ID, evidence and applicable project exceptions. Use the review workflow’s findings criteria. A missing linter or style preference alone establishes no violation. Report gaps and limit compliance claims to what you checked.
 
 Read expectations does not install tools, change configuration, create adoption records, sync files or authorize unrelated repairs. Return to the calling task. Shared-catalog edits use [catalog-format.md](references/catalog-format.md).
 

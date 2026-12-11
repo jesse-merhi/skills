@@ -1,15 +1,21 @@
-# GPT-6 writing guidance
+# Writing prompts for GPT-6
 
-GPT-6.2 Astra and Sol share this repository’s GPT-6 prompt with Luna. OpenAI’s 6.2 examples draw on Astra and Sol. Try a prompt change on the model and task where the behavior matters. [OpenAI’s GPT-6.2 prompting guide](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.2-astra#gpt-6.2-astra-prompting-best-practices) (reviewed 2026-11-18).
+Use [OpenAI’s GPT-6.3 Astra prompting guidance](https://developers.openai.com/api/docs/guides/latest-model?model=gpt-6.3-astra#gpt-6.3-astra-prompting-best-practices), reviewed 2026-12-12. Astra, Sol and Luna share the GPT-6 skill prompts. The applicable `AGENTS.md` and role configuration own model selection, effort and permissions.
 
-## Writing for the reader
+## Start with the current prompt
 
-Astra already writes briefly and directly. Revisit repeated requests to “be concise” when they cause the model to omit context. Name the reader, what they need to know or do, and any terminology worth preserving. If users can see messages between agents, write briefs and progress updates in terms they can follow.
+Identify the task where the prompt falls short. Try removing one broad formatting, coding or design instruction at a time. Keep what a caller, reader or product relies on, including required output fields, exact commands, repository conventions, accessibility and proof. A one-line status request needs no closing checklist. A handoff still needs enough context for someone else to resume.
 
-For a final answer, assume the reader missed the progress updates. Give the outcome and enough evidence to understand it on its own. Translate shorthand from tools and other agents into the user’s terms. In an external draft, supply background the recipient lacks. When editing someone’s text, preserve their wording outside the requested change.
+Compare the same task before and after at the effort used for that role. Hold tools, inputs and permissions constant. Check the result against criteria set in advance, including what the agent must leave alone. If another model shares the prompt, check that its workflow still makes sense. Report untested combinations.
 
-## Completing the work
+## Give the agent a decision it can check
 
-State the outcome, how to verify it, and which decisions belong to the user. Astra can propose a next step and wait when a detail is unclear. For a routine, reversible choice, let it state its assumption and finish the authorized work. When approval is required, finish the authorized preparation first so the user can decide from the evidence. Keep check-ins and delegation policy in the applicable `AGENTS.md` and avoid adding approval steps for hypothetical risks.
+- Identify the outcome and the evidence that would settle it. For a bug, name the affected caller and observed failure. Treat a suggested cause as a hypothesis. If challenged, check the evidence, correct mistakes and explain why a sound conclusion still holds.
+- Allow another in-scope approach when a method fails. Preserve the requested result and ask before replacing it. Finish work that can proceed independently and explain the specific gap. Keep assessment, approval and publication boundaries intact.
+- For long tasks, tell the agent which discoveries or decisions are worth surfacing and when. Follow the host’s update cadence. Silent waits need no repeated status messages.
 
-For coding tasks, point to the conventions and caller behavior that matter. Name a regression the existing checks could miss when asking for a new test. For a visual brief, specify the reference, imagery and typography that define the intended look, then judge the rendered result. Keep interface text that helps someone understand the screen or take an action.
+## Write for the destination
+
+Name the reader and what they need to decide or do. Separate background notes from material the recipient should see. Keep the facts, qualifications and requested voice. Preserve wording outside a requested edit. A final answer should make sense without the progress messages.
+
+For motion, describe the action and what should remain stable throughout it. Specify a renderer only when the project requires one. Review the rendered sequence between poses or UI states. For example, when a card slides out of a stack, check that the next card stays still until the outgoing card clears it. A final screenshot alone cannot settle that question.

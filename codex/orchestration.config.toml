@@ -1,14 +1,14 @@
-model = "gpt-6.2-sol"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 
 [agents]
 enabled = true
 max_concurrent_threads_per_session = 4
-default_subagent_model = "gpt-6.2-sol"
-default_subagent_reasoning_effort = "high"
+default_subagent_model = "gpt-6.3-astra"
+default_subagent_reasoning_effort = "medium"
 
 [agents.implementer]
-description = "Implement and verify a bounded change with Sol."
+description = "Implement and verify a bounded change with Astra."
 config_file = "orchestration/implementer.toml"
 
 [agents.test_executor]

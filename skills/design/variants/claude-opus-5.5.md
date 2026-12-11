@@ -21,7 +21,7 @@ metadata:
 
 Start with the user's task and real content. Read existing screens, components, tokens, and any anti-references the brief or spec names; preserve the existing visual language unless the brief asks for a new direction, and avoid the anti-references.
 
-Put important content and actions first. Choose fitting hierarchy, type, spacing, and colour; make distinctive choices without inventing a design system for a small change.
+Make the primary content and action easy to find. Take cues for type, spacing and colour from the product or brief. For motion, describe what moves and what stays anchored, then inspect the rendered sequence between states.
 
 When neither the product nor the brief sets a visual direction, avoid these stock defaults: a cream or off-white background, italic accent words in headlines, numbered "01/02/03" section labels, monospace labels, and pill-shaped buttons. When implementing, check the first render: list your other style choices and where each came from, and replace any that are stock rather than drawn from the product or its subject.
 

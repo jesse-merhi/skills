@@ -68,7 +68,7 @@ Keep one round record across resumes with each reviewed revision, actual models 
 
 ### Confirm findings and assign severity
 
-Confirm bugs through real callers and supported inputs and check counterevidence. Type-permitted or invented states are insufficient. Resolve duplicates and disagreements from evidence. Give supported minority findings a disposition. Record rejected findings repeated without new evidence as disagreements and keep them rejected.
+Trace each suspected bug through real callers and supported inputs. A type or invented state alone cannot establish reachability. Check counterevidence even when reviewers agree. If the author disputes a finding, check the contested assumption before defending or revising it. Resolve duplicates and disagreements on the evidence, including minority findings. Reopen a rejected finding when new evidence warrants it. Otherwise record the repeated objection and keep the decision.
 
 The coordinator sets severity for every confirmed finding, including its own, and considers the reviewer's proposal. Record one sentence per finding explaining what goes wrong for the user or caller, which flows are affected, how often it happens in supported use and which blocking criterion applies, if any.
 

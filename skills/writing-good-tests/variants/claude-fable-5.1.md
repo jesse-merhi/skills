@@ -16,7 +16,7 @@ Retirement does not invite new tests for the same guards at another level. When 
 
 ## Choose proof
 
-When choosing or proposing a test boundary, include one line on what it catches and what it misses.
+When choosing or proposing a test boundary, explain in one line which failure the test would expose and which outcome still needs other evidence.
 
 Trace real callers and supported inputs through the changed contract. Inspect nearby tests and all working changes, including deletions. Name the failure, independent expected result and gap in existing proof. Invented rejection inputs prove nothing. Build small fixtures from application definitions; do not alter production behavior to fit them or add test-only seams.
 

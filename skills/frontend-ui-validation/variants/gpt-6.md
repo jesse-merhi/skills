@@ -5,7 +5,7 @@ description: 'Use after changing web or native UI, or when asked to validate it:
 
 # UI validation
 
-Exercise the changed UI and inspect behaviour, appearance, and relevant states.
+Identify what the user does, what should change and what should stay visible. Check the rendered UI against those expectations. Treat a suggested cause as a hypothesis until the evidence supports it.
 
 ## Web
 
@@ -15,7 +15,7 @@ Check relevant loading, empty, error, keyboard, scrolling, and narrow-screen sta
 
 ## Transitions and intermediate frames
 
-Resting screenshots miss jumpiness that happens between states. Exercise real button presses, view switches, active typing or filtering, and warm revisits under realistic network latency. Record video or frame strips for changed transitions and inspect the intermediate frames for layout jumps when controls appear or resize, blank flashes between chained loading phases, empty outer frames around delayed skeletons, collapsing search pickers, and cold-remount flickers. Aim to cut jumpiness without adding avoidable latency: warm on intent, keep prior valid UI visible under subtle progress, and reuse cached modules or scoped results.
+Inspect the time between the action and the settled view. A final screenshot can miss a brief failure. Exercise real button presses, view switches, active typing or filtering, and warm revisits under realistic network latency. Record video or frame strips for changed transitions and inspect the intermediate frames for layout jumps when controls appear or resize, blank flashes between chained loading phases, empty outer frames around delayed skeletons, collapsing search pickers, and cold-remount flickers. Aim to cut jumpiness without adding avoidable latency: warm on intent, keep prior valid UI visible under subtle progress, and reuse cached modules or scoped results.
 
 For repeatable URL-state captures, use the Playwright helper only if the project already has Playwright and the harness permits it:
 

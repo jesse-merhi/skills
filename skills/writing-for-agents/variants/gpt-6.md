@@ -11,9 +11,9 @@ metadata:
 
 # Writing for agents
 
-Write for a capable colleague. Cut unnecessary ideas rather than packing them into denser sentences. Preserve the user's settled decisions and deliberate edits.
+Start from the current prompt and the task it needs to solve. Preserve the user's settled decisions and deliberate edits.
 
-Define the outcome, evidence, completion criteria and decisions reserved for the user. Prescribe order only where it matters. Remove obsolete model workarounds without weakening checks or permissions.
+Define success, its evidence and the decisions reserved for the user. Specify order where steps depend on one another. Try removing one broad instruction at a time while preserving required formats, checks and permissions.
 
 ## Write plainly
 
@@ -55,4 +55,4 @@ For skill changes, edit `BASE.md` first, then make the same change in every vari
 
 Validate skill instructions through independent agent exercises and review, not deterministic tests of prose, headings, links or wording. Keep deterministic tests for executable scripts and machine-readable contracts. Don't write tests for linters; `validate:effect` runs them on this repository.
 
-Give a fresh agent an ordinary task request without revealing the measured behavior, then judge its files or output against criteria recorded beforehand. Read [exercises.md](references/exercises.md) before running or comparing exercises.
+Give a fresh agent an ordinary task without revealing the measured behavior. For comparisons, hold the task, tools and configured effort constant. A coordinator exercise alone cannot establish how an implementation worker responds. Judge the result against criteria recorded beforehand. Read [exercises.md](references/exercises.md) before running or comparing exercises.

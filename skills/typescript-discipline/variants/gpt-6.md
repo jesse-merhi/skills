@@ -14,7 +14,7 @@ metadata:
 - Treat external input as `unknown`. Parse HTTP responses, request bodies, storage, configuration and messages at trust boundaries with the installed schema library (such as Zod or Effect Schema). Use the parsed value and inferred type, not a cast of the input.
 - Validate relied-on constraints, not only outer shape. Handle parse failures; do not revalidate trusted forwarding values.
 - Use discriminated unions for states with different data. Distinguish missing, null and empty values when the contract does. Keep data structured until an explicit serialization boundary.
-- Use clear names and object parameters for confusing positional arguments; prefer plain branches to dense transformations.
+- When positional arguments are easy to swap, use named fields. Keep branches easy to trace from input to result.
 - Narrow with runtime checks, not wishful `as` casts. Replace non-null assertions with guards or corrected upstream types; justify necessary assertions.
 - Avoid `any` and suppressions such as `@ts-ignore` or `@ts-expect-error`; if one seems unavoidable, check in with the reason before adding it. Stricter repository bans still apply.
 - Use `satisfies` to check a contract without discarding useful inference and `as const` for literal inference. Neither validates runtime input. Use `readonly` for non-mutating inputs; it does not freeze values at runtime.

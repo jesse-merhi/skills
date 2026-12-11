@@ -18,7 +18,7 @@ Claude and Gemini coordinators follow the handoff instructions in [code-review's
 5. Complete required checks. If readiness triggers CI, mark ready only after the local validation, review, proof and conflict checks, and report CI pending until verified. Diagnose CI failures, repair confirmed defects and pass the affected local checks before publishing a fix. Do not dispatch, rerun, re-push or change readiness merely to obtain green results on unchanged code. Preserve provider-only limits and spending restrictions. For PRs targeting `openclaw/*`, follow `code-review`'s explicit ClawSweeper workflow before final CI where possible; disclose ordering conflicts in the check-in.
 6. When checks pass and no conflicts remain, mark ready if draft. Complete [runtime release](#release-runtimes-at-task-completion) before the final report to Jesse. Do not merge.
 
-Continue authorized local work through administrative checkpoints and diagnostic warnings. Leave a blocked PR draft and explain the problem, consequence, remaining work and alternative—not just counts or hashes.
+Continue independent local work when one step is blocked. If a method fails, diagnose it and try another authorized way to meet the same requirement. Ask before substituting a different deliverable. Leave a blocked PR in draft and explain the problem, consequence, remaining work and alternative.
 
 Explain decisions plainly without routine citations to internal instructions.
 
