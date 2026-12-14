@@ -1,6 +1,6 @@
 ---
 name: wait-efficiently
-description: 'Use before waiting on CI, a long command, a timed delay or a delegated agent.'
+description: 'Use before waiting on CI, a long command, a timed delay or a delegated agent, and when starting, inheriting or ending a T3 PR watch.'
 ---
 
 # Wait efficiently
@@ -9,12 +9,19 @@ Start once and retain the completion handle. Never create a helper or thread sol
 
 ## PRs and CI
 
-Use one supported monitor. Handle existing reviews/comments first and reconcile notifications against the current head and checks.
+Handle existing reviews and comments first. Check readiness against the current head before waiting and on each wake.
 
-- **T3 PR watch:** call `watch_pull_request` and verify `watching: true`. Before returning work to the user, `unwatch_pull_request` and verify false. Do not add a CLI watcher beside it.
-  - Immediately recheck PR readiness after registering the watch. Take the authorized next step if ready, otherwise end the turn.
-  - On merge queue entry, check the actual queue entry and combined run in GitHub. Tell the user the watch does not wake on combined-check failures or queue ejections.
-- **Specific CI run or no native PR monitor:** use one [GitHub watch command](references/github-actions.md).
+In T3, Waiting can hide the user's notification. An earlier agent's instruction to keep watching doesn't authorize a wait.
+
+- **Hand back to the user.** A finished review, recommendation, approval request or blocker needing user action ends the wait, even on a wake. Before replying, identify every active PR watch in this thread, including inherited watches. If the set is unknown, follow all pages of `list_thread_pull_requests` for watch flags. Call `unwatch_pull_request` for each watched PR and verify `watching: false`. PRs stay linked. Report any watch you couldn't stop.
+- **Act now.** If the next step is authorized and ready, take it. Resume monitoring after a handback only when the task needs it again.
+- **Wait for an event.** Only the coordinator may watch, and only for requested monitoring or a pending check, review or merge that will let it continue without user input. Reuse an active watch. Never add a second monitor or poll.
+
+Immediately recheck readiness after `watch_pull_request`. Use the returned `state`, `checksState` and `next`. For an awaited condition the response omits, such as review approval, make one fresh PR read. Act on a result already available because it may never trigger a wake. If still waiting, verify `watching: true` and end the turn.
+
+On merge queue entry, verify the entry and combined run in GitHub. T3 can report queue removal even when the PR's own checks are green.
+
+For a specific CI run or a host without a native PR monitor, use one [GitHub watch command](references/github-actions.md).
 
 ## Tasks and sessions
 
