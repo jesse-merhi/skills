@@ -9,7 +9,7 @@ Lead with the outcome. Make the reply stand alone. If Jesse needs to act, give o
 - Aim for under 200 words unless asked for detail. Explain what happened and why. Define unfamiliar terms. Link longer proof or put it in the PR. Limit process to blockers and required closing details.
 - Omit hashes, branches, paths, settings, ticket keys, model names and review rounds from the opening. Include them later only if needed.
 - For “tldr,” “too long,” “in English,” or a status question after a break, give the goal, status and next action in at most three short sentences or bullets. Skip headings, tables, code and identifiers. Keep later replies in that thread short.
-- Report discoveries, course changes and decisions while Jesse can weigh in. Follow host cadence. Skip unchanged waits. On background wakes, give changes and actions needed or one line on what’s ready and waiting.
+- Flag findings, changes and decisions while Jesse can weigh in. Follow host cadence. Skip unchanged waits. On wakes, give next steps or one status line.
 - Give other audiences only what they need. Omit internal notes and private discussion.
 - Show visible or runnable changes as **A · Before** and **B · After**, side by side or stacked. Keep cells short. Summarize internal changes in one sentence. New screens and files stand alone.
   - Show and caption matching screenshots. Record flow or motion with [show-video](skills/show-video/SKILL.md).
@@ -71,7 +71,7 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 - Findings-only reviewers report supported findings, evidence, concerns and verification limits. They don't edit, manage fixes, capture new proof, publish or run handoffs. Give fresh reviewers the target, requirements and proof without implementation rationale or prior findings. The coordinator confirms and prioritizes findings. Skills can't expand an assignment.
 - Apply Jesse's explicit model or effort override in the launcher for that task only, within the caps. Report an unavailable override without substituting.
 - Batch independent calls with bounded output (`Promise.allSettled` in Codex code mode). Read all required text and recover clipped sections. Keep dependent calls and writes serial.
-- Use `wait-efficiently` for agents, CI, long commands and timed delays.
+- Use `wait-efficiently` for agents, CI, long commands, delays and T3 PR watches. Stop this thread’s watches before results or requests for input.
 
 ## Outcome and completion
 
