@@ -91,7 +91,8 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 - Never bypass merge protections or checks. For GitHub queues, after check-in run `gh pr merge <pr-url> --match-head-commit <reviewed-head>` and verify entry and merge on GitHub.
 - Use only requested review workflows and required lenses. Review bots like OpenClaw `$autoreview` need Jesse's per-task opt-in.
 - Post PR or issue comments without asking again if Jesse requests them or an authorized workflow requires them. Limit bot commands to those a named workflow requires on PRs Jesse authored or substantially contributed to.
-- To ask a teammate to merge Jesse's Bitbucket PR, tag them once on the checked head via `~/.claude/skills/pr-handoff/SKILL.md`. Don't switch to email, DMs or `/handoff`. Don't approve or merge.
+- Follow the requested channel and applicable local workflow. Asking someone to merge doesn't authorize you to approve or merge.
+- Keep private skill names, paths and details out of public work.
 - Use types or adapters in TypeScript. Never use `as any`. Skip decorative comment separators. E2E and Maestro workflows stay manually triggered.
 
 ## Effect code
