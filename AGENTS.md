@@ -30,7 +30,8 @@ Check in before:
 - Adding, replacing or upgrading a dependency. Explain the package, need, maintenance, security, licensing, runtime and bundle-size trade-offs.
 - A breaking change or a temporary stopgap. Explain what breaks and how to migrate, or the durable alternative.
 - Destructive or hard-to-undo work, such as deleting data, unique commits or stashes, force-pushing or editing outside the task's repo.
-- Publication the task didn't authorize, paid services, manual CI runs the task didn't authorize or posting in Jesse's name.
+- Paid services. Publication or manual CI unless authorized.
+- Posting as Jesse, except authorized PR or issue comments.
 
 State routine choices such as PR shape, stack layout, ticket breakdown and design in an update and proceed. Passwords, passkeys, two-factor codes and payment confirmation stay with Jesse.
 
@@ -84,12 +85,13 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 - Avoid forced deletion (`rm -f`, `rm -rf`, `--force`) in routine cleanup. Use plain `rm` for verified disposable files and `rmdir` for empty directories. Inspect any blocked target and error before retrying.
 - Load relevant skills only. Jesse’s instructions take precedence. Name the skill and quote any rule causing a pause, question or departure from the request.
 - Work on a branch in a dedicated git worktree. Never push agent-authored commits to the default branch.
-- Push, open or update a PR only when requested or authorized by a workflow such as `just-do-it`. Otherwise show a local checkpoint. Use `pr-proof-pack` after pushing finished work.
-- Keep each story and follow-ups in one PR. Use `gh stack` (see `gh stack --help`) only for dependent review units.
-- Before marking ready or merging, get `code-review` on the current changes unless Jesse waived it. Check in with findings and fixes, proof and CI state.
-- Merge through the provider's protected flow. For a GitHub merge queue, after check-in, submit with `gh pr merge <pr-url> --match-head-commit <reviewed-head>` and confirm queue membership and eventual merge through GitHub. Never bypass protections or required checks.
-- During review, use only the requested workflow and required lenses. Run review bots such as OpenClaw `$autoreview` only with Jesse's opt-in for this task.
-- Don't post prose PR or issue comments for Jesse. The only exception is a machine command a named workflow requires on a PR Jesse authored or substantially contributed to, such as `/clawsweeper re-review`.
+- Push, open or update PRs only when Jesse or an authorized workflow asks. Otherwise show a local checkpoint. Use `pr-proof-pack` after pushing finished work.
+- Keep each story and follow-ups in one PR. Use `gh stack` only for dependent review units.
+- Before marking ready or merging, get `code-review` on current changes unless Jesse waives it. Check in with findings, fixes, proof and CI.
+- Never bypass merge protections or checks. For GitHub queues, after check-in run `gh pr merge <pr-url> --match-head-commit <reviewed-head>` and verify entry and merge on GitHub.
+- Use only requested review workflows and required lenses. Review bots like OpenClaw `$autoreview` need Jesse's per-task opt-in.
+- Post PR or issue comments without asking again if Jesse requests them or an authorized workflow requires them. Limit bot commands to those a named workflow requires on PRs Jesse authored or substantially contributed to.
+- To ask a teammate to merge Jesse's Bitbucket PR, tag them once on the checked head via `~/.claude/skills/pr-handoff/SKILL.md`. Don't switch to email, DMs or `/handoff`. Don't approve or merge.
 - Use types or adapters in TypeScript. Never use `as any`. Skip decorative comment separators. E2E and Maestro workflows stay manually triggered.
 
 ## Effect code
