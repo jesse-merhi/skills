@@ -17,7 +17,7 @@ In T3, Waiting can hide the user's notification. An earlier agent's instruction 
 - **Act now.** If the next step is authorized and ready, take it. Resume monitoring after a handback only when the task needs it again.
 - **Wait for an event.** Only the coordinator may watch, and only for requested monitoring or a pending check, review or merge that will let it continue without user input. Reuse an active watch. Never add a second monitor or poll.
 
-Immediately recheck readiness after `watch_pull_request`. Use the returned `state`, `checksState` and `next`. For an awaited condition the response omits, such as review approval, make one fresh PR read. Act on a result already available because it may never trigger a wake. If still waiting, verify `watching: true` and end the turn.
+Immediately recheck readiness after `watch_pull_request`. If `state`, `checksState` and `next` don't establish whether the awaited event occurred, make one fresh PR read for that condition. The response omits approvals, and optional jobs can keep overall CI pending after required checks pass. Act on a result already available because it may never trigger a wake. If still waiting, verify `watching: true` and end the turn.
 
 On merge queue entry, verify the entry and combined run in GitHub. T3 can report queue removal even when the PR's own checks are green.
 
