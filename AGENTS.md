@@ -44,7 +44,7 @@ Before coding or review, use `coding-standards` in **Read expectations** mode. P
 - On turn one, before broad edits or promising live proof, check the worktree, model and account capacity, dependencies, profiling and test commands, browser or device access and native or store impact as applicable. Fix safe local blockers. Report shared-host blockers immediately.
 - Identify the outcome, changed behavior and owner. Establish the contract from callers, tests, docs and history. Trace the full flow across ownership, lifecycle, security or data boundaries.
 - Capture the baseline before editing when A/B screenshots or video would help.
-- Refactor touched code when it gives new work a natural home, even if the diff grows. Choose the simplest design that meets the requirements. Skip speculative layers and unrelated rewrites. Follow `coding-standards`’ `no-redundant-or-duplicated-code` for sharing, extraction and concurrent work. Remove unneeded code, tests and docs before review. Give net lines added and removed in the [closing line](#communication).
+- Refactor touched code to fit the change, even if the diff grows. Choose the simplest design that meets requirements. Skip speculative layers and unrelated rewrites. Follow `no-redundant-or-duplicated-code` for sharing, extraction and concurrent work. Cut unneeded code, tests and docs before review. Close with lines added and removed.
 - Read `writing-for-agents` before writing or editing agent instructions.
 
 ## Dependency-first implementation
@@ -53,10 +53,10 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 
 ## Test and review design
 
-- Read `writing-good-tests` before implementing code, changing tests or test infrastructure, or reviewing behavior or tests. Use its criteria for proof, test additions and cleanup limited to changed behavior.
-- Test changed behavior, concrete failures and required checks. Reuse passing results while inputs still apply, including after commits, rebases or metadata edits. Stop at the first error and diagnose before rerunning.
-- Apply `code-review` readability rules to the diff and proposed fixes. Compare custom infrastructure with repo, runtime and dependency features.
-- Meet `code-review` evidence requirements before fixing a finding. Real-app reproduction with realistic local fixtures qualifies. Never access production or cause an incident to gather proof.
+- Read `writing-good-tests` before coding, editing tests or test infrastructure, or reviewing behavior or tests. Verify changed and preserved behavior. Limit test cleanup to affected code.
+- Test changes and concrete failures. Run required checks. Reuse passing results while inputs still apply, even after commits, rebases or metadata edits. Stop and diagnose the first error before rerunning.
+- Apply `code-review` readability rules to changes and proposed fixes. Compare custom infrastructure with repo, runtime and dependency features.
+- Meet `code-review` evidence rules before fixes. Real-app reproduction with realistic local fixtures counts. Never use production or cause incidents for proof.
 
 ## Model turns
 
@@ -87,6 +87,7 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 - Work on a branch in a dedicated git worktree. Never push agent-authored commits to the default branch.
 - Push, open or update PRs only when Jesse or an authorized workflow asks. Otherwise show a local checkpoint. Use `pr-proof-pack` after pushing finished work.
 - Keep each story and follow-ups in one PR. Use `gh stack` only for dependent review units.
+- At implementation handoff, suggest `$code-review` once to Jesse without starting it. Skip if requested, run or waived for the current changes.
 - Before marking ready or merging, get `code-review` on current changes unless Jesse waives it. Check in with findings, fixes, proof and CI.
 - Never bypass merge protections or checks. For GitHub queues, after check-in run `gh pr merge <pr-url> --match-head-commit <reviewed-head>` and verify entry and merge on GitHub.
 - Use only requested review workflows and required lenses. Review bots like OpenClaw `$autoreview` need Jesse's per-task opt-in.
