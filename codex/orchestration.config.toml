@@ -1,4 +1,5 @@
 model = "gpt-6.3-astra"
+review_model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 
 [agents]
@@ -12,17 +13,17 @@ description = "Implement and verify a bounded change with Astra."
 config_file = "orchestration/implementer.toml"
 
 [agents.test_executor]
-description = "Run an established validation batch with Luna; retain evidence and stop on failure."
+description = "Run an established validation batch; retain evidence and stop on failure."
 config_file = "orchestration/test-executor.toml"
 
 [agents.investigator]
-description = "Investigate a bounded code or documentation question with Luna; return evidence without edits."
+description = "Investigate a bounded code or documentation question; return evidence without edits."
 config_file = "orchestration/investigator.toml"
 
 [agents.findings_reviewer]
-description = "Independent findings-only Sol reviewer. Not a coordinator or an until-clean workflow."
+description = "Independent findings-only reviewer. Not a coordinator or an until-clean workflow."
 config_file = "orchestration/findings-reviewer.toml"
 
 [agents.oracle]
-description = "Optional read-only Astra consultation on a bounded unresolved decision, such as whether stalled work is already good enough to merge, a fresh audit of another agent's diagnosis, or distinct options when proposals look alike; return evidence and advice to the coordinator."
+description = "Only for an explicit request for Astra advice. Route ordinary oracle questions to Claude Opus 5.5 at high."
 config_file = "orchestration/oracle.toml"

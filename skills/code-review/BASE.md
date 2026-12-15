@@ -12,7 +12,7 @@ metadata:
 
 # Code review
 
-Simplify the change, then have one independent reviewer or a four-model council assess it and any affected UI. Never start a second council through another skill.
+Simplify the change, then have one independent reviewer or a three-model council assess it and any affected UI. Never start a second council through another skill.
 
 ## 1. Establish the change
 
@@ -39,8 +39,10 @@ For findings-only work, propose changes without editing. Otherwise, integrate an
 
 **Choose the review mode without asking.** Honor the user's explicit request. Otherwise, apply the rules below and proceed. State which mode ran in the report.
 
-- **Single reviewer (default).** Use one fresh findings-only **GPT-6.2 Sol** reviewer at **high** for ordinary features, bug fixes, tests, docs, clean rebases and small follow-ups. If Sol is unavailable at high in fresh context, use **Claude Opus 5.5** at **high**.
-- **Four-model council.** Launch fresh findings-only **GPT-6.2 Sol, GPT-6.2 Astra, Claude Opus 5.5 and Gemini 4 Neon**, all at **high**, when the user asks for a council or any trigger below applies. Claude Fable 5.2 remains available for read-only oracle advice or at the user's explicit request.
+Use **high** effort for all reviewers and re-checks. Give each reviewer a fresh, independent context for findings only.
+
+- **Single reviewer (default).** Use **GPT-6.3 Astra** for ordinary features, bug fixes, tests, docs, clean rebases and small follow-ups. If Astra cannot run in a fresh context at high, use **Claude Opus 5.5** at high.
+- **Council.** Launch **GPT-6.3 Astra, Claude Opus 5.5 and Gemini 4 Neon** when the user asks for a council or any trigger below applies.
   - **High-risk boundary.** The change touches authentication, permissions, security or privacy, billing or payments, database migrations, persisted-data formats, or release or CI deployment pipelines.
   - **Broad structural change.** The change refactors multiple packages or subsystems, or changes a public API or contract.
   - **Substantial UI or UI polish.** The change adds or reworks a user-facing screen, or the user asks to polish or score the UI.
@@ -54,7 +56,7 @@ For affected UI, set fixed criteria and gather proof before launch using the [af
 
 Follow [reviewer dispatch](references/reviewer-dispatch.md) to launch fresh reviewers. Use [wait-efficiently](../wait-efficiently/SKILL.md) for pending results.
 
-Count only fresh assessments from the selected models at high on that revision. Disclose context contamination and record missing models with reasons. Continue with any qualifying assessments, even one from a council. If none qualify, report the review incomplete and stop.
+Count each selected model once per round, only for a fresh assessment of that revision at high. Disclose context contamination and record missing models with reasons. Never fill a missing council seat with another model. Continue with any qualifying assessments, even one from a council. If none qualify, report the review incomplete and stop.
 
 ### Apply both lenses
 
@@ -85,12 +87,12 @@ Weigh fix complexity against severity. A rare trigger still blocks when its cons
 
 Route authorized fixes and selected UI improvements through Step 2's implementation policy. Verify repaired and preserved behavior and recapture changed UI. A contained fix stays within its finding, preserves other behavior, contracts, persisted data, security and permissions, and passes relevant checks.
 
-- **Diagnose repeated blockers** after two consecutive rounds with blockers in the same mechanism or touched area. Mark the pattern in the round record and stop incremental patching. Identify the cause, what must stay true, how recovery should work and what to test. Choose the simplest in-scope repair. Cut unneeded machinery or redesign once locally, preserving unrelated behavior. Reject unsupported states explicitly at the boundary when needed. For read-only advice, prefer GPT-6.2 Astra at high. For harder decisions, use Claude Fable 5.2 at high or the native Claude `oracle`.
+- **Diagnose repeated blockers** after two consecutive rounds with blockers in the same mechanism or touched area. Mark the pattern in the round record and stop incremental patching. Identify the cause, what must stay true, how recovery should work and what to test. Choose the simplest in-scope repair. Cut unneeded machinery or redesign once locally, preserving unrelated behavior. Reject unsupported states explicitly at the boundary when needed. For optional read-only advice, use Claude Opus 5.5 at high.
 - **Simplify again** when a repair is part of a second or later round of fixes, adds helpers, state or other machinery, or substantially grows the diff. Rerun Step 2 before the next review.
 - **Run another round** after edits from repeat simplification, a blocking fix, a selected UI improvement, an uncontained fix, a repair that crosses a new high-risk boundary or subsystem, an unresolved repair dispute in a targeted re-check, or when UI polish still requires a qualifying council scoring round. Fresh reviewers assess the full resulting change under the same criteria.
   - Honor explicit mode requests, including a full council every round. Keep UI polish scoring when applicable. Use its lowest-scorer gate only for score-only visual iterations. Apply the reviewer rules below after a blocking or uncontained code fix, a repair that crosses a new high-risk boundary or subsystem, or an unresolved repair dispute.
   - In single-reviewer mode, keep that mode unless repairs newly cross a Step 3 council trigger or Step 3’s post-round escalation applies.
-  - In a council review, return to the full four-model council if repairs cross a new high-risk boundary or subsystem, or on the same revision if a targeted re-check leaves a repair disputed (before asking the user under **Stop and ask the user**). After other blocking or uncontained fixes, use a targeted re-check in Round 2 or later. Launch fresh **GPT-6.2 Sol and GPT-6.2 Astra**, plus any other council member who raised a confirmed blocking finding in the previous round, all at **high**. For other round triggers, retain the previous round's mode unless UI polish gating applies.
+  - In a council review, return to the full three-model council if repairs cross a new high-risk boundary or subsystem, or on the same revision if a targeted re-check leaves a repair disputed (before asking the user under **Stop and ask the user**). After other blocking or uncontained fixes, use a targeted re-check in Round 2 or later. Re-check with **GPT-6.3 Astra and Claude Opus 5.5**. Include **Gemini 4 Neon** if it raised a confirmed blocker in the previous round. For other round triggers, retain the previous round's mode unless UI polish gating applies.
 - **Finish** when the reviewed revision has no blocking findings and no other round trigger applies. Report any contained fixes the coordinator verified by checks after the round.
 - **Stop and ask the user** if a repair requires a decision about an explicit requirement, scope or product behavior, or if a blocker survives that cut or simplified redesign. Also ask when missing evidence, tools or authority prevent progress after any applicable escalation. Report the pattern, evidence and decision needed.
 
@@ -100,13 +102,13 @@ Open the chat report with a plain verdict and any decision Jesse needs to make. 
 
 Review is complete when simplification is done, the reviewed revision has no blocking issues, only contained fixes follow, applicable UI criteria have capture and interaction proof, and required checks pass. UI polish also has its own completion criteria. Report an incomplete result if any condition fails. A stop for non-convergence or missing evidence does not approve the change.
 
-After the verdict, give the final review target, unresolved disagreements and remaining concerns with a compact list from the round record. If it runs long, put that detail in the PR description when updating it is authorized, otherwise in a local file, and link it from chat. For each round, give the revision, actual models and efforts, each reviewer's confidence with its evidence and limits, which models were missing and why, which fixes received later review and why another round did or did not run.
+After the verdict, give the final review target, unresolved disagreements and remaining concerns with a compact list from the round record. If it runs long, put that detail in the PR description when updating it is authorized, otherwise in a local file, and link it from chat. For each round, give the revision, actual models and efforts, each reviewer's confidence with its evidence and limits, which reviewers were missing and why, which fixes received later review and why another round did or did not run.
 
 Name the final review mode in the round record.
 
-- **Single-reviewer review** when single-reviewer mode ran. Give the fallback reason if used.
-- **Full council** when all four members assessed that revision in a council round.
-- **Restricted council** when one to three members assessed it in a council round.
+- **Single-reviewer review** when single-reviewer mode ran. Explain any fallback.
+- **Full council** when all three members assessed that revision in a council round.
+- **Restricted council** when one or two members assessed it in a council round.
 - **Full or restricted council with a targeted re-check** when a council review closes on a clean targeted round. Name the council round and whether it was full or restricted. Give the reason each re-check reviewer was selected.
 
 Never carry confidence onto later edits or call unreviewed repairs approved. Leave readiness and the check-in to the caller. Include any [show-video](../show-video/SKILL.md) recording. A clean or findings-only review needs no new one by itself.

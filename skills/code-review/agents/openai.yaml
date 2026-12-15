@@ -1,6 +1,6 @@
 interface:
   display_name: "Code Review"
-  short_description: "Simplify, then review with one reviewer or a four-model council."
+  short_description: "Simplify, then review with one reviewer or a three-model council."
   default_prompt: "Use $code-review to simplify this change and choose the review mode. Check findings against the affected callers and review until only minor findings remain. Report fixes, evidence and each round’s reviewers and confidence."
 
 policy:
