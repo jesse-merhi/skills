@@ -17,7 +17,7 @@ The profile implements the [shared model policy](../AGENTS.md#model-turns):
 | `test_executor` — established validation execution | GPT-6.3 Astra | high |
 | `investigator` — bounded investigation and research | GPT-6.3 Astra | high |
 | `findings_reviewer` — independent findings only | GPT-6.3 Astra | high |
-| Unnamed child | GPT-6.3 Astra | medium |
+| Unnamed child | GPT-6.3 Astra | high |
 
 At most four child threads run concurrently. Implement directly by default. Delegate only useful independent work; the profile does not launch a fixed agent tree. The coordinator owns integration and verification under `AGENTS.md`. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role.
 

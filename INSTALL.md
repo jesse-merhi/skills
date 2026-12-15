@@ -92,11 +92,11 @@ Do not change the user's existing mode as part of a skills installation.
 For Antigravity, link `~/.gemini/AGENTS.md` to `REPO/AGENTS.md` if the destination
 is absent or already points to this repo.
 
-For the separate Gemini CLI, add the following rule directly to its [global context file](https://geminicli.com/docs/cli/gemini-md/), normally `${GEMINI_CLI_HOME:-$HOME}/.gemini/GEMINI.md`. On upgrade, replace this repo's previous handoff rule and command block in place. Preserve unrelated context and any custom filename.
+For the separate Gemini CLI, add the following rule directly to its [global context file](https://geminicli.com/docs/cli/gemini-md/), normally `${GEMINI_CLI_HOME:-$HOME}/.gemini/GEMINI.md`. On upgrade, replace this repo's previous handoff, command and council instructions in place. Preserve unrelated context and any custom filename.
 
 > If the host explicitly forbids delegating a small review fix, apply it directly and disclose it. Otherwise delegate implementation to GPT-6.3 Astra at `medium` through Codex signed in with ChatGPT. Report the model used or the launch failure. Never substitute another model. Inspect the diff and verify the result yourself. If handoff is blocked, leave the edit pending and report why.
 
-Copy the standalone CLI instructions from the [implementation handoff guide](skills/code-review/references/codex-implementation.md) into the same context file so Gemini can launch without reading outside its workspace. From an unrelated project, run `/memory show` to confirm the rule and CLI command are loaded.
+Copy [When unsure](AGENTS.md#when-unsure) and the standalone CLI instructions from the [implementation handoff guide](skills/code-review/references/codex-implementation.md) into the same file. Omit the T3-specific provider sentence for standalone use. From an unrelated project, run `/memory show` to confirm the handoff, command and council instructions are loaded.
 
 OpenClaw does not receive a global-instructions link from this repo. Skip this
 step when installing only into OpenClaw.

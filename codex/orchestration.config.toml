@@ -6,7 +6,7 @@ model_reasoning_effort = "high"
 enabled = true
 max_concurrent_threads_per_session = 4
 default_subagent_model = "gpt-6.3-astra"
-default_subagent_reasoning_effort = "medium"
+default_subagent_reasoning_effort = "high"
 
 [agents.implementer]
 description = "Implement and verify a bounded change with Astra."
