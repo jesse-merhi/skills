@@ -53,7 +53,7 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 
 ## Test and review design
 
-- Read `writing-good-tests` before coding, editing tests or test infrastructure, or reviewing behavior or tests. Apply its proof and test criteria to changed behavior only.
+- Read `writing-good-tests` before coding, editing tests or test infrastructure, or reviewing behavior or tests. Verify changed and preserved behavior. Limit test cleanup to affected code.
 - Test changes and concrete failures. Run required checks. Reuse passing results while inputs still apply, even after commits, rebases or metadata edits. Stop and diagnose the first error before rerunning.
 - Apply `code-review` readability rules to changes and proposed fixes. Compare custom infrastructure with repo, runtime and dependency features.
 - Meet `code-review` evidence rules before fixes. Real-app reproduction with realistic local fixtures counts. Never use production or cause incidents for proof.
