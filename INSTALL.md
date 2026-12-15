@@ -92,11 +92,11 @@ Do not change the user's existing mode as part of a skills installation.
 For Antigravity, link `~/.gemini/AGENTS.md` to `REPO/AGENTS.md` if the destination
 is absent or already points to this repo.
 
-For the separate Gemini CLI, add the following rule directly to its [global context file](https://geminicli.com/docs/cli/gemini-md/), normally `${GEMINI_CLI_HOME:-$HOME}/.gemini/GEMINI.md`. Preserve existing context and any custom filename.
+For the separate Gemini CLI, add the following rule directly to its [global context file](https://geminicli.com/docs/cli/gemini-md/), normally `${GEMINI_CLI_HOME:-$HOME}/.gemini/GEMINI.md`. On upgrade, replace this repo's previous handoff, command and council instructions in place. Preserve unrelated context and any custom filename.
 
-> If the host explicitly forbids delegating a small review fix, apply it directly and disclose it. Otherwise delegate every implementation edit to the first available model. Use `medium` effort. Try GPT-6.3 Astra, GPT-6.2 Sol, Gemini 4 Neon, Claude Opus 5.5, GPT-6.2 Astra, Claude Sonnet 5.5 and Claude Fable 5.2 in that order. Launch Sol and Astra through Codex signed in with ChatGPT. Skip an unavailable model without asking, and say in the final reply which model did the work and why earlier ones were skipped. Inspect the diff and verify the result yourself. If none can start or handoff is blocked, leave the edit pending and report why.
+> If the host explicitly forbids delegating a small review fix, apply it directly and disclose it. Otherwise delegate implementation to GPT-6.3 Astra at `medium` through Codex signed in with ChatGPT. Report the model used or the launch failure. Never substitute another model. Inspect the diff and verify the result yourself. If handoff is blocked, leave the edit pending and report why.
 
-Copy the standalone CLI instructions from the [implementation handoff guide](skills/code-review/references/codex-implementation.md) into the same context file so Gemini can launch without reading outside its workspace. From an unrelated project, run `/memory show` to confirm the rule and CLI command are loaded.
+Copy [When unsure](AGENTS.md#when-unsure) and the standalone CLI instructions from the [implementation handoff guide](skills/code-review/references/codex-implementation.md) into the same file. Omit the T3-specific provider sentence for standalone use. From an unrelated project, run `/memory show` to confirm the handoff, command and council instructions are loaded.
 
 OpenClaw does not receive a global-instructions link from this repo. Skip this
 step when installing only into OpenClaw.
@@ -107,8 +107,8 @@ Claude Code uses its normal main session and project instructions described
 above. Opus 5.5 at high is the default coordinator, with no advisor. Follow the
 [implementation handoff policy](AGENTS.md#model-turns) (applying and disclosing
 small review fixes directly only when the host explicitly forbids delegating them).
-Haiku 5.5 at high handles codebase search and prepared validation. Fable 5.2 at
-high remains available as a read-only oracle.
+Haiku 5.5 at high handles codebase search and prepared validation. Claude Opus 5.5 at high
+contributes to [council advice](AGENTS.md#when-unsure) and serves as a reviewer when the [review mode](skills/code-review/BASE.md#3-choose-a-review-mode) calls for it.
 Preserve explicit user model and effort choices within the [effort caps](AGENTS.md#model-turns).
 Use the [Claude launch command](claude/README.md)
 only when model selection is authorized; skill installation preserves
@@ -149,7 +149,7 @@ destination first: replace only a matching repo-owned or dead symlink, ask
 before replacing a real file or another owner's link, and preserve unrelated
 profiles. Do not change the default profile or the user's `config.toml`.
 
-The findings-only preset uses GPT-6.2 Sol at high, the default single reviewer and the Sol council member in the [Codex orchestration policy](codex/README.md). The orchestration profile’s optional Astra/high oracle remains advisory and read-only; consultation is not an installation, review or completion gate. Installing profiles does not select the active model or change live configuration.
+The findings-only preset supplies GPT-6.3 Astra at high for single reviews and the Astra seat on the council. Use separate read-only advisers for [uncertain decisions](AGENTS.md#when-unsure). Installing profiles does not select the active model or change live configuration.
 
 The preset uses native profile files and name-based `skills.config` exclusions,
 verified with Codex 0.153.1. If the installed build lacks either capability,
@@ -178,8 +178,7 @@ Keep coordinators and delegated until-clean workflows on their normal profile.
 In-chat spawn tools without a profile-selection parameter retain their normal
 skill catalog; do not claim this preset filters those children. The preset
 hides named orchestration and delivery skills, while other domain skills
-remain discoverable. It matches the default single reviewer and the Sol council
-member in `code-review`, and the default for reviews outside `code-review`.
+remain discoverable. It also matches the default for reviews outside `code-review`.
 It does not change tools, approvals, or sandbox permissions,
 and is not a security boundary.
 
@@ -254,7 +253,6 @@ From `REPO`, use the repository's installer after the prerequisites above:
 
 ```sh
 ./install-skills --harness codex --model gpt-6
-./install-skills --harness claude --model fable
 ./install-skills --harness claude --model opus
 ./install-skills --harness antigravity --model gemini
 ./install-skills --harness gemini --model gemini
@@ -270,8 +268,7 @@ Antigravity CLI prioritizes `~/.gemini/antigravity-cli/skills` and
 `${GEMINI_CLI_HOME:-$HOME}/.agents/skills` over user skills in `.gemini/skills`.
 Use `/skills` in `agy` or `gemini skills list` to check the loaded path.
 
-For Cursor, including T3 Code's Cursor provider and council reviewers launched
-through it, use `--model auto` unless every Cursor session uses one model family.
+For Cursor, including council reviewers launched through T3 Code, use `--model auto` unless every Cursor session uses one model family.
 Cursor has no global `AGENTS.md` file, so the Cursor install also copies
 `REPO/AGENTS.md` into an always-applied rule at
 `~/.cursor/plugins/local/jesse-merhi-skills/rules/global-agents.mdc`, which loads in

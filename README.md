@@ -57,9 +57,6 @@ To install or switch just this repo's skills, run one command from the clone:
 
 ```sh
 ./install-skills --harness codex --model gpt-6.3-astra
-./install-skills --harness codex --model sol
-./install-skills --harness codex --model luna
-./install-skills --harness claude --model fable
 ./install-skills --harness claude --model opus
 ./install-skills --harness antigravity --model gemini
 ./install-skills --harness gemini --model gemini
@@ -108,22 +105,18 @@ Claude Code uses its normal main session, with Opus 5.5 at high as the repositor
 default, no advisor and Opus as the default subagent model. The launch command
 and optional [named workers](claude/README.md) preserve explicit user choices
 within the [effort caps](AGENTS.md#model-turns).
-Claude and Gemini plan and check the work. They assign implementation edits
-to the first available model in the [implementer order](skills/code-review/references/codex-implementation.md),
-starting with GPT-6.3 Astra at `medium`, report any fallback, and apply small review
-fixes directly (with disclosure) only when the host explicitly forbids delegating
-them. Codex coordinators
-implement directly by default. For optional read-only advice, start with
-Astra and use Fable for harder calls that warrant it. Shared policy lives in
-`AGENTS.md`. `wait-efficiently` handles waiting for commands, CI, and agents;
-`handoff` transfers work to a fresh full session.
+Claude and Gemini [delegate edits](skills/code-review/references/codex-implementation.md)
+to GPT-6.3 Astra at `medium`. They apply small review fixes directly with
+disclosure only when the host forbids delegation. Codex normally edits directly.
+When unsure whether or how to make a change, the coordinator [asks the council](AGENTS.md#when-unsure) to challenge the proposal and compare alternatives, including doing nothing. The coordinator checks the evidence and decides.
+
+Use `wait-efficiently` for commands, CI and agents, and `handoff` to transfer work to a fresh session.
 
 For opt-in Codex orchestration, run `./install-codex-profiles`, then
 `codex --profile orchestration`. GPT-6.3 Astra coordinates at `high` and runs
 delegated implementation at `medium`. The [role table](codex/README.md)
-lists the specialist models for review, validation, investigation and advice.
-The coordinator retains decisions and delivery; consultation adds no mandatory
-gate. The profile does not edit your base configuration or install global agents.
+lists the settings for review, validation and investigation.
+Advice and independent review use separate sessions. The profile does not edit your base configuration or install global agents.
 See [Codex orchestration](codex/README.md) for the role settings and limits.
 
 Codex has an opt-in `findings-reviewer` profile for inspect-and-report sessions. Use `codex --profile findings-reviewer review --base main` for a specifically requested native review. The profile hides coordination and publication skills while retaining domain guidance. Reviewers report evidence; the coordinator owns decisions, repairs and delivery.
@@ -187,7 +180,7 @@ The skills are not a menu. They snap into the loop I actually run:
    stack; discover commands through `gh stack --help`.
 4. **Prove it.** `writing-good-tests` for useful test proof and `frontend-ui-validation`, because
    the transcript is not evidence.
-5. **Simplify and review.** `code-review` removes unnecessary complexity, then uses one fresh GPT-6.2 Sol reviewer at high effort for routine changes, with Claude Opus 5.5 at high as fallback. The coordinator honors the user's chosen mode or runs the four-model council when a [risk trigger](skills/code-review/BASE.md#3-choose-a-review-mode) applies. Later council rounds default to a [targeted re-check](skills/code-review/BASE.md#decide-whether-to-repeat) after blocking or uncontained fixes.
+5. **Simplify and review.** `code-review` removes unnecessary complexity, then uses one fresh GPT-6.3 Astra reviewer for routine changes, with Claude Opus 5.5 as the fallback. All reviewers use high effort. The coordinator honors the user's chosen mode or runs the council of GPT-6.3 Astra, Claude Opus 5.5 and Gemini 4 Neon when a [risk trigger](skills/code-review/BASE.md#3-choose-a-review-mode) applies. Later council rounds default to a [targeted re-check](skills/code-review/BASE.md#decide-whether-to-repeat) after blocking or uncontained fixes.
 6. **Ship it.** `pr-proof-pack` for reviewer-visible evidence and
    `wait-efficiently` for CI.
 7. **Clean the loop itself.** `skill-cleaner` when the skills start costing more
@@ -209,7 +202,7 @@ Codex normally simplifies its own change. Claude and Gemini coordinators delegat
 | Skill | What it does |
 | --- | --- |
 | [`just-do-it`](skills/just-do-it/SKILL.md) | Delivers one well-defined change through review, proof, and CI; also runs ClawSweeper for `openclaw/openclaw` PRs. |
-| [`code-review`](skills/code-review/SKILL.md) | Simplifies changes, then uses a single reviewer or a four-model council to assess code and affected UI. In UI polish mode, reviewers score changes against a target. Reports fixes, evidence and reviewer confidence. |
+| [`code-review`](skills/code-review/SKILL.md) | Simplifies changes, then uses a single reviewer or a three-model council to assess code and affected UI. In UI polish mode, reviewers score changes against a target. Reports fixes, evidence and reviewer confidence. |
 | [`pr-proof-pack`](skills/pr-proof-pack/SKILL.md) | After finished work is pushed to a PR, checks and refreshes reviewer-visible proof, with before/after tables for UI; never on local commits. |
 
 ### Code quality and correctness

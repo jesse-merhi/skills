@@ -16,11 +16,11 @@ Installing skills or these role definitions does not change live model or adviso
 | `investigator` | `claude-opus-5-5` | `high` | A bounded question answered with current evidence |
 | `findings-reviewer` | `claude-opus-5-5` | `high` | Independent inspection and findings only |
 | `Explore` | `claude-haiku-5-5` | `high` | Read-only codebase search, replacing Claude Code's built-in `Explore` |
-| `oracle` | `claude-fable-5-2` | `high` | Optional read-only advice on a bounded unresolved decision |
+| `oracle` | `claude-opus-5-5` | `high` | Read-only advice from the Opus council member |
 
 Follow the [shared model policy](../AGENTS.md#model-turns) for implementation. Send codebase searches to `Explore`. Use `investigator` with `model: "haiku"` for a bounded question with a checkable answer, or its Opus default for a causal investigation. Claude Code's [model order](https://code.claude.com/docs/en/sub-agents#choose-a-model) allows per-invocation model aliases.
 
-Haiku 5.5 requires Claude Code 2.1.293 or later. Claude Code 2.1.319 prints `[claude-code:unrecognized_model]` for `claude-fable-5-2`, but the API serves it; treat that warning as expected. Check the version and actual launch model and effort. Report unsupported settings instead of silently substituting; a prose request cannot select launch settings.
+Haiku 5.5 requires Claude Code 2.1.293 or later. Check the version and actual launch model and effort. Report unsupported settings instead of silently substituting; a prose request cannot select launch settings.
 
 ## Installation
 
@@ -41,7 +41,7 @@ Claude supports native Markdown definitions and session-only `--agents` JSON. Se
 
 ## Implementation handoff
 
-Use the [implementation handoff instructions](../skills/code-review/references/codex-implementation.md) for the implementer order and launch steps in T3 Code, Claude Code or the standalone Codex CLI. The installed `code-review` skill includes the same instructions.
+Use the [implementation handoff instructions](../skills/code-review/references/codex-implementation.md) for GPT-6.3 Astra launch steps in T3 Code, Claude Code or the standalone Codex CLI. The installed `code-review` skill includes the same instructions.
 
 ## Assignment
 
@@ -51,17 +51,13 @@ Use the `Agent` tool with `subagent_type` equal to the configured name. For exam
 
 The role already supplies the investigation process and report expectations. Delegate useful bounded work on demand. The coordinator keeps sequencing, integration, validation and delivery. These roles are usable beyond the skills that explicitly route to them.
 
-Start `findings-reviewer` fresh with the target, neutral checklist and requested evidence. Omit implementation rationale and earlier findings; do not resume an implementer as a reviewer. Persistent agent memory is not enabled, but Claude can load project instructions and discover skills. This is not the other harness's skill exclusion or memory isolation mechanism. Disclose prior findings in the review context. Tool restrictions are not a filesystem sandbox: Bash remains available for inspection and verification under read-only duties.
+Use `findings-reviewer` for the Opus seat on the [review council](../skills/code-review/BASE.md#3-choose-a-review-mode), targeted re-checks and single reviews when GPT-6.3 Astra is unavailable. Use a separate `oracle` for the Opus contribution to [council advice](../AGENTS.md#when-unsure) or when Jesse requests one oracle. Both run Claude Opus 5.5 at high. Advice never counts as an independent review.
 
-This role supplies Claude Opus 5.5 at high for either the fallback single reviewer or the Opus seat on the council. Single-reviewer mode defaults to GPT-6.2 Sol at high. The full council needs Codex plus either Cursor or both Claude and Antigravity. Each reviewer covers standards and correctness. The coordinator owns simplification, the shared code/UI round record and stop decision, confirmed repairs, verification and delivery. Other harnesses must use their own launcher; OpenClaw's spawn API is not Claude's `Agent` tool. See [code-review's review modes](../skills/code-review/BASE.md#3-choose-a-review-mode).
+Start `findings-reviewer` fresh with the target, neutral checklist and requested evidence. Omit implementation rationale and earlier findings. Reviewers must disclose any prior findings already in their context. Claude can load project instructions and discover skills even with persistent agent memory disabled. Read-only duties include Bash and external tools.
 
 Every call to `Explore`, including Claude's own choice of it for searches, uses this definition. Like the built-in, it starts without CLAUDE.md files. Remove the link to restore the built-in agent.
 
-Use the [shared oracle guidance](../AGENTS.md#model-turns) to choose when to consult Astra or the native Fable `oracle` role. Supply one bounded question, the revision, relevant evidence and the decision the coordinator needs to make. The oracle returns advice, trade-offs and uncertainty. Its read-only duties cover Bash and external tools. The coordinator evaluates the advice and retains ownership.
-
-## Advisor
-
-Leave Claude Code's [advisor tool](https://code.claude.com/docs/en/advisor) off by default. In Anthropic's [model guide](https://claude.dev/blog/which-claude-model-should-you-build-with/), no tested advisor pairing clearly beat its executor alone; Opus 5.5 with a Fable 5.1 advisor gained 1.7 points for about 2.1 times the cost. Each advisor call also reads the full conversation uncached at the advisor's rates. For a deliberate Fable opinion on one decision, use the read-only `oracle` role.
+Leave Claude Code's [advisor tool](https://code.claude.com/docs/en/advisor) off by default.
 
 [Verification](VERIFICATION.md) records exercises for native roles and earlier configurations. It does not establish effort settings or complex delegation.
 

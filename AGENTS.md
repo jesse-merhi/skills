@@ -60,18 +60,27 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 
 ## Model turns
 
-- Cap effort at `high` for Gemini 4 Neon, Claude Fable 5.2, Claude Opus 5.5 and Claude Sonnet 5.5, and at `xhigh` for GPT-6.3 Astra, GPT-6.2 Astra and GPT-6.2 Sol. Never use `max`, `ultra` or `ultrathink`. Caps apply to defaults, briefs, skills and other agents.
-- Keep fast mode off (Claude and Cursor `fastMode`, Codex `priority` or `ultrafast` tiers, `/fast`) unless Jesse asks for it on that task.
-- Default to GPT-6.3 Astra at `high` for Codex coordination, including direct edits, test design and debugging. Keep GPT-6.2 Sol at high for reviews outside `code-review`. Use GPT-6 Luna at high for established tests, lint, type checks, prepared validation and bounded retrieval such as `session-recall` and `skill-cleaner` inventories. See [Claude Code defaults](#named-workers).
-- Codex implements directly by default and may delegate bounded work within task and skill limits. Claude and Gemini delegate every edit, including tests, docs, simplification and review fixes. If the host forbids delegating a small review fix (as T3 does), apply it directly and disclose it in the [closing line](#communication).
-- When delegating implementation, start with GPT-6.3 Astra at `medium`. Follow the [implementation handoff](skills/code-review/references/codex-implementation.md) for fallback order, availability and launch. Specify scope and completion. Report the model and skips in the [closing line](#communication). If required delegation fails, leave edits pending and explain why. The coordinator plans, investigates, sequences, integrates, reviews, verifies independently and delivers.
-- Before delegating to any Codex connection, verify ChatGPT sign-in. Ask Jesse before using an API key.
-- In T3 Code, use `orchestrator_capabilities` for enabled providers, model IDs, effort options and parent `runtimeMode`. Set `runtimeMode: "auto"` on Codex launches and delegations from `full-access` because managed policy rejects `DangerFullAccess`. Omit it otherwise. Use Codex `reasoningEffort`, Claude `effort` and the matching Antigravity thinking level. Fall back to Cursor from Antigravity for Gemini 4 Neon and from Claude for Sonnet 5.5 (both `reasoning_effort`), Opus 5.5 and Fable 5.2 (`effort`).
-- For an unresolved decision, prefer read-only GPT-6.2 Astra at high. Use Claude Fable 5.2 at high for harder decisions that warrant the cost or as the native Claude `oracle`. Give one question, revision, evidence and constraints. The coordinator decides. `code-review` owns its review modes and council.
-- Findings-only reviewers report supported findings, evidence, concerns and verification limits. They don't edit, manage fixes, capture new proof, publish or run handoffs. Give fresh reviewers the target, requirements and proof without implementation rationale or prior findings. The coordinator confirms and prioritizes findings. Skills can't expand an assignment.
-- Apply Jesse's explicit model or effort override in the launcher for that task only, within the caps. Report an unavailable override without substituting.
-- Batch independent calls with bounded output (`Promise.allSettled` in Codex code mode). Read all required text and recover clipped sections. Keep dependent calls and writes serial.
+- Use GPT-6.3 Astra at `high` for all GPT roles except delegated implementation at `medium`. [Claude defaults](#named-workers) apply to native Claude roles.
+- Cap Astra at `xhigh`, others at `high`, including briefs, skills and workers. Never use `max`, `ultra` or `ultrathink`. Keep fast mode (`fastMode`, `priority`, `ultrafast`, `/fast`) off unless Jesse requests it for this task.
+- Codex edits directly by default and may delegate bounded work. Claude and Gemini delegate every edit, including tests, docs and fixes. If the host forbids delegating a small review fix, apply it directly and disclose it.
+- Use the [implementation handoff](skills/code-review/references/codex-implementation.md) with scope and acceptance checks. Report the model or failure at closing. If required delegation fails, leave edits pending and explain. The coordinator plans, investigates, sequences, integrates, reviews, verifies independently and delivers.
+- Verify ChatGPT sign-in before Codex delegation. Ask Jesse before using an API key.
+- In T3 check `orchestrator_capabilities`. Set `runtimeMode: "auto"` only for Codex launches and delegations from `full-access`. Use Codex `reasoningEffort`, Claude `effort` and Antigravity thinking level. Cursor fallback uses `effort` for Opus and `reasoning_effort` for Neon.
+- Outside `code-review`, use Astra for reviews with Opus as fallback. For an explicit single oracle use Opus. All at `high`.
+- Give fresh findings-only reviewers the target, requirements and proof without rationale or prior findings. They report evidence, concerns and limits. No edits, fix management, new captures, publishing or handoffs. The coordinator confirms and prioritizes findings. Skills can't expand assignments.
+- Apply Jesse's model or effort override in the launcher for that task only, within caps. Report unavailability without substitution.
+- Batch independent calls with bounded output (`Promise.allSettled` in Codex code mode). Read all required text and recover clipped sections. Serialize dependent calls and writes.
 - Use `wait-efficiently` for agents, CI, long commands, delays and T3 PR watches. Stop this thread’s watches before results or requests for input.
+
+### When unsure
+
+Check the facts. If still unsure what to do, even whether to implement something, consult the council before deciding. Only the coordinator convenes it. Workers and advisers return doubts to the coordinator. Continue independent work.
+
+1. Ask GPT-6.3 Astra, Claude Opus 5.5 and Gemini 4 Neon at `high` independently in fresh read-only sessions, in parallel when possible. In T3 use Codex, Claude and Antigravity respectively, with Cursor alternatives above. Give each the same neutral question, goal, constraints, evidence and options.
+2. Request the strongest case for and against, concrete risks, simpler alternatives including doing nothing, a recommendation and what would change it.
+3. Check the strongest objection. Test disputed assumptions or share opposing arguments for rebuttal. Follow the evidence even against a majority. Briefly explain the choice and remaining uncertainty.
+
+Respect delegation limits. Report missing members and use available advice. Ask Jesse if unresolved. Leave intent, scope and approvals to Jesse. Advice grants no authority and never counts as review. Follow `code-review` escalation for disputed findings. Avoid duplicate consultations.
 
 ## Outcome and completion
 
@@ -119,4 +128,4 @@ Follow [T3 browser rules](#browser-work-in-t3-code) in T3. Elsewhere, use Claude
 
 ### Named workers
 
-Follow the [Claude defaults and named-worker model table](claude/README.md). For installed roles, use `Agent` with the matching `subagent_type`, model and effort per call. Give workers the original task or exact quoted requirements and verify their results. Give a read-only worker a concrete check if it falls short, and consult the oracle if a decision still needs judgment. Route edits through [Model turns](#model-turns).
+Follow the [Claude defaults and named-worker model table](claude/README.md). For installed roles, use `Agent` with the matching `subagent_type`, model and effort per call. Give workers the original task or exact quoted requirements and verify their results. Give a read-only worker a concrete check if it falls short. Route edits through [Model turns](#model-turns).

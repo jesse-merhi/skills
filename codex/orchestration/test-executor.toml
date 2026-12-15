@@ -1,4 +1,4 @@
-model = "gpt-6-luna"
+model = "gpt-6.3-astra"
 model_reasoning_effort = "high"
 
 developer_instructions = """
