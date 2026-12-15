@@ -25,5 +25,5 @@ description = "Independent findings-only reviewer. Not a coordinator or an until
 config_file = "orchestration/findings-reviewer.toml"
 
 [agents.oracle]
-description = "Only for an explicit request for Astra advice. Route ordinary oracle questions to Claude Opus 5.5 at high."
+description = "Read-only Astra advice for council decisions or explicit Astra requests. Keep advice separate from independent review."
 config_file = "orchestration/oracle.toml"

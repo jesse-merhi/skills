@@ -92,7 +92,7 @@ Do not change the user's existing mode as part of a skills installation.
 For Antigravity, link `~/.gemini/AGENTS.md` to `REPO/AGENTS.md` if the destination
 is absent or already points to this repo.
 
-For the separate Gemini CLI, add the following rule directly to its [global context file](https://geminicli.com/docs/cli/gemini-md/), normally `${GEMINI_CLI_HOME:-$HOME}/.gemini/GEMINI.md`. Preserve existing context and any custom filename.
+For the separate Gemini CLI, add the following rule directly to its [global context file](https://geminicli.com/docs/cli/gemini-md/), normally `${GEMINI_CLI_HOME:-$HOME}/.gemini/GEMINI.md`. On upgrade, replace this repo's previous handoff rule and command block in place. Preserve unrelated context and any custom filename.
 
 > If the host explicitly forbids delegating a small review fix, apply it directly and disclose it. Otherwise delegate implementation to GPT-6.3 Astra at `medium` through Codex signed in with ChatGPT. Report the model used or the launch failure. Never substitute another model. Inspect the diff and verify the result yourself. If handoff is blocked, leave the edit pending and report why.
 
@@ -108,7 +108,7 @@ above. Opus 5.5 at high is the default coordinator, with no advisor. Follow the
 [implementation handoff policy](AGENTS.md#model-turns) (applying and disclosing
 small review fixes directly only when the host explicitly forbids delegating them).
 Haiku 5.5 at high handles codebase search and prepared validation. Claude Opus 5.5 at high
-provides optional read-only advice and reviews when the [review mode](skills/code-review/BASE.md#3-choose-a-review-mode) calls for it.
+contributes to [council advice](AGENTS.md#when-unsure) and serves as a reviewer when the [review mode](skills/code-review/BASE.md#3-choose-a-review-mode) calls for it.
 Preserve explicit user model and effort choices within the [effort caps](AGENTS.md#model-turns).
 Use the [Claude launch command](claude/README.md)
 only when model selection is authorized; skill installation preserves
@@ -149,7 +149,7 @@ destination first: replace only a matching repo-owned or dead symlink, ask
 before replacing a real file or another owner's link, and preserve unrelated
 profiles. Do not change the default profile or the user's `config.toml`.
 
-The findings-only preset supplies GPT-6.3 Astra at high for single reviews and the Astra seat on the council. The [orchestration policy](codex/README.md) routes optional advice to Claude Opus 5.5 at high. Installing profiles does not select the active model or change live configuration.
+The findings-only preset supplies GPT-6.3 Astra at high for single reviews and the Astra seat on the council. Use separate read-only advisers for [uncertain decisions](AGENTS.md#when-unsure). Installing profiles does not select the active model or change live configuration.
 
 The preset uses native profile files and name-based `skills.config` exclusions,
 verified with Codex 0.153.1. If the installed build lacks either capability,
@@ -268,7 +268,7 @@ Antigravity CLI prioritizes `~/.gemini/antigravity-cli/skills` and
 `${GEMINI_CLI_HOME:-$HOME}/.agents/skills` over user skills in `.gemini/skills`.
 Use `/skills` in `agy` or `gemini skills list` to check the loaded path.
 
-For Cursor, including T3 Code's Cursor provider, use `--model auto` unless every Cursor session uses one model family.
+For Cursor, including council reviewers launched through T3 Code, use `--model auto` unless every Cursor session uses one model family.
 Cursor has no global `AGENTS.md` file, so the Cursor install also copies
 `REPO/AGENTS.md` into an always-applied rule at
 `~/.cursor/plugins/local/jesse-merhi-skills/rules/global-agents.mdc`, which loads in

@@ -108,16 +108,15 @@ within the [effort caps](AGENTS.md#model-turns).
 Claude and Gemini [delegate edits](skills/code-review/references/codex-implementation.md)
 to GPT-6.3 Astra at `medium`. They apply small review fixes directly with
 disclosure only when the host forbids delegation. Codex normally edits directly.
-Claude Opus 5.5 at `high` provides optional read-only advice. Shared policy lives in
-`AGENTS.md`. `wait-efficiently` handles waiting for commands, CI, and agents;
-`handoff` transfers work to a fresh full session.
+When unsure whether or how to make a change, the coordinator [asks the council](AGENTS.md#when-unsure) to challenge the proposal and compare alternatives, including doing nothing. The coordinator checks the evidence and decides.
+
+Use `wait-efficiently` for commands, CI and agents, and `handoff` to transfer work to a fresh session.
 
 For opt-in Codex orchestration, run `./install-codex-profiles`, then
 `codex --profile orchestration`. GPT-6.3 Astra coordinates at `high` and runs
 delegated implementation at `medium`. The [role table](codex/README.md)
 lists the settings for review, validation and investigation.
-The coordinator retains decisions and delivery; consultation adds no mandatory
-gate. The profile does not edit your base configuration or install global agents.
+Advice and independent review use separate sessions. The profile does not edit your base configuration or install global agents.
 See [Codex orchestration](codex/README.md) for the role settings and limits.
 
 Codex has an opt-in `findings-reviewer` profile for inspect-and-report sessions. Use `codex --profile findings-reviewer review --base main` for a specifically requested native review. The profile hides coordination and publication skills while retaining domain guidance. Reviewers report evidence; the coordinator owns decisions, repairs and delivery.

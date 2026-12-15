@@ -68,11 +68,20 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 - Before delegating to any Codex connection, verify ChatGPT sign-in. Ask Jesse before using an API key.
 - In T3 Code, use `orchestrator_capabilities` for enabled providers, model IDs, effort options and parent `runtimeMode`. Set `runtimeMode: "auto"` on Codex launches and delegations from `full-access` because managed policy rejects `DangerFullAccess`. Omit it otherwise. Use Codex `reasoningEffort`, Claude `effort` and the matching Antigravity thinking level. If needed, use Cursor for the same model and effort, with `effort` for Claude Opus 5.5 and `reasoning_effort` for Gemini 4 Neon.
 - Outside `code-review`, use GPT-6.3 Astra at `high` for reviews, falling back to Claude Opus 5.5 at `high` if Astra is unavailable. `code-review` owns its review modes and council.
-- For an unresolved decision, consult Claude Opus 5.5 at `high` through Claude or Cursor. Give the read-only oracle one question, revision, evidence and constraints. If Opus is unavailable, report the gap. The coordinator decides.
 - Findings-only reviewers report supported findings, evidence, concerns and verification limits. They don't edit, manage fixes, capture new proof, publish or run handoffs. Give fresh reviewers the target, requirements and proof without implementation rationale or prior findings. The coordinator confirms and prioritizes findings. Skills can't expand an assignment.
 - Apply Jesse's explicit model or effort override in the launcher for that task only, within the caps. Report an unavailable override without substituting.
 - Batch independent calls with bounded output (`Promise.allSettled` in Codex code mode). Read all required text and recover clipped sections. Keep dependent calls and writes serial.
 - Use `wait-efficiently` for agents, CI, long commands, delays and T3 PR watches. Stop this thread’s watches before results or requests for input.
+
+### When unsure
+
+Check available facts first. Whenever you're still unsure what to do, including whether a change is worth making, consult the council before acting on that choice. Only the coordinator convenes it. Workers, reviewers and advisers report uncertainty to the coordinator. Continue independent work.
+
+1. Ask GPT-6.3 Astra, Claude Opus 5.5 and Gemini 4 Neon independently at `high`, in parallel when possible. Use fresh read-only advisers. In T3 use Codex, Claude and Antigravity respectively, with the Cursor alternatives above. Give each the same decision, goal, constraints, evidence and options without signalling a preferred answer.
+2. Ask each for the strongest case for and against the proposal, a simpler alternative or doing nothing, a recommendation and what evidence would change it. Have them challenge assumptions and name concrete failure modes.
+3. Compare the arguments against the goal. Check the strongest objection even if everyone agrees. If advice conflicts, test the disputed assumption or put the opposing argument back to the advisers for a focused response. Decide from the evidence even when it favours a minority view. Briefly explain the choice and any remaining uncertainty.
+
+Respect Jesse's limits on delegation. Report missing members, use the advice available and ask Jesse if the choice remains unresolved. Leave intent, scope and required approvals to Jesse. Advice grants no authority to edit or publish and never counts as independent review. Use fresh reviewers for any required review. Follow `code-review` escalation for disputed findings and avoid duplicate consultations on the same evidence.
 
 ## Outcome and completion
 
@@ -120,4 +129,4 @@ Follow [T3 browser rules](#browser-work-in-t3-code) in T3. Elsewhere, use Claude
 
 ### Named workers
 
-Follow the [Claude defaults and named-worker model table](claude/README.md). For installed roles, use `Agent` with the matching `subagent_type`, model and effort per call. Give workers the original task or exact quoted requirements and verify their results. Give a read-only worker a concrete check if it falls short, and consult the oracle if a decision still needs judgment. Route edits through [Model turns](#model-turns).
+Follow the [Claude defaults and named-worker model table](claude/README.md). For installed roles, use `Agent` with the matching `subagent_type`, model and effort per call. Give workers the original task or exact quoted requirements and verify their results. Give a read-only worker a concrete check if it falls short. Route edits through [Model turns](#model-turns).

@@ -21,11 +21,11 @@ The profile implements the [shared model policy](../AGENTS.md#model-turns):
 
 At most four child threads run concurrently. Implement directly by default. Delegate only useful independent work; the profile does not launch a fixed agent tree. The coordinator owns integration and verification under `AGENTS.md`. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role.
 
-Report unavailable roles. For a single review, use Claude Opus 5.5 at high if Astra is unavailable. Follow the [implementation handoff](../skills/code-review/references/codex-implementation.md) when delegation is unavailable. See the official [Codex model guidance](https://learn.chatgpt.com/docs/models).
+Report unavailable roles. If Astra is unavailable for a single review, use Opus through a supported launcher or report the review incomplete. Follow the [implementation handoff](../skills/code-review/references/codex-implementation.md) when delegation is unavailable. See the official [Codex model guidance](https://learn.chatgpt.com/docs/models).
 
 Install the GPT-6 skill profile with `./install-skills --harness codex --model gpt-6.3-astra`. Changing model settings does not refresh copied skills after repository updates. See [INSTALL.md](../INSTALL.md#codex-claude-code-antigravity-gemini-cli-and-cursor) for refresh and root ownership.
 
-The full council uses GPT-6.3 Astra, Claude Opus 5.5 and Gemini 4 Neon at high. Launch Opus through Claude and Neon through Antigravity, or use Cursor for either model. Skill availability does not select an execution role or expand its permissions. See the [shared execution policy](../AGENTS.md#model-turns) and [code-review's review modes](../skills/code-review/BASE.md#3-choose-a-review-mode).
+The native profile supplies the Astra reviewer. Use Claude for Opus and Antigravity for Neon. Cursor can supply either model. Skill availability does not select an execution role or expand its permissions. See the [shared execution policy](../AGENTS.md#model-turns) and [code-review's review modes](../skills/code-review/BASE.md#3-choose-a-review-mode).
 
 For established validation, `writing-good-tests` selects `test_executor` and defines the batch, result record and failure handoff.
 
@@ -46,9 +46,7 @@ The role definition supplies reusable behavior, skill references, boundaries and
 
 Use `findings_reviewer` only for an authorized findings-only review in fresh context, never for a delegated until-clean workflow. Its regular file is `orchestration/findings-reviewer.toml`; the standalone `findings-reviewer.config.toml` profile links to that same definition, including its skill exclusions and memory settings. The named-role loader rejects a file symlink as its final path component, so role paths go through the linked directory. Use a fresh instance for each Astra assessment, including targeted re-checks. The coordinator owns the shared round record, integration, repairs and the stop decision.
 
-For optional read-only advice, launch Claude Opus 5.5 at high through Claude or Cursor. Report the gap if neither can run Opus. Supply one bounded question, the revision, relevant evidence, constraints and the decision the coordinator needs to make. For example: “Does the proposed cache invalidation preserve the caller contract? Compare the supplied alternatives and identify evidence that could change the recommendation.” The oracle reads evidence and returns advice, trade-offs and uncertainty. It cannot edit, run mutating checks, manage repairs, spawn workers, approve or deliver the change. The coordinator evaluates the advice and retains ownership. Consultation adds no mandatory gate and does not replace a required code-review assessment.
-
-The native Codex `oracle` role is reserved for an explicit request for GPT-6.3 Astra advice at high. Never use it as a fallback for Opus. Its configuration disables memory injection and generation and hides coordination and delivery skills.
+When unsure, [consult the council](../AGENTS.md#when-unsure). Use a fresh read-only Astra session for its contribution. The native `oracle` role also supports explicit requests for Astra advice. It disables memory injection and generation and hides coordination and delivery skills. Use Claude Opus 5.5 for an explicit single-oracle request unless Jesse specifies another model. Advice never counts toward review.
 
 ## What installation changes
 
