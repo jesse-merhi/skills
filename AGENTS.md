@@ -113,12 +113,15 @@ Before editing Effect code, read all of `node_modules/effect/AGENTS.md`. Check A
 
 Use `preview_*` when available for work without Jesse. Use his Dia browser for his accounts, sign-in, passkeys, two-factor codes, CAPTCHA and flows he wants to watch or take over.
 
-- In Dia, use the harness's browser extension. Codex uses its browser integration. Claude uses `mcp__chrome__*` under T3 and `mcp__claude-in-chrome__*` elsewhere. Read `anthropic-skills:chrome-browser` before the first Claude extension call. See [setup](claude/README.md#claude-extension-under-t3). If a site asks for browser permission, ask Jesse to click Allow, then retry.
+- For Dia, Codex tries its browser integration first. If it reports “The browser access host is unavailable” or cannot find Dia, try the bundled extension through `mcp__node_repl__js` before `dia` MCP. Read `/Applications/ChatGPT.app/Contents/Resources/plugins/openai-bundled/plugins/chrome/skills/control-chrome/SKILL.md` for setup and operation. Reuse the connection and stay in Dia.
+- In that bundled client, Dia can appear as `Chrome`. Check `agent.browsers.list()` and the parent app of `ChatGPT for Chrome` on macOS. Use `agent.browsers.get("chrome")` for Dia only when there is one Chrome extension connection and Dia owns the sole helper. If ambiguous, use `dia` MCP instead of guessing.
+- Claude uses `mcp__chrome__*` under T3 and `mcp__claude-in-chrome__*` elsewhere. Read `anthropic-skills:chrome-browser` before the first Claude extension call. See [setup](claude/README.md#claude-extension-under-t3).
+- If a site asks for browser permission, ask Jesse to click Allow, then retry.
 - If the extension is unavailable, use `dia` MCP tools. Dia asks Jesse to approve each new connection. Keep one server for the session without restarting, running a second or reconnecting per task.
 - Open a new Dia tab and leave his other tabs alone.
 - Choose Google sign-in when offered. Use Jesse’s signed-in work Google account if offered, otherwise his already signed-in personal Gmail.
 - At a password, passkey, two-factor, CAPTCHA, payment or new OAuth consent prompt, pause and ask Jesse to handle it in the browser. Wait for his confirmation.
-- If both routes fail, report which failed and why. Keep the task in Dia and that profile.
+- If no route works, report what failed and why. Keep the task in Dia and that profile.
 
 ## Claude Code
 
