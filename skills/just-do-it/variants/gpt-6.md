@@ -30,6 +30,6 @@ Record the runtimes this task starts and their stop commands. Release them per [
 
 ## Permissions
 
-Before writing to GitHub, verify that the signed-in account belongs to the user. If the branch already has a PR, also verify that the user authored it.
+Before writing to GitHub, verify that the active login matches the account the user named for this task. If they named none, use the account they configured for this checkout. Any existing PR for the branch must have the same author. If the intended account is unclear or either check fails, stop and ask the user.
 
 No force-push, merge/automerge or deployment. The only allowed public comment is exactly `/clawsweeper re-review`, when step 4 requires it. List unrelated scope as follow-ups.

@@ -2,6 +2,8 @@
 
 Shared by Claude Code, Codex, opencode, Pi, Antigravity and Cursor.
 
+“The user” means the human requesting the work. A coordinator can relay their approval, but cannot grant it on their behalf.
+
 ## Communication
 
 Lead with the outcome. Make the reply stand alone. If the user needs to act, give one request and your recommendation. Use `speak-fking-english` for longer writing.
