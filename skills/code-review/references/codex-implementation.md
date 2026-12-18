@@ -19,4 +19,4 @@ env -u CODEX_API_KEY -u OPENAI_API_KEY codex exec \
   -s workspace-write - < task-brief.md
 ```
 
-If no Codex connection is verified as signed in with ChatGPT, treat delegation as unavailable. Ask Jesse before using an API-key connection instead.
+If no Codex connection is verified as signed in with ChatGPT, treat delegation as unavailable. Ask the user before using an API-key connection instead.

@@ -6,7 +6,7 @@ metadata:
   source-path: skills/engineering/code-review
   source-revision: abeeaf95660ba9e8b7c753eb38f441ca707a8823
   sources: |
-    - Council approach inspired by Theo’s [tstack council](https://github.com/t3dotgg/tstack/blob/1085050f3baed1ac724caa4a8166145fb2ac88af/skills/council/SKILL.md). Adapted with Jesse's reviewer lineup and round, evidence and authority rules.
+    - Council approach inspired by Theo’s [tstack council](https://github.com/t3dotgg/tstack/blob/1085050f3baed1ac724caa4a8166145fb2ac88af/skills/council/SKILL.md). Adapted with this repository's reviewer lineup and round, evidence and authority rules.
     - UI polish mode informed by Theo’s [Agents Sucked At UI (Until Today)](https://www.youtube.com/watch?v=xq0eB8vxeqk), reviewed 2026-11-13.
 ---
 
@@ -98,7 +98,7 @@ Route authorized fixes and selected UI improvements through Step 2's implementat
 
 ## 5. Report and finish
 
-Open the chat report with a plain verdict and any decision Jesse needs to make. Summarize useful simplifications and concerns that affect his next step.
+Open the chat report with a plain verdict and any decision the user needs to make. Summarize useful simplifications and concerns that affect their next step.
 
 Give brief progress updates during long work.
 
