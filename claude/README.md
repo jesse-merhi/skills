@@ -51,7 +51,7 @@ Use the `Agent` tool with `subagent_type` equal to the configured name. For exam
 
 The role already supplies the investigation process and report expectations. Delegate useful bounded work on demand. The coordinator keeps sequencing, integration, validation and delivery. These roles are usable beyond the skills that explicitly route to them.
 
-Use `findings-reviewer` for the Opus seat on the [review council](../skills/code-review/BASE.md#3-choose-a-review-mode), targeted re-checks and single reviews when GPT-6.3 Astra is unavailable. Use a separate `oracle` for the Opus contribution to [council advice](../AGENTS.md#when-unsure) or when Jesse requests one oracle. Both run Claude Opus 5.5 at high. Advice never counts as an independent review.
+Use `findings-reviewer` for the Opus seat on the [review council](../skills/code-review/BASE.md#3-choose-a-review-mode), targeted re-checks and single reviews when GPT-6.3 Astra is unavailable. Use a separate `oracle` for the Opus contribution to [council advice](../AGENTS.md#when-unsure) or when the user requests one oracle. Both run Claude Opus 5.5 at high. Advice never counts as an independent review.
 
 Start `findings-reviewer` fresh with the target, neutral checklist and requested evidence. Omit implementation rationale and earlier findings. Reviewers must disclose any prior findings already in their context. Claude can load project instructions and discover skills even with persistent agent memory disabled. Read-only duties include Bash and external tools.
 
@@ -73,6 +73,6 @@ CLAUDE_CONFIG_DIR=~/.claude-second claude mcp add -s user chrome \
 
 `--claude-in-chrome-mcp` is the internal flag that `--chrome` uses, so a Claude Code update may change it. Check with `claude mcp list` that `chrome` shows Connected.
 
-`CLAUDE_CHROME_PERMISSION_MODE=skip_all_permission_checks` is the extension's "Skip all approvals" mode, chosen by Jesse on 2026-11-13 so the extension stops asking before each new site. Without it (the default is `ask`), the first visit to each site waits for Jesse to click Allow in Dia. Passwords, passkeys, two-factor codes and payment still stay with Jesse.
+`CLAUDE_CHROME_PERMISSION_MODE=skip_all_permission_checks` is the extension's "Skip all approvals" mode, chosen by the repository owner on 2026-11-13 so the extension stops asking before each new site. Without it (the default is `ask`), the first visit to each site waits for the user to click Allow in Dia. Passwords, passkeys, two-factor codes and payment still stay with the user.
 
 The extension reaches Claude Code through `~/.claude/chrome/chrome-native-host`. Claude Code writes Homebrew's versioned path into it, such as `.../Caskroom/claude-code@latest/2.1.316/claude`, which disappears on the next upgrade. Point the wrapper at `/opt/homebrew/bin/claude` instead, and recheck it after `/chrome` rewrites it.

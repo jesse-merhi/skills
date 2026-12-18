@@ -185,7 +185,7 @@
 			"title": "Code and CLIs explain their usage and behavior",
 			"principle": "Make code and CLIs explain their usage and behavior themselves. Use clear names and control flow, discoverable command help with useful examples and defaults, and actionable errors. Put non-obvious implementation rationale beside the relevant code. Do not add companion Markdown merely to explain implementation details or command usage; improve the code or CLI instead. Keep explicitly requested documents, required artifacts, and separate architecture or design explanations in their proper place. This rule does not authorize deleting existing documentation.",
 			"scope": "any",
-			"origin": "Jesse's self-documenting code and CLI preference"
+			"origin": "Repository owner's self-documenting code and CLI preference"
 		},
 		{
 			"id": "no-banner-comments",
@@ -238,7 +238,7 @@
 			"title": "Reuse existing code and avoid redundant logic",
 			"principle": "Check the repository, current changes and overlapping sibling packages for reusable code before adding modules, components, styles, helpers, branches, state or abstractions. Put genuinely shareable new building blocks in an existing shared package or common module from the start, and keep product-specific logic local. Extract shared parts when a second real consumer needs the same behavior or UI; if concurrent work prevents updating a sibling package, check in before leaving a substantial temporary copy. Combine duplicate logic when one clear path handles every supported case. Keep unrelated helpers, temporary scripts and redundant scaffolding out of the change.",
 			"scope": "any",
-			"origin": "Jesse's minimalist PR and code-reuse standard"
+			"origin": "Repository owner's minimalist PR and code-reuse standard"
 		},
 		{
 			"id": "no-large-test-snapshots",
