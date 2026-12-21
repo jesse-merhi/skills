@@ -78,7 +78,7 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 
 Check the facts. If still unsure what to do, even whether to implement something, consult the council before deciding. Only the coordinator convenes it. Workers and advisers return doubts to the coordinator. Continue independent work.
 
-1. Ask GPT-6.3 Astra, Claude Opus 5.5 and Gemini 4 Neon at `high` independently in fresh read-only sessions, in parallel when possible. In T3 use Codex, Claude and Antigravity respectively, with Cursor alternatives above. Give each the same neutral question, goal, constraints, evidence and options.
+1. Ask GPT-6.3 Astra, Claude Opus 5.6 and Gemini 4 Neon at `high` independently in fresh read-only sessions, in parallel when possible. In T3 use Codex, Claude and Antigravity respectively, with Cursor alternatives above. Give each the same neutral question, goal, constraints, evidence and options.
 2. Request the strongest case for and against, concrete risks, simpler alternatives including doing nothing, a recommendation and what would change it.
 3. Check the strongest objection. Test disputed assumptions or share opposing arguments for rebuttal. Follow the evidence even against a majority. Briefly explain the choice and remaining uncertainty.
 

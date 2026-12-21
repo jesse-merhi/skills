@@ -101,7 +101,7 @@ copy of the selected prompt. Shared executable
 resources stay linked to this repo so their dependencies resolve. The command
 refuses to replace hand-written local skills or links owned elsewhere.
 
-Claude Code uses its normal main session, with Opus 5.5 at high as the repository
+Claude Code uses its normal main session, with Opus 5.6 at high as the repository
 default, no advisor and Opus as the default subagent model. The launch command
 and optional [named workers](claude/README.md) preserve explicit user choices
 within the [effort caps](AGENTS.md#model-turns).
@@ -164,7 +164,7 @@ in the target repository, asking before installing dependencies. This catalog
 does not need a bundled linter for every language. Standalone `translate`
 proposes a mapping; shared-catalog changes require a separate explicit request.
 
-Every skill has three model-specific profiles. Astra, Sol and Luna share `gpt-6`. Claude Fable 5.1 and 5.2 share `claude-fable-5.1` and match exactly without a fallback notice. Claude Opus 5.5 has its own profile.
+Every skill has three model-specific profiles. Astra, Sol and Luna share `gpt-6`. Claude Fable 5.1 and 5.2 share `claude-fable-5.1` and match exactly without a fallback notice. Claude Opus 5.5 and 5.6 share `claude-opus-5.5` and match exactly without a fallback notice.
 
 Selection happens locally before the model sees the workflow, so there is no router turn or unused prompt in context. Harness views expose the selected prompt directly. An unsupported newer model in a known family uses the nearest preceding variant and produces one update notice during materialization.
 
@@ -180,7 +180,7 @@ The skills are not a menu. They snap into the loop I actually run:
    stack; discover commands through `gh stack --help`.
 4. **Prove it.** `writing-good-tests` for useful test proof and `frontend-ui-validation`, because
    the transcript is not evidence.
-5. **Simplify and review.** `code-review` removes unnecessary complexity, then uses one fresh GPT-6.3 Astra reviewer for routine changes, with Claude Opus 5.5 as the fallback. All reviewers use high effort. The coordinator honors the user's chosen mode or runs the council of GPT-6.3 Astra, Claude Opus 5.5 and Gemini 4 Neon when a [risk trigger](skills/code-review/BASE.md#3-choose-a-review-mode) applies. Later council rounds default to a [targeted re-check](skills/code-review/BASE.md#decide-whether-to-repeat) after blocking or uncontained fixes.
+5. **Simplify and review.** `code-review` removes unnecessary complexity, then uses one fresh GPT-6.3 Astra reviewer for routine changes, with Claude Opus 5.6 as the fallback. All reviewers use high effort. The coordinator honors the user's chosen mode or runs the council of GPT-6.3 Astra, Claude Opus 5.6 and Gemini 4 Neon when a [risk trigger](skills/code-review/BASE.md#3-choose-a-review-mode) applies. Later council rounds default to a [targeted re-check](skills/code-review/BASE.md#decide-whether-to-repeat) after blocking or uncontained fixes.
 6. **Ship it.** `pr-proof-pack` for reviewer-visible evidence and
    `wait-efficiently` for CI.
 7. **Clean the loop itself.** `skill-cleaner` when the skills start costing more

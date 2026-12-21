@@ -315,18 +315,29 @@ test("switches Fable to Opus through stable links without changing other skills 
   assert.equal(fs.readFileSync(path.join(current.root, "settings.json"), "utf8"), '{"model":"claude-fable-5[1m]"}\n');
 });
 
-test("installs Fable 5.2 exactly and warns on a future Fable minor", (t) => {
-  const options = { ...fixture(t), harness: "claude" };
-  const supported = installSkills({ ...options, model: "claude-fable-5-2" });
-  assert.equal(supported.profile, "claude-fable-5.1");
-  assert.equal(supported.exact, true);
-  assert.equal(supported.notice, undefined);
+for (const { profile, models, futureModel } of [
+  { profile: "claude-fable-5.1", models: ["claude-fable-5-2"], futureModel: "claude-fable-5.3" },
+  {
+    profile: "claude-opus-5.5",
+    models: ["opus", "claude-opus-5-5", "claude-opus-5-6", "claude-opus-5.6", "claude-opus-5-6-20261222", "claude-opus-5.6-20261222"],
+    futureModel: "claude-opus-5.7",
+  },
+]) {
+  test(`installs supported models exactly with ${profile} and warns on ${futureModel}`, (t) => {
+    const options = { ...fixture(t), harness: "claude" };
+    for (const model of models) {
+      const supported = installSkills({ ...options, model });
+      assert.equal(supported.profile, profile, model);
+      assert.equal(supported.exact, true, model);
+      assert.equal(supported.notice, undefined, model);
+    }
 
-  const future = installSkills({ ...options, model: "claude-fable-5.3" });
-  assert.equal(future.profile, "claude-fable-5.1");
-  assert.equal(future.exact, false);
-  assert.match(future.notice, /claude-fable-5\.3/);
-});
+    const future = installSkills({ ...options, model: futureModel });
+    assert.equal(future.profile, profile);
+    assert.equal(future.exact, false);
+    assert.ok(future.notice.includes(futureModel));
+  });
+}
 
 test("restores migrated and retired links when view publication fails", (t) => {
   const current = fixture(t);

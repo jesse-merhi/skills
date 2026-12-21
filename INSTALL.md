@@ -26,7 +26,7 @@ proceeding.
 
 Resolve the intended model from the user's request or the harness's actual
 configuration, not from writing style. GPT-6 Astra, Sol and Luna share the `gpt-6`
-skill profile. Claude Fable 5.1 and 5.2 share `claude-fable-5.1`, and both match exactly without a fallback notice. Claude Opus 5.5 has its own profile. An unsupported newer model in a known family uses its nearest preceding variant and produces an informational update notice.
+skill profile. Claude Fable 5.1 and 5.2 share `claude-fable-5.1`, and both match exactly without a fallback notice. Claude Opus 5.5 and 5.6 share `claude-opus-5.5` and match exactly without a fallback notice. An unsupported newer model in a known family uses its nearest preceding variant and produces an informational update notice.
 Antigravity and Gemini CLI use the shared `gemini` profile, which installs the model-neutral prompts from `BASE.md`.
 Cursor runs models from every family and accepts any profile; `--model auto` selects the same model-neutral prompts.
 Installation stops on an unknown family or a missing profile prompt.
@@ -39,8 +39,8 @@ The installer preserves model configuration and saved review history. Subsequent
 Astra, Sol and Luna selections use the same profile.
 
 Opus 5 is also retired. To upgrade its managed view, run the full installer with
-`--model claude-opus-5-5`, omitting `--skill`. The `opus` alias selects the same
-Opus 5.5 profile. Managed links stay stable; model settings remain user-owned.
+`--model claude-opus-5-6`, omitting `--skill`. The `opus` alias selects the same
+`claude-opus-5.5` profile. Managed links stay stable; model settings remain user-owned.
 
 ## 2. Link global instructions
 
@@ -104,10 +104,10 @@ step when installing only into OpenClaw.
 ## 3. Preserve Claude's normal session
 
 Claude Code uses its normal main session and project instructions described
-above. Opus 5.5 at high is the default coordinator, with no advisor. Follow the
+above. Opus 5.6 at high is the default coordinator, with no advisor. Follow the
 [implementation handoff policy](AGENTS.md#model-turns) (applying and disclosing
 small review fixes directly only when the host explicitly forbids delegating them).
-Haiku 5.5 at high handles codebase search and prepared validation. Claude Opus 5.5 at high
+Haiku 5.5 at high handles codebase search and prepared validation. Claude Opus 5.6 at high
 contributes to [council advice](AGENTS.md#when-unsure) and serves as a reviewer when the [review mode](skills/code-review/BASE.md#3-choose-a-review-mode) calls for it.
 Preserve explicit user model and effort choices within the [effort caps](AGENTS.md#model-turns).
 Use the [Claude launch command](claude/README.md)

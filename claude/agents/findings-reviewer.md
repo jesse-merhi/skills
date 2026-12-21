@@ -1,7 +1,7 @@
 ---
 name: findings-reviewer
 description: Independently inspect a specified revision and return findings only.
-model: claude-opus-5-5
+model: claude-opus-5-6
 effort: high
 tools: Read, Glob, Grep, Bash, Skill, WebFetch, WebSearch
 ---
