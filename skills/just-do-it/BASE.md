@@ -35,9 +35,9 @@ Resolve feedback and conflicts. Diagnose CI failures and fix confirmed defects. 
 
 Follow `AGENTS.md` for PR and issue comments. For `openclaw/*` targets, follow the ClawSweeper workflow in `code-review` before final CI where possible. Disclose ordering conflicts.
 
-Confirm review and proof cover the current PR diff, conflicts are resolved and all required checks available in draft have passed. Check in under `AGENTS.md` with the result, PR link, findings, fixes and CI status. Include decisions, commands, results, platform gaps and review focus in the PR proof or in chat if missing or stale.
+Confirm review and proof cover the current PR diff, conflicts are resolved and all checks available in draft have passed. Check in under `AGENTS.md` with the result, PR link, findings, fixes and CI status. Separate local results from provider-only checks. Include decisions, commands, results, platform gaps and review focus in the PR proof or in chat if missing or stale.
 
-Recheck the base and head. If either changed, resume from step 1. Otherwise mark the draft ready. Report checks triggered by readiness as pending until verified. Follow [wait-efficiently](../wait-efficiently/SKILL.md) while checks or reviews are pending and before handing back.
+Recheck the base and head. If either changed, reassess the diff, conflicts and checks. Repeat only the steps whose results no longer apply. Mark the draft ready once all conditions hold. Report checks triggered by readiness as pending until verified. Follow [wait-efficiently](../wait-efficiently/SKILL.md) while checks or reviews are pending and before handing back.
 
 If blocked, leave the PR in draft and continue independent work. When the user needs to decide, explain the impact, remaining work and recommended alternative. Ask before changing the deliverable.
 
