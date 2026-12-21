@@ -1,35 +1,44 @@
 ---
 name: just-do-it
-description: 'Finish a proposed change and deliver a reviewed PR ready for the user.'
+description: 'Finish a proposed change and deliver one reviewed PR with passing checks, ready for the user.'
 ---
 
 # Just Do It
 
-On explicit invocation, deliver one reviewed PR ready for the user. Inspect the code, PR and evidence. Resume at the first unfinished or invalidated step. Reuse results while their inputs still apply.
+On explicit request, take one change through review and verify CI on the ready PR. Never force-push, merge, enable auto-merge or deploy. List unrelated work as follow-ups.
 
-## Before publishing
+## 1. Resume from the current change
 
-Map draft, synchronize and readiness events to automatic CI and review jobs. Identify local commands, versions, flags and scope selectors, and which checks require the provider or platform. Explicit invocation authorizes these configured automatic jobs, including paid Blacksmith runners even when billing is unclear. Preserve other spending limits.
+Inspect the working tree, PR base and head, feedback, review record, proof and checks. Start at the first missing or stale step. After a wait, edit or base change, recheck the diff and inputs. Reuse each result only while it still applies.
 
-Before every push or event that starts CI, pass the reproducible checks on the revision being published with CI's configuration and full scope. Stop and diagnose failures. Resolve missing prerequisites or check in with the user about the specific gap before triggering CI. Never suppress checks. Do not dispatch, rerun, re-push or change readiness just to turn unchanged code green.
+Track runtimes you start and how to stop them. Keep them through waits and unfinished handoffs. Pass on ownership and stop commands.
 
-## Deliver the PR
+## 2. Finish and review locally
 
-1. Finish implementation, commit locally and resolve the PR base. Claude and Gemini coordinators follow the [implementation handoff](../code-review/SKILL.md#2-simplify) for every edit and verify the result. Use [frontend-ui-validation](../frontend-ui-validation/SKILL.md) and keep its proof for web or native changes.
-2. Use `code-review` to simplify and review the full branch against its base. Reuse a complete review of the current change. Route rechecks through the same round record.
-3. Once review and local checks pass, push and create or update the user's draft PR with `pr-proof-pack` for the final diff. For an approved dependent chain, discover `gh stack` commands and preserve each PR's gates.
-4. Resolve feedback and conflicts. Recheck affected evidence before each publication. Complete available required checks. For `openclaw/*` targets, follow `code-review`'s explicit ClawSweeper workflow before final CI where possible. Disclose ordering conflicts.
-5. Check in under `AGENTS.md` before marking ready. Include the result, PR link, observed problems and CI status. Put key decisions, commands, results, platform gaps and review focus in the PR proof or, if absent or stale, after the decision in chat. Distinguish local coverage from provider-only checks.
-6. Mark a draft ready once review, proof, conflict checks and all checks available before readiness pass. If readiness starts CI, proceed and report those checks pending until verified. Diagnose failures and repair confirmed defects. Report final CI status and [release runtimes](#release-runtimes-at-task-completion) at completion.
+Finish the change and commit locally. Claude and Gemini coordinators use the [implementation handoff](../code-review/SKILL.md#2-simplify) for every edit and verify the result. For web or native UI, use [frontend-ui-validation](../frontend-ui-validation/SKILL.md) and keep its proof.
 
-If blocked, including when review requires a decision, keep the PR in draft. Continue independent work and try other authorized methods. Check in as soon as the user needs to decide. Explain the problem, consequence, remaining work and alternative plainly. Ask before changing the deliverable.
+Use [code-review](../code-review/SKILL.md) to simplify and review the full branch against its base. Keep rechecks in the same round record.
 
-## Release runtimes at task completion
+## 3. Publish the draft
 
-Record the runtimes this task starts and their stop commands. Release them per [cleanup](../cleanup/SKILL.md) only when the whole task is done: implementation, review, required checks and proof. Waiting on CI or review and handing off unfinished work are not completion points. Keep resources the user still needs for manual testing, report what you stopped or retained, and carry ownership and stop instructions into any handoff.
+Identify which CI and automatic reviews run on draft creation, pushes and readiness. Explicit invocation authorizes those configured jobs, including paid Blacksmith runners even if billing is unclear. Other spending and manual CI still follow `AGENTS.md`.
 
-## Permissions
+Before every push or CI trigger, pass all locally reproducible checks on the revision being published. Match CI commands, versions, flags and full scope. Distinguish provider-only and platform-only checks from missing prerequisites. Diagnose failures and resolve gaps or check in before triggering CI. Never suppress checks or dispatch, rerun, push or toggle readiness just to get green results on unchanged code.
 
-Before writing to GitHub, check that the active login and the author of any existing PR for the branch match the GitHub username the user confirmed for this work. Sign-in alone isn't confirmation. If the username is unclear or either check fails, stop and ask the user.
+Before GitHub writes, verify the active login against the GitHub username the user confirmed for this work. Sign-in alone isn't confirmation. Before pushing to an existing PR or changing its details or readiness, also verify the user authored it. If unclear or mismatched, pause the affected action and ask.
 
-No force-push, merge/automerge or deployment. The only allowed public comment is exactly `/clawsweeper re-review`, when step 4 requires it. List unrelated scope as follow-ups.
+Once review and local checks pass, push the branch, open a draft or update the user's existing PR, then publish [PR proof](../pr-proof-pack/SKILL.md) for the final diff. For an approved dependent stack, inspect `gh stack` help and apply these steps to each PR.
+
+## 4. Verify readiness
+
+Resolve feedback and conflicts. Diagnose CI failures and fix confirmed defects. Repeat affected review and local checks before pushing fixes, then refresh affected proof.
+
+Follow `AGENTS.md` for PR and issue comments. For `openclaw/*` targets, follow the ClawSweeper workflow in `code-review` before final CI where possible. Disclose ordering conflicts.
+
+Confirm review and proof cover the current PR diff, conflicts are resolved and all required checks available in draft have passed. Check in under `AGENTS.md` with the result, PR link, findings, fixes and CI status. Include decisions, commands, results, platform gaps and review focus in the PR proof or in chat if missing or stale.
+
+Recheck the base and head. If either changed, resume from step 1. Otherwise mark the draft ready. Report checks triggered by readiness as pending until verified. Follow [wait-efficiently](../wait-efficiently/SKILL.md) while checks or reviews are pending and before handing back.
+
+If blocked, leave the PR in draft and continue independent work. When the user needs to decide, explain the impact, remaining work and recommended alternative. Ask before changing the deliverable.
+
+Once implementation, review, proof and required checks are complete, use [cleanup](../cleanup/SKILL.md) only to stop task-owned runtimes. Keep any needed for manual testing. Report the PR link, verified readiness, final CI status and what you stopped or retained.
