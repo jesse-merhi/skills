@@ -18,7 +18,7 @@ Installing skills or these role definitions does not change live model or adviso
 | `Explore` | `claude-haiku-5-5` | `high` | Read-only codebase search, replacing Claude Code's built-in `Explore` |
 | `oracle` | `claude-opus-5-6` | `high` | Read-only advice from the Opus council member |
 
-Follow the [shared model policy](../AGENTS.md#model-turns) for implementation. Send codebase searches to `Explore`. Use `investigator` with `model: "haiku"` for a bounded question with a checkable answer, or its Opus default for a causal investigation. Claude Code's [model order](https://code.claude.com/docs/en/sub-agents#choose-a-model) allows per-invocation model aliases.
+Implementation uses the built-in `general-purpose` agent on Opus 5.6 at `high`, or optionally Sonnet 5.6 for really basic edits, under the [shared model policy](../AGENTS.md#model-turns). Send codebase searches to `Explore`. Use `investigator` with `model: "haiku"` for a bounded question with a checkable answer, or its Opus default for a causal investigation. Claude Code's [model order](https://code.claude.com/docs/en/sub-agents#choose-a-model) allows per-invocation model aliases.
 
 [Claude Code](https://code.claude.com/docs/en/model-config) requires version 2.1.354 or later for Opus 5.6 and 2.1.293 or later for Haiku 5.5. Check the version and actual launch model and effort. Report unsupported settings instead of silently substituting; a prose request cannot select launch settings.
 
@@ -41,7 +41,7 @@ Claude supports native Markdown definitions and session-only `--agents` JSON. Se
 
 ## Implementation handoff
 
-Use the [implementation handoff instructions](../skills/code-review/references/codex-implementation.md) for GPT-6.3 Astra launch steps in T3 Code, Claude Code or the standalone Codex CLI. The installed `code-review` skill includes the same instructions.
+Use the [implementation handoff instructions](../skills/code-review/references/codex-implementation.md) to launch the implementer from Claude Code, including under T3 Code. The installed `code-review` skill includes the same instructions.
 
 ## Assignment
 
@@ -49,7 +49,7 @@ Use the `Agent` tool with `subagent_type` equal to the configured name. For exam
 
 > Objective: explain why an empty search returns all records. Worktree: /work/project; revision: abc123. Scope: search handler and callers. Constraints: read only. Acceptance: identify the reachable cause and cite the relevant lines. Evidence: the request returned HTTP 200 with all records.
 
-The role already supplies the investigation process and report expectations. Delegate useful bounded work on demand. The coordinator keeps sequencing, integration, validation and delivery. These roles are usable beyond the skills that explicitly route to them.
+The role already supplies the investigation process and report expectations. Run independent parts in parallel under the [shared model policy](../AGENTS.md#model-turns). The coordinator keeps sequencing, integration, validation and delivery. These roles are usable beyond the skills that explicitly route to them.
 
 Use `findings-reviewer` for the Opus seat on the [review council](../skills/code-review/BASE.md#3-choose-a-review-mode), targeted re-checks and single reviews when GPT-6.3 Astra is unavailable. Use a separate `oracle` for the Opus contribution to [council advice](../AGENTS.md#when-unsure) or when the user requests one oracle. Both run Claude Opus 5.6 at high. Advice never counts as an independent review.
 

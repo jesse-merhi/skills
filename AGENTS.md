@@ -62,9 +62,10 @@ Before writing infrastructure for parsing, validation, serialization, retries, q
 
 ## Model turns
 
-- Use GPT-6.3 Astra at `high` for all GPT roles except delegated implementation at `medium`. [Claude defaults](#named-workers) apply to native Claude roles.
+- Run every role at `high`. Use GPT-6.3 Astra for GPT roles and the [Claude defaults](#named-workers) for native Claude roles. Delegated implementation uses Claude Opus 5.6 in Claude sessions and GPT-6.3 Astra in Codex and Gemini sessions. Really basic edits (text or value swaps such as a typo, fixed string or version number) may use Claude Sonnet 5.6 or GPT-6.2 Sol respectively. Bug fixes and logic changes, however small, stay with Opus or Astra even if you know the fix. If in doubt, use Opus or Astra. Never downgrade because they are unavailable.
 - Cap Astra at `xhigh`, others at `high`, including briefs, skills and workers. Never use `max`, `ultra` or `ultrathink`. Keep fast mode (`fastMode`, `priority`, `ultrafast`, `/fast`) off unless the user requests it for this task.
-- Codex edits directly by default and may delegate bounded work. Claude and Gemini delegate every edit, including tests, docs and fixes. If the host forbids delegating a small review fix, apply it directly and disclose it.
+- Run independent parts in parallel with subagents, such as investigations or edits to separate files. Start them together, in one message if possible. Give each implementer its own files or worktree. Keep dependent steps in order and small or tightly coupled work with one agent. Workers and implementers never delegate.
+- Codex edits directly by default, except for parallel parts. Claude and Gemini coordinators delegate every edit, including one-word typos, tests, docs and fixes. If the host forbids delegating a small review fix, apply it directly and disclose it.
 - Use the [implementation handoff](skills/code-review/references/codex-implementation.md) with scope and acceptance checks. Report the model or failure at closing. If required delegation fails, leave edits pending and explain. The coordinator plans, investigates, sequences, integrates, reviews, verifies independently and delivers.
 - Verify ChatGPT sign-in before Codex delegation. Ask the user before using an API key.
 - In T3 check `orchestrator_capabilities`. Set `runtimeMode: "auto"` only for Codex launches and delegations from `full-access`. Use Codex `reasoningEffort`, Claude `effort` and Antigravity thinking level. Cursor fallback uses `effort` for Opus and `reasoning_effort` for Neon.

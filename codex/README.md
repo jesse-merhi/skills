@@ -13,13 +13,13 @@ The profile implements the [shared model policy](../AGENTS.md#model-turns):
 | Role | Model | Reasoning |
 | --- | --- | --- |
 | Coordinator | GPT-6.3 Astra | high |
-| `implementer` — implementation, test design and repairs | GPT-6.3 Astra | medium |
+| `implementer` — implementation, test design and repairs | GPT-6.3 Astra | high |
 | `test_executor` — established validation execution | GPT-6.3 Astra | high |
 | `investigator` — bounded investigation and research | GPT-6.3 Astra | high |
 | `findings_reviewer` — independent findings only | GPT-6.3 Astra | high |
 | Unnamed child | GPT-6.3 Astra | high |
 
-At most four child threads run concurrently. Implement directly by default. Delegate only useful independent work; the profile does not launch a fixed agent tree. The coordinator owns integration and verification under `AGENTS.md`. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role.
+At most four child threads run concurrently. Implement directly by default, and use child threads to run independent parts in parallel. The profile does not launch a fixed agent tree. The coordinator owns integration and verification under `AGENTS.md`. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role. For a [really basic edit](../AGENTS.md#model-turns), that child may use `gpt-6.2-sol` at `high`.
 
 Report unavailable roles. If Astra is unavailable for a single review, use Opus through a supported launcher or report the review incomplete. Follow the [implementation handoff](../skills/code-review/references/codex-implementation.md) when delegation is unavailable. See the official [Codex model guidance](https://learn.chatgpt.com/docs/models).
 
