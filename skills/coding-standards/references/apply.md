@@ -1,6 +1,6 @@
 # Apply to a repository
 
-Leave working checks using existing tools, short local agent guidance, and an honest adoption record. The current repository is the target unless the user names another. An existing adoption belongs on the sync path.
+Leave working checks using existing tools, short local agent guidance, and an honest adoption record. The current repository is the target unless the user names another. If `lint/standards/manifest.json` exists, use the sync path. If only `lint/standards/ADOPTION.md` exists, apply here and preserve the decisions it records.
 
 ## Steps
 

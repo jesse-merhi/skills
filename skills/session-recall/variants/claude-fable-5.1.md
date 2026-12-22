@@ -7,7 +7,14 @@ description: Use when the user refers to earlier work, or when a decision from a
 
 Find the relevant prior session with `agent-session-find` first. Report useful progress if the search takes a while.
 
-Prefer the installed command; use `./agent-session-find` in its source checkout if unavailable, or another harness's local recall tool when appropriate. See `--help` for filters and index options.
+Use the first of these that is available. Don't install or clone anything to get one.
+
+1. The installed command below. See `--help` for filters and index options.
+2. `./agent-session-find` in an existing source checkout.
+3. The host's own search. In T3 Code, use `t3_thread_search`, then `t3_thread_read`.
+4. Local session logs, such as `~/.codex/sessions` and `~/.claude/projects`.
+
+When you use option 3 or 4, tell the user what it couldn't search, such as other apps, archived sessions or older dates.
 
 ```sh
 agent-session-find --index-since 14d --max-sources 80 --limit 5 "<query>"
@@ -23,4 +30,4 @@ Keep transcripts local and unchanged; never upload them. Recall alone does not a
 
 ## References
 
-- [Source checkout](https://github.com/jesse-merhi/agent-session-finder): fallback location when the installed command is unavailable.
+- [Source checkout](https://github.com/jesse-merhi/agent-session-finder): identifies an existing local checkout of `agent-session-find`.

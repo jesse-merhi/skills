@@ -1,7 +1,7 @@
 interface:
   display_name: "Just Do It"
   short_description: "Resume a well-defined change through a ready PR."
-  default_prompt: "Use $just-do-it to resume at the first unfinished or stale step and deliver one reviewed PR with passing checks, ready for my review. Leave merging to me."
+  default_prompt: "Use $just-do-it to resume at the first unfinished or stale step and deliver one reviewed PR with passing checks, ready for my review. This authorizes the CI and automatic reviews already configured for the PR, including paid Blacksmith runners. Leave merging to me."
 
 policy:
   allow_implicit_invocation: false

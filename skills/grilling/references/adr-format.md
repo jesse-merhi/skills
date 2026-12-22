@@ -11,7 +11,7 @@ repos/
       0001-slug.md
 ```
 
-If write access or the target path is unclear, state the path you intend to use and proceed, or skip writing the ADR and say so.
+If the vault, target path or write access is unclear, ask, or return the draft in chat and say it wasn't saved.
 
 ## Template
 

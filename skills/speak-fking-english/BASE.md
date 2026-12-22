@@ -16,7 +16,7 @@ Lead with the conclusion. Say what the work showed or changed before describing 
 
 > **A · Before** “Tier 1 is complete, verified, and passed `code-review` on local commit `0010d7a7d` […] reply "go ahead" and I'll push…”
 >
-> **B · After** The old setting for agent defaults is gone. Review found no problems. Reply “go ahead” and I’ll open the PR.
+> **B · After** The old setting for agent defaults is gone. Review found no problems. Reply “go ahead” and I’ll push it.
 
 Describe what people can do, see or experience. Explain the consequence before naming the mechanism. Keep a technical term when it helps this reader understand or act, and explain an unfamiliar one in ordinary words. Use exact commands, identifiers and quotations when needed; never alter their contents.
 

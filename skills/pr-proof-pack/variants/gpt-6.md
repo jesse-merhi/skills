@@ -15,7 +15,7 @@ In the target checkout, count the changes against the PR's resolved base and hea
 pr-net-diff --base <BASE-SHA> --head <HEAD-SHA> --markdown
 ```
 
-A check-only request ends here with its findings.
+For a check-only request, also assess the PR's evidence and existing attachments against [Proof selection](references/proof-selection.md) without changing them, then report the findings and stop.
 
 ## 2. Capture
 
@@ -25,7 +25,7 @@ Choose evidence with [Proof selection](references/proof-selection.md) and handle
 
 Use [PR writing](references/pr-writing.md) for a reviewer who missed the development conversation. Explain the effect on users, how to verify it and any rollout limits. Keep private notes and internal deliberations out of the PR.
 
-Verify the signed-in account belongs to the user and they authored the PR. This workflow permits updating their title, description and proof attachments, unless the request is read-only. For another author's PR, prepare the proposed changes, then ask before editing. Limit changes to the proof pack; put evidence in the body, not comments.
+Verify the signed-in account belongs to the user and they authored the PR. Update the title, description or proof attachments only when the user's request or an authorized workflow covers publishing. Otherwise deliver the draft and media locally and skip publication. For another author's PR, prepare the proposed changes, then ask before editing. Limit changes to the proof pack; put evidence in the body, not comments.
 
 Before publishing, recheck the PR's base, head, title and body. Reconcile newer edits and refresh affected proof.
 

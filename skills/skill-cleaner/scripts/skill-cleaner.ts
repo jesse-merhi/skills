@@ -794,11 +794,19 @@ function responseUserText(payload: Record<string, unknown>): string {
   }).join("\n");
 }
 
+function isHistoryRecord(record: Record<string, unknown>): record is { session_id: string; text: string; ts: number } {
+  return typeof record.session_id === "string" && typeof record.text === "string" && typeof record.ts === "number";
+}
+
+// NaN when the record carries no usable time. Codex history timestamps are in seconds.
+function recordTimeMs(record: Record<string, unknown>): number {
+  if (isHistoryRecord(record)) return record.ts * 1000;
+  return typeof record.timestamp === "string" ? Date.parse(record.timestamp) : Number.NaN;
+}
+
 export function usageEvidence(record: Record<string, unknown>): { callArgs?: string; userText?: string } {
   const payload = record.payload;
-  if (typeof record.session_id === "string" && typeof record.text === "string" && typeof record.ts === "number") {
-    return { userText: record.text };
-  }
+  if (isHistoryRecord(record)) return { userText: record.text };
   if (record.type === "response_item" && isRecord(payload)) {
     if (payload.type === "function_call") {
       return { callArgs: typeof payload.arguments === "string" ? payload.arguments : "" };
@@ -906,7 +914,7 @@ export function plainLogSkillReads(text: string): string[] {
   )].map((match) => (match[1] ?? "").toLowerCase());
 }
 
-function scanUsage(skills: Skill[], logFiles: string[]): Map<string, Usage> {
+function scanUsage(skills: Skill[], candidateLogs: string[]): { logFiles: string[]; measured: boolean; usage: Map<string, Usage> } {
   const uniqueSkills = [...new Map(skills.map((skill) => [skill.realPath, skill])).values()];
   const aliases = new Map<string, string[]>();
   for (const skill of uniqueSkills) {
@@ -915,8 +923,10 @@ function scanUsage(skills: Skill[], logFiles: string[]): Map<string, Usage> {
   }
   const usage = new Map<string, Usage>();
   for (const skill of uniqueSkills) usage.set(skill.realPath, { dollar: 0, fileRead: 0, text: 0 });
+  const logFiles: string[] = [];
+  let measured = false;
   let consumedBytes = 0;
-  for (const file of logFiles) {
+  for (const file of candidateLogs) {
     let text = "";
     try {
       const stat = fs.statSync(file);
@@ -924,6 +934,7 @@ function scanUsage(skills: Skill[], logFiles: string[]): Map<string, Usage> {
       if (consumedBytes + stat.size > maxLogBytes) continue;
       text = fs.readFileSync(file, "utf8");
       consumedBytes += stat.size;
+      logFiles.push(file);
     } catch {
       continue;
     }
@@ -934,7 +945,9 @@ function scanUsage(skills: Skill[], logFiles: string[]): Map<string, Usage> {
         plainLines.push(line);
         continue;
       }
+      if (recordTimeMs(parsed) < cutoffMs) continue;
       const evidence = usageEvidence(parsed);
+      if ((evidence.callArgs ?? evidence.userText ?? "").trim() !== "") measured = true;
       if (evidence.callArgs !== undefined) {
         const referencedPaths = new Set(
           referencedSkillPaths(evidence.callArgs).flatMap((referencedPath) => {
@@ -964,6 +977,7 @@ function scanUsage(skills: Skill[], logFiles: string[]): Map<string, Usage> {
     }
     if (plainLines.length > 0) {
       const plainText = stripCodexAgentsInstructions(plainLines.join("\n"));
+      if (plainText.trim() !== "") measured = true;
       applyUserMentions(plainText, aliases, usage);
       const pathCounts = countTokens(plainLogSkillReads(plainText));
       for (const [realPath, names] of aliases) {
@@ -973,7 +987,7 @@ function scanUsage(skills: Skill[], logFiles: string[]): Map<string, Usage> {
       }
     }
   }
-  return usage;
+  return { logFiles, measured, usage };
 }
 
 function countTokens(values: string[]): Map<string, number> {
@@ -1277,6 +1291,7 @@ function render(
   selected: Skill[],
   usage: Map<string, Usage>,
   logFiles: string[],
+  measured: boolean,
   live: LivePrompt | null,
 ): string {
   const considered = includeAll ? discovered : selected;
@@ -1372,12 +1387,16 @@ function render(
   if (byBody.length === 0) lines.push("- none");
   lines.push("");
 
-  lines.push("## Unused Candidates", "");
-  for (const skill of unused) {
-    const item = usageForSkill(usage, skill);
-    lines.push(`- ${skill.name}: ${skill.scope}; usage=$${item.dollar}, reads=${item.fileRead}, text=${item.text}; ${skill.path}`);
+  if (!measured) {
+    lines.push("## Usage", "", "Usage was not measured: no usage records from this window were read.");
+  } else {
+    lines.push("## Unused Candidates", "");
+    for (const skill of unused) {
+      const item = usageForSkill(usage, skill);
+      lines.push(`- ${skill.name}: ${skill.scope}; usage=$${item.dollar}, reads=${item.fileRead}, text=${item.text}; ${skill.path}`);
+    }
+    if (unused.length === 0) lines.push("- none");
   }
-  if (unused.length === 0) lines.push("- none");
   lines.push("");
 
   lines.push("## Root Summary", "");
@@ -1433,8 +1452,7 @@ const main = Effect.gen(function*() {
   const selectedSkills = liveSkills.length > 0
     ? liveSkills
     : skills.filter((skill) => skill.enabled || includeAll);
-  const logFiles = recentLogFiles();
-  const usage = scanUsage([...skills, ...liveSkills], logFiles);
+  const { logFiles, measured, usage } = scanUsage([...skills, ...liveSkills], recentLogFiles());
   const consideredSkills = includeAll ? skills : selectedSkills;
   const budget = skillBudget(consideredSkills, liveMetadataOverhead(live));
   const output = json
@@ -1443,10 +1461,11 @@ const main = Effect.gen(function*() {
         selectedSkills,
         inventorySource: live ? "codex debug prompt-input" : "filesystem fallback",
         usage: Object.fromEntries(usage),
+        usageMeasured: measured,
         logFiles,
         budget,
       }, null, 2)
-    : render(skills, selectedSkills, usage, logFiles, live);
+    : render(skills, selectedSkills, usage, logFiles, measured, live);
   yield* Console.log(output);
 });
 

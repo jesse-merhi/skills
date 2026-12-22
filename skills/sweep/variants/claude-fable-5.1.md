@@ -13,7 +13,7 @@ Read `.sweeps/sweeps.json` and its baseline, ledger, coverage, decision, handoff
 
 Check post-merge tripwires first. Match waiting records to their merges, then run eligible probes against the merged revision within 24–72 hours of merge. Record the result and tell the owner about breaches or missed windows even if the sweep skips.
 
-Use the latest run for the same scope. If it ended `CLEAN`, find its measurement, following `cleanSourceSha` for a skip. Use it only if the measured inputs match its commit. Skip only if `watchPaths` and the manifest are unchanged, including staged, unstaged and untracked inputs, and no trigger or explicitly requested taste decision is outstanding. Record the skip as `CLEAN` with the source measurement SHA and reason. Collect if any of those checks fail. For skips and measurements alike, suggest a lower cadence on the second consecutive `CLEAN` run.
+Use the latest run for the same scope. If it ended `CLEAN`, find its measurement, following `cleanSourceSha` for a skip. Use it only if the measured inputs match its commit and its stored samples meet the reference's current `CLEAN` rules. Skip only if `watchPaths` and the manifest are unchanged, including staged, unstaged and untracked inputs, and no trigger or explicitly requested taste decision is outstanding. Record the skip as `CLEAN` with the source measurement SHA and reason. Collect if any of those checks fail or cannot be made. For skips and measurements alike, suggest a lower cadence on the second consecutive `CLEAN` run.
 
 ## 2. Deterministic Collect
 
@@ -23,7 +23,7 @@ Run the declared collector on the fixed fixture with the watched inputs you gate
 - **Tier 2 · Structural, Security & Skills.** Use repo checks, advisory inventories and fixed audit inputs. Count violations by stable rule and location. Identify missing evidence for each affected check.
 - **Tier 3 · Experience & Copy.** Rotate through the least recently checked screens and journeys using `WalkthroughTrace` records. Reproduce objective defects such as clipping, a broken action, or incorrect copy against a stated criterion. Bring new taste choices to the user when requested and reuse settled choices from `decisions.json` on later passes.
 
-Record findings outside `owns` in `handoffs.jsonl` for the responsible owner, even if there is no owned change to propose. If the snapshot meets the reference's `CLEAN` budget rules with complete coverage and passing guardrails, append `CLEAN` and stop unless a requested taste decision remains. Record missing required collector evidence as `INCOMPLETE`.
+Record findings outside `owns` in `handoffs.jsonl` for the responsible owner, even if there is no owned change to propose. If the snapshot meets the reference's `CLEAN` budget rules with complete coverage and passing guardrails, append `CLEAN` and stop unless a requested taste decision remains. Record required collector evidence that is missing or too uncertain under those rules as `INCOMPLETE`.
 
 ## 3. Pareto Decision Card (Read-Only Until Approved)
 
@@ -38,7 +38,7 @@ Implement the approved hypothesis within `owns` and hand off any new findings ou
 Apply the reference's verdict rules to the matched evidence.
 
 - `CONFIRMED_WIN` · Keep the tighter CI budget, lint rule or test and follow the repository's readiness rules.
-- `TRADEOFF` · Show the improvement and guardrail deltas, including any UI transition jumpiness or blank frames introduced by lazy-loading, deferral, or removed warming. Check in before keeping the change unless paired with a calm transition handoff.
+- `TRADEOFF` · Show the improvement and guardrail deltas, including any UI transition jumpiness or blank frames introduced by lazy-loading, deferral, or removed warming. Check in before keeping the change.
 - `NOISE` or `REGRESSION` · Revert the candidate edits and preserve unrelated work.
 
 Use `INCOMPLETE` for missing or unmatched evidence and hold the candidate from readiness. Follow the repository's publication and merge rules.

@@ -28,7 +28,7 @@ Use temporary scripts, scratch tests and manual checks for investigation. Keep r
 
 - Prove caller-visible values, persisted state, permissions or navigation. Status or render alone may miss the result. For denials, assert rejection and absence of forbidden effects.
 - Substitute external/native/environment boundaries through existing interfaces with realistic results. Mocked first-party services or stores cannot prove their integration or persistence; report that limit.
-- Keep expectations independent. Delete tautologies, subject-derived expected values, mock-supplied behavior, unreachable states, broad snapshots and branch-history assertions. Exact text, timing or geometry needs a real product, accessibility, safety or protocol contract and the value case.
+- Keep expectations independent. Delete tautologies, subject-derived expected values, mock-supplied behavior, unreachable states, broad snapshots outside deliberate serializer coverage and branch-history assertions. Exact text, timing or geometry needs a real product, accessibility, safety or protocol contract and the value case.
 - Investigate consequential denial, privacy, safety, accessibility, expiry, concurrency, offline, migration and external-failure gaps; categories do not mandate tests. Group equivalent cases only when setup and assertions remain clear.
 
 Limit cleanup to affected behavior. Rewrite weak tests only where protection matters. Preserve a failing test's expected result unless authorized behavior changed or evidence disproves it; record why. Do not weaken assertions to match a bug.
@@ -49,6 +49,6 @@ Exercise the entry point the claim needs: a service test cannot prove route auth
 
 ## Execute and finish
 
-Run prepared check batches through `spawn_agent` with `agent_type: "test_executor"`; keep small checks local. If it is unavailable, run suitable checks locally and report the limit. The executor checks its inputs, stops at the first failure, timeout, changed input or ambiguity, and returns the command, status, relevant output and unrun checks. It does not retry, diagnose, repair, install or start external or paid jobs; the coordinator diagnoses. Record the command, revision including dirty changes, environment, outcome and log path; reused evidence keeps its original record.
+When coordinating, run prepared check batches through `spawn_agent` with `agent_type: "test_executor"`; keep small checks local. If it is unavailable, run suitable checks locally and report the limit. An assigned executor or implementer runs its batch directly. The executor checks its inputs, stops at the first failure, timeout, changed input or ambiguity, and returns the command, status, relevant output and unrun checks. It does not retry, diagnose, repair, install or start external or paid jobs; the coordinator diagnoses. Record the command, revision including dirty changes, environment, outcome and log path; reused evidence keeps its original record.
 
 Report keeper value, last-owner retirement versus inspected replacement, checks and limits. For material cost work, read [Expensive suites](references/expensive-suites.md) before editing and establish a comparable baseline; otherwise state no material execution-cost impact. Speed alone does not justify losing valuable proof.
