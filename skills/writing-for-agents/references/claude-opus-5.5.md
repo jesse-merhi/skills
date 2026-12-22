@@ -6,8 +6,10 @@ Reviewed: 2026-12-22.
 
 Keep the existing Opus 5.5 prompts for 5.6. Apply the following advice from [Prompting Claude Opus 5.6](https://platform.claude.com/docs/en/build-with-claude/prompt-engineering/prompting-claude-opus-5-6) only when an exercise shows the behavior.
 
+Anthropic wrote that page's prompt additions for applications that call the API directly. It says of Claude Code: "you don't need to add this page's prompts to Claude Code itself."
+
 - If non-coding research reads too much, ask for narrow searches and small tool outputs. Anthropic advises against adding this instruction to coding prompts.
-- If Opus checks in too often, specify which actions need approval. If it treats another agent's warning as a rule, ask it to verify the warning.
+- If Opus checks in too often, specify which actions need approval. If it treats another agent's warning as a rule, ask it to verify the warning. Anthropic says its own text for reducing check-ins "made the model less likely to follow some system prompt and tool instructions", so before using it, exercise a case where the model must stop.
 - If slow tests or builds delay the work, run independent parts concurrently and keep every required check.
 - If terse writing omits details from the only record, ask for a complete account. Remove older rules that sacrifice grammar for brevity.
 - If Opus slightly exceeds a strict word limit, ask it to aim for about 70% of the limit. For edits to the user's own text or a form entry, ask it to stay just under.

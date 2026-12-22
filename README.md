@@ -82,7 +82,7 @@ Where the skills land, per harness:
 
 | Harness | Skills directory | Global instructions | Personal agents |
 | --- | --- | --- | --- |
-| Claude Code | `~/.claude/skills` | not linked; project `AGENTS.md` | not linked |
+| Claude Code | `~/.claude/skills` | `~/.claude/CLAUDE.md` | not linked |
 | Codex CLI | `~/.codex/skills` | `~/.codex/AGENTS.md` | not linked |
 | Antigravity | `~/.gemini/config/skills` | `~/.gemini/AGENTS.md` | not linked |
 | Gemini CLI | `~/.gemini/skills` | `~/.gemini/GEMINI.md` | not linked |
@@ -91,9 +91,12 @@ Where the skills land, per harness:
 | Pi | `~/.pi/agent/skills` | not linked | not linked |
 | OpenClaw | generated model view via `skills.load.extraDirs` | not linked | not linked |
 
-Claude Code 2.1.277+ can discover project `AGENTS.md` files. All rules live in
-`AGENTS.md`; Claude no longer receives global instruction links from this repo. See
+All rules live in `AGENTS.md`. Claude Code 2.1.277+ loads it only as a project
+file, so other projects get [`claude/CLAUDE.md`](claude/CLAUDE.md), a short summary
+that points back to it. `AGENTS.md` wins where they differ. See
+[global](INSTALL.md#claude-code-global-instructions) and
 [project instruction loading](INSTALL.md#claude-code-project-instructions).
+[`browser-work.md`](browser-work.md) holds the browser setup and recovery steps.
 
 For link-based installs, your skills directory stays a real directory and every
 repo skill is one symlink into a generated view. Each harness receives a static
@@ -101,22 +104,24 @@ copy of the selected prompt. Shared executable
 resources stay linked to this repo so their dependencies resolve. The command
 refuses to replace hand-written local skills or links owned elsewhere.
 
-Claude Code uses its normal main session, with Opus 5.6 at high as the repository
-default, no advisor and Opus as the default subagent model. The launch command
+[`AGENTS.md`](AGENTS.md#model-turns) picks the model by type of work, with
+fallbacks and effort caps. [MAINTENANCE.md](MAINTENANCE.md#model-routing) holds the
+evidence and the steps for reviewing those choices when a new model releases.
+
+Claude Code uses its normal main session with no advisor. The launch command
 and optional [named workers](claude/README.md) preserve explicit user choices
-within the [effort caps](AGENTS.md#model-turns).
-Claude and Gemini [delegate edits](skills/code-review/references/codex-implementation.md)
-at `high`: Claude to Opus 5.6, Gemini to GPT-6.3 Astra. [Really basic edits](AGENTS.md#model-turns)
-may go to Sonnet 5.6 or GPT-6.2 Sol instead. Coordinators apply small review fixes
-directly with disclosure only when the host forbids delegation. Codex normally
-edits directly.
-When unsure whether or how to make a change, the coordinator [asks the council](AGENTS.md#when-unsure) to challenge the proposal and compare alternatives, including doing nothing. The coordinator checks the evidence and decides.
+within the effort caps. Claude and Gemini
+[delegate edits](skills/code-review/references/codex-implementation.md).
+Coordinators apply small review fixes directly with disclosure only when the host
+forbids delegation. Codex normally edits directly, except for parallel parts and
+work routed to Claude.
+The coordinator settles low-risk doubts with a stated assumption. When a consequential decision is still unresolved, it [asks the council](AGENTS.md#when-unsure) to challenge the proposal and compare alternatives, including doing nothing. The coordinator checks the evidence and decides.
 
 Use `wait-efficiently` for commands, CI and agents, and `handoff` to transfer work to a fresh session.
 
 For opt-in Codex orchestration, run `./install-codex-profiles`, then
-`codex --profile orchestration`. GPT-6.3 Astra coordinates and runs every role
-at `high`. The [role table](codex/README.md) lists the settings.
+`codex --profile orchestration`. The [role table](codex/README.md) lists its pinned
+models and effort.
 Advice and independent review use separate sessions. The profile does not edit your base configuration or install global agents.
 See [Codex orchestration](codex/README.md) for the role settings and limits.
 
@@ -181,7 +186,7 @@ The skills are not a menu. They snap into the loop I actually run:
    stack; discover commands through `gh stack --help`.
 4. **Prove it.** `writing-good-tests` for useful test proof and `frontend-ui-validation`, because
    the transcript is not evidence.
-5. **Simplify and review.** `code-review` removes unnecessary complexity, then uses one fresh GPT-6.3 Astra reviewer for routine changes, with Claude Opus 5.6 as the fallback. All reviewers use high effort. The coordinator honors the user's chosen mode or runs the council of GPT-6.3 Astra, Claude Opus 5.6 and Gemini 4 Neon when a [risk trigger](skills/code-review/BASE.md#3-choose-a-review-mode) applies. Later council rounds default to a [targeted re-check](skills/code-review/BASE.md#decide-whether-to-repeat) after blocking or uncontained fixes.
+5. **Simplify and review.** `code-review` removes unnecessary complexity, then uses one fresh reviewer for routine changes. The coordinator honors the user's chosen mode or runs the three-model council when a [risk trigger](skills/code-review/BASE.md#3-choose-a-review-mode) applies. Later council rounds default to a [targeted re-check](skills/code-review/BASE.md#decide-whether-to-repeat) after blocking or uncontained fixes.
 6. **Ship it.** `pr-proof-pack` for reviewer-visible evidence and
    `wait-efficiently` for CI.
 7. **Clean the loop itself.** `skill-cleaner` when the skills start costing more
