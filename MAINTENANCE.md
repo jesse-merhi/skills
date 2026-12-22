@@ -15,3 +15,46 @@ After a successful check, update the item's date and status here. Tell the user 
 - Current user preference: The synchronous-question rule lives in `AGENTS.md` under Communication. Installation continues to use that shared instruction file; this maintenance check applies only to source-repository work.
 
 When due, read the issue, its comments, and any linked fix or release information. If an update claims to fix notification delivery, tell the user what version and evidence are available. Keep the synchronous preference until the user chooses to revisit it; issue closure alone is not proof that notifications work in their installed app. Once a fix is verified and the user settles the preference, record the outcome here and retire the recurring check.
+
+## Model routing
+
+The table in [`AGENTS.md`](AGENTS.md#model-turns) decides which model does which work. This section holds the reasons and the steps for changing it.
+
+- Last checked for releases: 2026-12-22.
+- Table last reviewed: 2026-12-22, against Claude Opus 5.6, GPT-6.3 Astra and Gemini 4 Neon.
+- Due: as soon as a new model releases or an agent reports one newer than the table's. The weekly check above covers looking for releases.
+
+### Evidence
+
+Most rows rest on one early-access reviewer's opinion: Theo (t3.gg), [Opus is back on top?](https://youtu.be/ezKv7ToxU60), 2026-12-22. None of it has been checked in our own work yet. Replace a claim here when our own results confirm or contradict it.
+
+| Rows | Theo's claim |
+| --- | --- |
+| Long or hard implementation | Opus is better at the hardest and longest work and stays on task. |
+| Performance | Opus got a 4.5x gain on a compiler where Astra made little headway, and landed 27 performance PRs. Neon is good at this but behind Opus. |
+| New screens and visual direction | Opus has more creative range. Pairing works: Opus plans and creates, Astra refines. |
+| UI polish and matching a design | Astra is more consistent and polishes 3D and design details better. |
+| Product copy | Opus is "horrible" at it and buries important facts. Astra explains its work better. Neon is a strong communicator. |
+| Audio | Astra understands audio in video. Opus cannot process audio. |
+| Reviews | Astra is the more thorough reviewer. Opus 5.6 improved on 5.5 but still trails it. |
+
+Other claims from the same video: Astra is faster. Opus over-checks, runs slow commands and is nearly unusable at `max` effort. The two cost about the same. Deleting most of his CLAUDE.md, especially the writing-style rules, made Opus much better, which is why the Communication section of `AGENTS.md` keeps workflow rules and few style rules.
+
+The oracle, council, other implementation and basic edit rows come from the user's earlier choices, not from this video.
+
+Counterevidence: [CursorBench 4.1](https://cursor.com/cursorbench), read 2026-12-22, puts Astra at `high` (62.1%) above every Opus 5.6 setting except `max` (63.9%). At `high`, our setting, Opus scored 61.0% and Neon 63.7%. Average cost per task at `high` was $3.25 for Opus, $4.27 for Astra and $6.54 for Neon. It gives one overall score, so it does not show which model is better at each type of work.
+
+### When a new model releases
+
+1. Read the vendor's prompting and migration guides, then reviews and benchmarks you trust. Note who said what and when.
+2. Go through the table row by row. Propose which rows move and why, including rows where the evidence conflicts. Wait for the user to agree.
+3. Change the table in `AGENTS.md` first, then the evidence above.
+4. Update the places that must name exact models. They include agent pins, Codex profiles, launch commands, the Gemini CLI paragraph in `INSTALL.md`, and version matching in `materialize-skill-variants.mjs` with its tests. This command finds them, along with some links and history that stay as they are. Adjust the family names if they change:
+
+   ```sh
+   git grep -nIiE 'gpt-6\\?\.[0-9]|(opus|sonnet|haiku)[- ][0-9]|4[- ]neon|"(opus|sonnet|haiku)"' -- . ':!packages' ':!research' ':!claude/VERIFICATION.md'
+   ```
+
+5. Review the model's writing guide under `skills/writing-for-agents/references/`. Check whether the style rules in `AGENTS.md` and its Claude summary, `claude/CLAUDE.md`, still help it, and remove those that don't. Keep the summary in step with `AGENTS.md`. Follow [variants.md](skills/writing-for-agents/references/variants.md) for skill variants.
+6. Exercise the change as [writing-for-agents](skills/writing-for-agents/BASE.md#exercise-changed-instructions) describes: give the new model ordinary tasks from the rows that moved and compare it with the model it replaces.
+7. Update the reviewed dates here, in the table and in the writing guide. Tell the user to reinstall the skills and profiles.

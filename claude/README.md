@@ -1,6 +1,6 @@
 # Claude named workers
 
-The normal Claude Code session coordinates the work on Opus 5.6 at high by default, without an advisor, and with Opus as the default subagent model. Explicit user model and effort choices take precedence within the [effort caps](../AGENTS.md#model-turns). These optional native subagents hold reusable instructions, model and effort settings, domain skill references, boundaries and report expectations.
+Read [Model turns](../AGENTS.md#model-turns) for which model does which work. This page covers how Claude Code launches and pins them. The normal Claude Code session coordinates without an advisor, on the model and effort in the launch command below. Explicit user model and effort choices take precedence within the effort caps. These optional native subagents hold reusable instructions, model and effort settings, domain skill references, boundaries and report expectations.
 
 Select the default in Claude's normal settings or launch a normal main session explicitly:
 
@@ -18,9 +18,15 @@ Installing skills or these role definitions does not change live model or adviso
 | `Explore` | `claude-haiku-5-5` | `high` | Read-only codebase search, replacing Claude Code's built-in `Explore` |
 | `oracle` | `claude-opus-5-6` | `high` | Read-only advice from the Opus council member |
 
-Implementation uses the built-in `general-purpose` agent on Opus 5.6 at `high`, or optionally Sonnet 5.6 for really basic edits, under the [shared model policy](../AGENTS.md#model-turns). Send codebase searches to `Explore`. Use `investigator` with `model: "haiku"` for a bounded question with a checkable answer, or its Opus default for a causal investigation. Claude Code's [model order](https://code.claude.com/docs/en/sub-agents#choose-a-model) allows per-invocation model aliases.
+Implementation has no named role. Follow the [implementation handoff](#implementation-handoff). Send codebase searches to `Explore`. Use `investigator` with `model: "haiku"` for a bounded question with a checkable answer, or its Opus default for a causal investigation. Claude Code's [model order](https://code.claude.com/docs/en/sub-agents#choose-a-model) allows per-invocation model aliases.
 
 [Claude Code](https://code.claude.com/docs/en/model-config) requires version 2.1.354 or later for Opus 5.6 and 2.1.293 or later for Haiku 5.5. Check the version and actual launch model and effort. Report unsupported settings instead of silently substituting; a prose request cannot select launch settings.
+
+## Global instructions
+
+[`CLAUDE.md`](CLAUDE.md) is a short summary of `AGENTS.md` for `~/.claude/CLAUDE.md`. Without it, Claude sees no shared rules in other projects, because it loads `AGENTS.md` only from the project it is working in. [INSTALL.md](../INSTALL.md#claude-code-global-instructions) covers linking it. Change a rule in `AGENTS.md` first, then update the summary if it covers that rule.
+
+The file stays in this directory because a `CLAUDE.md` at the repository root would stop Claude loading the root `AGENTS.md`. For the same reason, start Claude from the repository root when working here, not from `claude/`.
 
 ## Installation
 
@@ -41,17 +47,17 @@ Claude supports native Markdown definitions and session-only `--agents` JSON. Se
 
 ## Implementation handoff
 
-Use the [implementation handoff instructions](../skills/code-review/references/codex-implementation.md) to launch the implementer from Claude Code, including under T3 Code. The installed `code-review` skill includes the same instructions.
+Use the [implementation handoff instructions](../skills/code-review/references/codex-implementation.md) from Claude Code, including under T3 Code, to launch the implementer the table picks. The installed `code-review` skill includes the same instructions.
 
 ## Assignment
 
-Use the `Agent` tool with `subagent_type` equal to the configured name. For example, select `investigator` and supply:
+Use the `Agent` tool with `subagent_type` equal to the configured name, and set its model and effort on each call. Give workers the original task or exact quoted requirements and verify their results. If a read-only worker falls short, give it a concrete check. Send edits through the [implementation handoff](#implementation-handoff). For example, select `investigator` and supply:
 
 > Objective: explain why an empty search returns all records. Worktree: /work/project; revision: abc123. Scope: search handler and callers. Constraints: read only. Acceptance: identify the reachable cause and cite the relevant lines. Evidence: the request returned HTTP 200 with all records.
 
 The role already supplies the investigation process and report expectations. Run independent parts in parallel under the [shared model policy](../AGENTS.md#model-turns). The coordinator keeps sequencing, integration, validation and delivery. These roles are usable beyond the skills that explicitly route to them.
 
-Use `findings-reviewer` for the Opus seat on the [review council](../skills/code-review/BASE.md#3-choose-a-review-mode), targeted re-checks and single reviews when GPT-6.3 Astra is unavailable. Use a separate `oracle` for the Opus contribution to [council advice](../AGENTS.md#when-unsure) or when the user requests one oracle. Both run Claude Opus 5.6 at high. Advice never counts as an independent review.
+Use `findings-reviewer` for the Opus seat on the [review council](../skills/code-review/BASE.md#3-choose-a-review-mode), targeted re-checks and any single review that falls back to Opus. Use a separate `oracle` for the Opus contribution to [council advice](../AGENTS.md#when-unsure) or when the user requests one oracle. Advice never counts as an independent review.
 
 Start `findings-reviewer` fresh with the target, neutral checklist and requested evidence. Omit implementation rationale and earlier findings. Reviewers must disclose any prior findings already in their context. Claude can load project instructions and discover skills even with persistent agent memory disabled. Read-only duties include Bash and external tools.
 

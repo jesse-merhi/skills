@@ -8,7 +8,7 @@ Install from a durable clone after `bun ci`, then select the profile for a new s
 codex --profile orchestration
 ```
 
-The profile implements the [shared model policy](../AGENTS.md#model-turns):
+The profile pins these models. Read [Model turns](../AGENTS.md#model-turns) for which model does which work:
 
 | Role | Model | Reasoning |
 | --- | --- | --- |
@@ -19,13 +19,13 @@ The profile implements the [shared model policy](../AGENTS.md#model-turns):
 | `findings_reviewer` — independent findings only | GPT-6.3 Astra | high |
 | Unnamed child | GPT-6.3 Astra | high |
 
-At most four child threads run concurrently. Implement directly by default, and use child threads to run independent parts in parallel. The profile does not launch a fixed agent tree. The coordinator owns integration and verification under `AGENTS.md`. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role. For a [really basic edit](../AGENTS.md#model-turns), that child may use `gpt-6.2-sol` at `high`.
+At most four child threads run concurrently. Implement directly by default, and use child threads to run independent parts in parallel. Hand work the table gives to Claude over through the [implementation handoff](../skills/code-review/references/codex-implementation.md), not a child thread. The profile does not launch a fixed agent tree. The coordinator owns integration and verification under `AGENTS.md`. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role. A really basic edit may use an unnamed child with `gpt-6.2-sol` at `high`.
 
-Report unavailable roles. If Astra is unavailable for a single review, use Opus through a supported launcher or report the review incomplete. Follow the [implementation handoff](../skills/code-review/references/codex-implementation.md) when delegation is unavailable. See the official [Codex model guidance](https://learn.chatgpt.com/docs/models).
+Report unavailable roles. If a single review can't run on its fallback either, report it incomplete. Follow the implementation handoff when delegation is unavailable. See the official [Codex model guidance](https://learn.chatgpt.com/docs/models).
 
 Install the GPT-6 skill profile with `./install-skills --harness codex --model gpt-6.3-astra`. Changing model settings does not refresh copied skills after repository updates. See [INSTALL.md](../INSTALL.md#codex-claude-code-antigravity-gemini-cli-and-cursor) for refresh and root ownership.
 
-The native profile supplies the Astra reviewer. Use Claude for Opus and Antigravity for Neon. Cursor can supply either model. Skill availability does not select an execution role or expand its permissions. See the [shared execution policy](../AGENTS.md#model-turns) and [code-review's review modes](../skills/code-review/BASE.md#3-choose-a-review-mode).
+The native profile supplies only the Astra reviewer. [Reviewer dispatch](../skills/code-review/references/reviewer-dispatch.md) covers launching the others. Skill availability does not select an execution role or expand its permissions. See the [shared execution policy](../AGENTS.md#model-turns) and [code-review's review modes](../skills/code-review/BASE.md#3-choose-a-review-mode).
 
 For established validation, `writing-good-tests` selects `test_executor` and defines the batch, result record and failure handoff.
 
@@ -46,7 +46,7 @@ The role definition supplies reusable behavior, skill references, boundaries and
 
 Use `findings_reviewer` only for an authorized findings-only review in fresh context, never for a delegated until-clean workflow. Its regular file is `orchestration/findings-reviewer.toml`; the standalone `findings-reviewer.config.toml` profile links to that same definition, including its skill exclusions and memory settings. The named-role loader rejects a file symlink as its final path component, so role paths go through the linked directory. Use a fresh instance for each Astra assessment, including targeted re-checks. The coordinator owns the shared round record, integration, repairs and the stop decision.
 
-When unsure, [consult the council](../AGENTS.md#when-unsure). Use a fresh read-only Astra session for its contribution. The native `oracle` role also supports explicit requests for Astra advice. It disables memory injection and generation and hides coordination and delivery skills. Use Claude Opus 5.6 for an explicit single-oracle request unless the user specifies another model. Advice never counts toward review.
+For a consequential decision that is still unresolved, [consult the council](../AGENTS.md#when-unsure). Use a fresh read-only Astra session for its contribution. The native `oracle` role also supports explicit requests for Astra advice. It disables memory injection and generation and hides coordination and delivery skills. A single-oracle request that names no model follows the table. Advice never counts toward review.
 
 ## What installation changes
 
