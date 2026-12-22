@@ -9,13 +9,13 @@ Choose the role by the job. Both need a fresh, read-only session:
 
 Then launch it:
 
-- **T3 Code.** Get the provider and model IDs and the parent `runtimeMode` from `orchestrator_capabilities`. Use `delegate_task` with `role: "review"` for reviews or `role: "research"` for advice, `target.providerInstanceId`, `target.model` and high effort in `target.options`:
+- **T3 Code.** Get the provider and model IDs and the parent `runtimeMode` from `orchestrator_capabilities`. Use `delegate_task` with `role: "review"` for reviews, `"research"` for advice or investigation, or `"test"` for validation. Set `target.providerInstanceId`, `target.model` and high effort in `target.options`:
   - **Astra:** the Codex provider with `reasoningEffort`. Pass `runtimeMode: "auto"` only when the parent is `full-access`. Omit it for every other provider.
   - **Opus:** the Claude provider with `effort`. The Cursor fallback also uses `effort`.
   - **Neon:** the Antigravity provider with its thinking level. The Cursor fallback uses `reasoning_effort`.
 - **Native Codex.** For Astra, use `spawn_agent` with `fork_turns="none"` and `agent_type="findings_reviewer"` for reviews or `agent_type="oracle"` for advice. The orchestration profile registers both. Without it, set the required model and effort and put the role's duties in the brief.
 - **Native Claude Code, Opus.** Use a fresh `Agent` with `subagent_type: "findings-reviewer"` for reviews or `subagent_type: "oracle"` for advice. If the role isn't installed, put its duties in the brief and verify the launcher can select the table's Opus model at high.
-- **Native Claude Code, Astra.** When allowed, verify ChatGPT sign-in and pipe the brief to one of these commands. Reviews need the installed reviewer profile. The `oracle` role has no standalone profile, so start an advice brief with the `developer_instructions` from `~/repos/skills/codex/orchestration/oracle.toml`.
+- **Native Claude Code or Gemini CLI, Astra.** When allowed, verify ChatGPT sign-in and pipe the brief to one of these commands. Reviews need the installed reviewer profile. The `oracle` role has no standalone profile, so start an advice brief with the `developer_instructions` from `~/repos/skills/codex/orchestration/oracle.toml`.
 
   ```sh
   # Review

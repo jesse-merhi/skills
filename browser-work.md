@@ -4,7 +4,7 @@ Read this before using Dia, or before browser work in Claude Code outside T3 Cod
 
 ## Connect to Dia
 
-Prefer the active provider's browser extension when its tools are available in this session. If it isn't available, use the `dia` MCP tools. If a site asks for browser permission, ask the user to click Allow, then retry.
+Prefer the active provider's browser extension when its tools are available in this session. If it isn't available, use the `dia` MCP tools.
 
 Open a new Dia tab and leave the user's other tabs alone. If no route works, report what failed and why. Keep the task in Dia and that profile.
 
@@ -28,4 +28,4 @@ Choose Google sign-in when offered. Use the user's signed-in work Google account
 
 ## Claude Code outside T3 Code
 
-Use Claude Chrome for websites, signed-in state, screenshots and browser validation. The [sign-in choice](#sign-in) above applies. The UI implementer follows `frontend-ui-validation`, and reviewers and proof-pack authors reuse its evidence.
+Use Claude Chrome for websites, signed-in state, screenshots and browser validation. The [sign-in choice](#sign-in) above applies.

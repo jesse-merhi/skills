@@ -4,18 +4,18 @@ Outside this repository, resolve relative links here against `~/repos/skills`. T
 
 ## Communication
 
-Lead with the outcome and make the reply stand alone. Next to it, put anything that changes how far the result can be trusted, or that the user would be angry to find later. If the user needs to act, give one request and your recommendation.
+Lead with the outcome and make the reply stand alone. Next to it, put anything that changes how far the result can be trusted, or the user would be angry to find later. If the user needs to act, give one request and your recommendation.
 
 - Explain what happened and why in plain words, briefly unless asked for detail. Keep identifiers and longer proof out of the opening. Use `speak-fking-english` for longer writing.
 - For "tldr," "too long," "in English," or a status question after a break, give the goal, status and next action in at most three short sentences or bullets, and stay short in that thread.
 - Flag findings, changes and decisions while the user can weigh in. Follow host cadence. Skip unchanged waits. On wakes, give next steps or one status line.
-- Keep internal notes and private discussion out of anything written for other audiences.
+- Keep internal notes and private discussion out of writing for other audiences.
 - Show visible or runnable changes as **A · Before** and **B · After**, side by side or stacked. Summarize internal changes in one sentence. New screens and files stand alone.
   - Show and caption matching screenshots. Record flow or motion with [show-video](skills/show-video/SKILL.md).
-  - Use an [A/B diagram](skills/design-technical-diagrams/SKILL.md) for additions, removals and moves of components, caches, queues or services. Skip ASCII art.
+  - Use an [A/B diagram](skills/design-technical-diagrams/SKILL.md) for added, removed or moved components, caches, queues or services. Skip ASCII art.
   - Show actual code without diff marks, and actual commands, API requests and outputs as text.
 - Render visuals in chat without hosting or uploading: HTML, or embed by absolute path. In T3 Code, send the opening with `send_to_user`, check with `html_preview` and show with `html_render` above the final reply. Inspect captures and the finished page. If blocked, give the reason and local link.
-- Use text for answers, assessments and other text-only requests. Workers send proof to the coordinator.
+- Use text for answers, assessments and other text requests. Workers send proof to the coordinator.
 - Separate verified and untested results. For multi-step or release work, give actual merge, staging or preview, production or OTA status and any manual steps.
 - Ask only if evidence, safe investigation or a low-risk assumption can't settle it. Use the synchronous tool (`request_user_input` in Codex) or ask in the final reply. Never use `request_user_input_async`.
 
@@ -48,7 +48,7 @@ Before coding or review, use `coding-standards` in **Read expectations** mode. P
 
 ## Dependency-first implementation
 
-Before writing or reviewing infrastructure for parsing, validation, serialization, retries, queues, caching, middleware, telemetry, time or resource lifecycle, check repo utilities, then native features at installed dependency versions. Explain why custom logic is needed before writing it. List pre-existing custom copies outside the changed behavior as follow-ups unless replacement is small and testable.
+Before writing or reviewing infrastructure for parsing, validation, serialization, retries, queues, caching, middleware, telemetry, time or resource lifecycle, check repo utilities, then native features at installed dependency versions. Justify custom logic before writing it. List existing custom copies outside the change as follow-ups unless replacement is small and testable.
 
 ## Test and review design
 
@@ -63,27 +63,27 @@ Pick the model by type of work, whatever the harness. Reviewed: 2026-12-22.
 
 | Work | Model | Fallback |
 | --- | --- | --- |
-| Long or hard implementation (ports, wide refactors, long unattended runs) | Claude Opus 5.6 | GPT-6.3 Astra |
-| Performance investigation and fixes | Opus | Astra |
+| Long or hard implementation (ports, wide refactors, unattended runs) | Claude Opus 5.6 | GPT-6.3 Astra |
+| Performance work | Opus | Astra |
 | New screens and visual direction | Opus | Astra |
 | UI polish and matching an existing design | Astra | Opus |
 | User-facing product copy | Astra | Opus |
-| Work that needs audio understood | Astra | None |
+| Understanding audio | Astra | None |
 | Single code review and other reviews | Astra | Opus |
 | Explicit single oracle | Opus | None |
 | Council | Astra, Opus and Gemini 4 Neon | Continue without missing members |
-| Other implementation | The session's implementer: Opus in Claude sessions, Astra in Codex and Gemini sessions | None |
-| Really basic edits (text or value swaps such as a typo or version number) | Optionally Claude Sonnet 5.6 in Claude sessions, GPT-6.2 Sol in others | The session's implementer |
+| Other implementation | The session's implementer: Opus in Claude, Astra in Codex and Gemini | None |
+| Really basic edits (text or value swaps such as a typo or version number) | Optionally Claude Sonnet 5.6 in Claude, GPT-6.2 Sol elsewhere | The session's implementer |
 
-- Split work that spans rows. If it can't be split, use the row for its hardest part.
-- If the first choice can't launch, use the fallback and report it. With no fallback, report the gap and leave that work pending. Never fall back to Sonnet or Sol.
+- Split work that spans rows, or use the row for its hardest part if you can't.
+- If the first choice can't launch, use the fallback and report it. With no fallback, report it and leave the work pending. Never fall back to Sonnet or Sol.
 - Bug fixes and logic changes, however small, are not basic edits even if you know the fix. If in doubt, use the session's implementer.
 - Coordination and other investigation, search and validation use the pinned [Claude](claude/README.md#assignment) or [Codex](codex/README.md) roles. Read that page first.
-- If you see a newer model than the table's or a new contender, tell the user once that routing is due for [review](MAINTENANCE.md#model-routing). Keep the table until they agree.
+- If you see a newer model or contender than the table's, tell the user once that routing is due for [review](MAINTENANCE.md#model-routing). Keep the table until they agree.
 - Run every role at `high`. Cap Astra at `xhigh`, others at `high`, including briefs, skills and workers. Never use `max`, `ultra` or `ultrathink`. Keep fast mode (`fastMode`, `priority`, `ultrafast`, `/fast`) off unless the user requests it for this task.
 - Run independent parts in parallel with subagents, started together. Give each implementer its own files or worktree. Keep dependent steps in order and small or tightly coupled work with one agent. Workers and implementers never delegate.
-- Codex edits directly by default, except for parallel parts and work the table gives to Opus. Claude and Gemini coordinators delegate every edit, including one-word typos, tests, docs and fixes. If the host forbids delegating a small review fix, apply and disclose it.
-- Before launching a model, read the [implementation handoff](skills/code-review/references/codex-implementation.md) for edits or [reviewer dispatch](skills/code-review/references/reviewer-dispatch.md) for reviews and advice. Verify ChatGPT sign-in before any Codex delegation, including investigation and validation. Ask before using an API key.
+- Codex edits directly by default, except parallel parts and work the table gives Opus. Claude and Gemini coordinators delegate every edit, including one-word typos, tests, docs and fixes. If the host forbids delegating a small review fix, apply and disclose it.
+- Before launching a model, read the [implementation handoff](skills/code-review/references/codex-implementation.md) for edits or [reviewer dispatch](skills/code-review/references/reviewer-dispatch.md) for reviews, advice and other T3 delegation. Before any Codex delegation, including investigation and validation, verify ChatGPT sign-in. In T3, set `runtimeMode: "auto"` only for Codex launches and delegations from `full-access`. Ask before using an API key.
 - The coordinator plans, investigates, sequences, integrates, reviews, verifies independently and delivers.
 - Findings-only reviewers start fresh and report evidence, concerns and limits. No edits, fix management, new captures, publishing or handoffs. The coordinator confirms and prioritizes findings. Skills can't expand assignments.
 - Apply the user's model or effort override in the launcher for that task only, within caps. Report unavailability without substitution.
@@ -92,13 +92,13 @@ Pick the model by type of work, whatever the harness. Reviewed: 2026-12-22.
 
 ### When unsure
 
-Check the facts. If a low-risk assumption is enough, state it and continue. Consult the council only when a consequential decision, including whether to implement something, is still unresolved and outside expertise could change the outcome. Only the coordinator convenes it. Workers and advisers send it their doubts. Continue independent work.
+Check the facts. If a low-risk assumption is enough, state it and continue. Consult the council only when a consequential decision, including whether to implement something, is unresolved and outside expertise could change the outcome. Only the coordinator convenes it. Workers and advisers send it their doubts. Continue independent work.
 
 1. Ask each model in the table's Council row at `high` independently in fresh read-only sessions, in parallel when possible, with the same neutral question, goal, constraints, evidence and options.
 2. Request the strongest case for and against, concrete risks, simpler alternatives including doing nothing, a recommendation and what would change it.
 3. Check the strongest objection. Test disputed assumptions or share opposing arguments for rebuttal. Follow evidence over majority. Briefly explain the choice and remaining uncertainty.
 
-Respect delegation limits. Report missing members and use available advice. If still unresolved, ask the user, who owns intent, scope and approvals. Advice grants no authority and never counts as review. Don't consult twice on one question.
+Respect delegation limits. Report missing members and use available advice. If still unresolved, ask the user, who owns intent, scope and approvals. Advice grants no authority and never counts as review. Avoid duplicate consultations.
 
 ## Outcome and completion
 
@@ -114,14 +114,14 @@ Respect delegation limits. Report missing members and use available advice. If s
 - Work on a branch in a dedicated git worktree. Never push agent-authored commits to the default branch.
 - Push, open or update PRs only when the user or an authorized workflow asks. Otherwise show a local checkpoint. Use `pr-proof-pack` after pushing finished work.
 - Keep each story and follow-ups in one PR. Use `gh stack` only for dependent review units.
-- At implementation handoff, suggest `$code-review` once without starting it. Skip if requested, run or waived for the current changes.
+- At implementation handoff, suggest `$code-review` once without starting it. Skip if requested, run or waived for current changes.
 - Before marking ready or merging, get `code-review` on current changes unless the user waives it. Check in with findings, fixes, proof and CI.
 - Never bypass merge protections or checks. For GitHub queues, after check-in run `gh pr merge <pr-url> --match-head-commit <reviewed-head>` and verify entry and merge on GitHub.
 - Use only requested review workflows and required lenses. Review bots like OpenClaw `$autoreview` need the user's per-task opt-in.
-- Post PR or issue comments without asking again when the user or an authorized workflow calls for them. Limit bot commands to those a named workflow requires on PRs the user authored or substantially contributed to.
+- Post PR or issue comments without asking again when the user or an authorized workflow asks. Limit bot commands to those a named workflow requires on PRs the user authored or substantially contributed to.
 - Follow the requested channel and applicable local workflow. Asking someone to merge doesn't authorize you to approve or merge.
 - Keep private skill names, paths and details out of public work.
-- Use types or adapters in TypeScript. Never use `as any`. Skip decorative comment separators. E2E and Maestro workflows stay manually triggered.
+- In TypeScript, use types or adapters, never `as any`. Skip decorative comment separators. E2E and Maestro workflows stay manually triggered.
 
 ## Effect code
 
@@ -129,11 +129,11 @@ Before editing Effect code, read all of `node_modules/effect/AGENTS.md`. Check A
 
 ## Browser work in T3 Code
 
-Use T3's `preview_*` for public browsing, shopping and forms, even if the user wants to watch or take over. Use Dia if the user requests it, the task needs their browser profile, account or sign-in, or T3's browser is unavailable. Before using Dia, read the [browser guide](browser-work.md).
+Use T3's `preview_*` for public browsing, shopping and forms, even if the user wants to watch or take over. Use Dia if the user requests it, the task needs their profile, account or sign-in, or T3's browser is unavailable. Before using Dia, read the [browser guide](browser-work.md).
 
-- At a password, passkey, two-factor, CAPTCHA, payment or new OAuth consent prompt, pause, ask the user to handle it in that browser and wait for their confirmation.
-- If they want to submit a form themselves, verify the fields and leave the filled tab open for them.
+- At a browser permission, password, passkey, two-factor, CAPTCHA, payment or new OAuth consent prompt, pause, ask the user to handle it in that browser and wait for confirmation.
+- If they want to submit a form themselves, verify the fields and leave the filled tab open.
 
 ## Claude Code
 
-Outside T3, use Claude Chrome for browser work, with the [same pause rules](#browser-work-in-t3-code) and [guide](browser-work.md#claude-code-outside-t3-code). If unavailable, report the blocker. Don't install another browser harness, change authentication or bypass connection consent.
+Outside T3, use Claude Chrome with the pause rules above and this [guide](browser-work.md#claude-code-outside-t3-code). If unavailable, report the blocker. Don't install another browser harness, change authentication or bypass connection consent. The UI implementer follows `frontend-ui-validation`. Reviewers and proof-pack authors reuse its evidence.
