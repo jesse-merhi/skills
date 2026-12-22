@@ -48,6 +48,9 @@ This repo owns the user's global agent instructions:
 
 - `REPO/AGENTS.md` owns all instructions, including explicitly scoped
   harness-specific sections. Edit rules there.
+- `REPO/browser-work.md` holds the browser setup and recovery steps that
+  `AGENTS.md` points to.
+- `REPO/claude/CLAUDE.md` is a short summary of `AGENTS.md` for Claude Code.
 
 Link per harness (replace existing dead symlinks; ask before replacing real
 files with local edits):
@@ -57,11 +60,38 @@ files with local edits):
 | Codex | `ln -sf REPO/AGENTS.md ~/.codex/AGENTS.md` |
 | opencode | `ln -sf REPO/AGENTS.md ~/.config/opencode/AGENTS.md` |
 
-Claude Code uses project `AGENTS.md` discovery; this repo no longer installs
-Claude user-global instruction links. During an authorized installation upgrade,
-remove `~/.claude/CLAUDE.md` and `~/.claude/AGENTS.md` only when they are symlinks
-to this repo or a verified earlier clone, including broken links. Preserve real
-files and foreign links.
+These files point to `~/repos/skills`, the clone location in the README. If `REPO`
+is elsewhere, ask the user before linking `~/repos/skills` to it.
+
+### Claude Code global instructions
+
+Claude Code loads `AGENTS.md` only from the project it is working in. Link the
+summary so it gets the shared rules everywhere else. Use `CLAUDE_CONFIG_DIR` in
+place of `~/.claude` for each separate Claude profile the user wants to include.
+Check what is at `~/.claude/CLAUDE.md` first:
+
+- **Nothing, or a symlink to this repo or a verified earlier clone, including a
+  broken one:** link it.
+- **A real file:** never change, replace or remove it without the user's explicit
+  yes. Show them the current file and the proposed result, then wait for the answer.
+  - If it holds only this repo's earlier pointers (browser work and `Model turns`),
+    propose replacing it with the link.
+  - Otherwise, propose keeping all unrelated content and adding one line: "Read
+    `~/repos/skills/claude/CLAUDE.md` before starting work." That line replaces this
+    repo's earlier pointers if there are any. Add it even if there are none.
+  - If the user says no, leave the file as it is and report that Claude won't get the
+    shared rules in other projects.
+- **Someone else's symlink:** leave it and its target alone. Ask the user where that
+  line should go.
+
+```sh
+ln -s REPO/claude/CLAUDE.md ~/.claude/CLAUDE.md
+```
+
+Remove an old repo-owned symlink with plain `rm` before linking. Also remove
+`~/.claude/AGENTS.md` if it is a symlink to this repo or a verified earlier clone.
+Preserve real files and foreign links there. Start a new Claude session in an
+unrelated project and run `/memory` to confirm the file is loaded.
 
 ### Claude Code project instructions
 
@@ -78,12 +108,8 @@ The default loads project `AGENTS.md` files when no `CLAUDE.md`,
 working directory. A user-global `~/.claude/CLAUDE.md` does not block that
 fallback. Projects with only shared instructions can use `AGENTS.md` alone.
 
-Browser and worker rules live in the Claude Code section of `AGENTS.md`.
-These instructions apply when Claude discovers this file in the project tree;
-installing skills does not make them global instructions for unrelated projects.
-For an explicitly requested global implementation policy, add a pointer in
-`~/.claude/CLAUDE.md` to the `Model turns` section of `REPO/AGENTS.md`. Preserve
-existing instructions.
+In other projects, Claude gets the [global summary](#claude-code-global-instructions)
+instead, which points to `AGENTS.md`. Running `./install-skills` alone does not link it.
 See Anthropic's [instruction-loading modes and limitations](https://github.com/anthropics/claude-code/tree/main/mods/agents-md).
 Do not change the user's existing mode as part of a skills installation.
 
@@ -94,22 +120,19 @@ is absent or already points to this repo.
 
 For the separate Gemini CLI, add the following rule directly to its [global context file](https://geminicli.com/docs/cli/gemini-md/), normally `${GEMINI_CLI_HOME:-$HOME}/.gemini/GEMINI.md`. On upgrade, replace this repo's previous handoff, command and council instructions in place. Preserve unrelated context and any custom filename.
 
-> If the host explicitly forbids delegating a small review fix, apply it directly and disclose it. Otherwise delegate every edit, even a one-word typo, to GPT-6.3 Astra at `high` through Codex signed in with ChatGPT. A really basic edit, meaning a text or value swap such as a typo, fixed string or version number, may go to GPT-6.2 Sol (`gpt-6.2-sol`) the same way. Bug fixes and logic changes, however small, stay with Astra even if you know the fix. If in doubt, use Astra. Start separate implementers together for independent parts, each with its own files or worktree. Keep dependent steps in order, and give small or tightly coupled work to one implementer. Report the model used or the launch failure. Never substitute another model. Inspect the diff and verify the result yourself. If handoff is blocked, leave the edit pending and report why.
+> If the host explicitly forbids delegating a small review fix, apply it directly and disclose it. Otherwise delegate every edit, even a one-word typo, to GPT-6.3 Astra at `high` through Codex signed in with ChatGPT. Claude Opus 5.6 is the first choice for long or hard implementation, performance work, and new screens or visual direction, but this CLI has no supported way to launch it. Give that work to Astra too and report the fallback. Use Astra for UI polish, user-facing copy, reviews and work that needs audio understood. A really basic edit, meaning a text or value swap such as a typo, fixed string or version number, may go to GPT-6.2 Sol (`gpt-6.2-sol`) the same way. Bug fixes and logic changes, however small, stay with Astra even if you know the fix. If in doubt, use Astra. Start separate implementers together for independent parts, each with its own files or worktree. Keep dependent steps in order, and give small or tightly coupled work to one implementer. Report the model used or the launch failure. If Astra can't launch, leave the edit pending and report why. Never substitute another model. Inspect the diff and verify the result yourself. The council is GPT-6.3 Astra, Claude Opus 5.6 and Gemini 4 Neon. A single oracle is Claude Opus 5.6. Report any that can't launch here. When the installed `code-review` skill refers to `AGENTS.md`, read "Model turns" in `~/repos/skills/AGENTS.md` for the model table. To launch reviewers and advisers, follow `~/repos/skills/skills/code-review/references/reviewer-dispatch.md`.
 
-Copy [When unsure](AGENTS.md#when-unsure) and the standalone CLI instructions from the [implementation handoff guide](skills/code-review/references/codex-implementation.md) into the same file. Omit the T3-specific provider sentence for standalone use. From an unrelated project, run `/memory show` to confirm the handoff, command and council instructions are loaded.
+Copy [When unsure](AGENTS.md#when-unsure) and the standalone CLI instructions from the [implementation handoff guide](skills/code-review/references/codex-implementation.md) into the same file. Omit T3 Code launch steps for standalone use. The copy has no model table, so change "each model in the table's Council row" to "GPT-6.3 Astra, Claude Opus 5.6 and Gemini 4 Neon", the members named in the paragraph above. From an unrelated project, run `/memory show` to confirm the handoff, command and council instructions are loaded.
 
 OpenClaw does not receive a global-instructions link from this repo. Skip this
 step when installing only into OpenClaw.
 
 ## 3. Preserve Claude's normal session
 
-Claude Code uses its normal main session and project instructions described
-above. Opus 5.6 at high is the default coordinator, with no advisor. Follow the
-[implementation handoff policy](AGENTS.md#model-turns) (applying and disclosing
-small review fixes directly only when the host explicitly forbids delegating them).
-Haiku 5.5 at high handles codebase search and prepared validation. Claude Opus 5.6 at high
-contributes to [council advice](AGENTS.md#when-unsure) and serves as a reviewer when the [review mode](skills/code-review/BASE.md#3-choose-a-review-mode) calls for it.
-Preserve explicit user model and effort choices within the [effort caps](AGENTS.md#model-turns).
+Claude Code uses its normal main session and the instructions described
+above, with no advisor. Read [Model turns](AGENTS.md#model-turns) for which model
+does which work, the handoff policy and the effort caps. Preserve explicit user
+model and effort choices within those caps.
 Use the [Claude launch command](claude/README.md)
 only when model selection is authorized; skill installation preserves
 the currently selected model and advisor.
@@ -149,7 +172,7 @@ destination first: replace only a matching repo-owned or dead symlink, ask
 before replacing a real file or another owner's link, and preserve unrelated
 profiles. Do not change the default profile or the user's `config.toml`.
 
-The findings-only preset supplies GPT-6.3 Astra at high for single reviews and the Astra seat on the council. Use separate read-only advisers for [uncertain decisions](AGENTS.md#when-unsure). Installing profiles does not select the active model or change live configuration.
+The findings-only preset pins GPT-6.3 Astra at high. Read [Model turns](AGENTS.md#model-turns) for the reviews that use it. Use separate read-only advisers for [unresolved consequential decisions](AGENTS.md#when-unsure). Installing profiles does not select the active model or change live configuration.
 
 The preset uses native profile files and name-based `skills.config` exclusions,
 verified with Codex 0.153.1. If the installed build lacks either capability,
@@ -178,8 +201,7 @@ Keep coordinators and delegated until-clean workflows on their normal profile.
 In-chat spawn tools without a profile-selection parameter retain their normal
 skill catalog; do not claim this preset filters those children. The preset
 hides named orchestration and delivery skills, while other domain skills
-remain discoverable. It also matches the default for reviews outside `code-review`.
-It does not change tools, approvals, or sandbox permissions,
+remain discoverable. It does not change tools, approvals, or sandbox permissions,
 and is not a security boundary.
 
 Skip this step for other harnesses.
