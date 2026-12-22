@@ -38,7 +38,7 @@ export const profiles = [
     id: "claude-opus-5.5",
     family: "anthropic-opus",
     version: [5, 5],
-    matches: /^(?:claude-opus-5[.-]5(?:-\d{8})?|opus)$/i,
+    matches: /^(?:claude-opus-5[.-][56](?:-\d{8})?|opus)$/i,
   },
   {
     id: "gemini",

@@ -46,7 +46,7 @@ The role definition supplies reusable behavior, skill references, boundaries and
 
 Use `findings_reviewer` only for an authorized findings-only review in fresh context, never for a delegated until-clean workflow. Its regular file is `orchestration/findings-reviewer.toml`; the standalone `findings-reviewer.config.toml` profile links to that same definition, including its skill exclusions and memory settings. The named-role loader rejects a file symlink as its final path component, so role paths go through the linked directory. Use a fresh instance for each Astra assessment, including targeted re-checks. The coordinator owns the shared round record, integration, repairs and the stop decision.
 
-When unsure, [consult the council](../AGENTS.md#when-unsure). Use a fresh read-only Astra session for its contribution. The native `oracle` role also supports explicit requests for Astra advice. It disables memory injection and generation and hides coordination and delivery skills. Use Claude Opus 5.5 for an explicit single-oracle request unless the user specifies another model. Advice never counts toward review.
+When unsure, [consult the council](../AGENTS.md#when-unsure). Use a fresh read-only Astra session for its contribution. The native `oracle` role also supports explicit requests for Astra advice. It disables memory injection and generation and hides coordination and delivery skills. Use Claude Opus 5.6 for an explicit single-oracle request unless the user specifies another model. Advice never counts toward review.
 
 ## What installation changes
 
