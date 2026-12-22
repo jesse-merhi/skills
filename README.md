@@ -201,7 +201,7 @@ Codex normally simplifies its own change. Claude and Gemini coordinators delegat
 
 | Skill | What it does |
 | --- | --- |
-| [`just-do-it`](skills/just-do-it/SKILL.md) | Delivers one well-defined change through review, proof, and CI; also runs ClawSweeper for `openclaw/openclaw` PRs. |
+| [`just-do-it`](skills/just-do-it/SKILL.md) | Delivers one well-defined change through review, proof, and CI. |
 | [`code-review`](skills/code-review/SKILL.md) | Simplifies changes, then uses a single reviewer or a three-model council to assess code and affected UI. In UI polish mode, reviewers score changes against a target. Reports fixes, evidence and reviewer confidence. |
 | [`pr-proof-pack`](skills/pr-proof-pack/SKILL.md) | After finished work is pushed to a PR, checks and refreshes reviewer-visible proof, with before/after tables for UI; never on local commits. |
 
