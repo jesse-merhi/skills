@@ -13,7 +13,7 @@ Read `.sweeps/sweeps.json` and its baseline, ledger, coverage, decision, handoff
 
 Check post-merge tripwires first. Match waiting records to their merges, then run eligible probes against the merged revision within 24–72 hours of merge. Record the result and tell the owner about breaches or missed windows even if the sweep skips.
 
-Use the latest run for the same scope. If it ended `CLEAN`, find its measurement, following `cleanSourceSha` for a skip. Use it only if the measured inputs match its commit. Skip only if `watchPaths` and the manifest are unchanged, including staged, unstaged and untracked inputs, and no trigger or explicitly requested taste decision is outstanding. Record the skip as `CLEAN` with the source measurement SHA and reason. Collect if any of those checks fail. For skips and measurements alike, suggest a lower cadence on the second consecutive `CLEAN` run.
+Use the latest run for the same scope. If it ended `CLEAN`, find its measurement, following `cleanSourceSha` for a skip. Use it only if the measured inputs match its commit and its stored samples meet the reference's current `CLEAN` rules. Skip only if `watchPaths` and the manifest are unchanged, including staged, unstaged and untracked inputs, and no trigger or explicitly requested taste decision is outstanding. Record the skip as `CLEAN` with the source measurement SHA and reason. Collect if any of those checks fail or cannot be made. For skips and measurements alike, suggest a lower cadence on the second consecutive `CLEAN` run.
 
 ## 2. Deterministic Collect
 

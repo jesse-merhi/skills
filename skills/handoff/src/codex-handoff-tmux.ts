@@ -17,7 +17,8 @@ const run = (command: string, args: ReadonlyArray<string>, cwd?: string) => chec
 
 const gitCommonDir = Effect.fn("Handoff.gitCommonDir")(function*(directory: string) {
   const fs = yield* FileSystem.FileSystem
-  return yield* fs.realPath(yield* run("git", ["-C", directory, "rev-parse", "--path-format=absolute", "--git-common-dir"]))
+  const paths = yield* Path.Path
+  return yield* fs.realPath(paths.resolve(directory, yield* run("git", ["-C", directory, "rev-parse", "--git-common-dir"])))
 })
 
 const verifyReusableWorktree = Effect.fn("Handoff.verifyReusableWorktree")(function*(worktreePath: string, repoTop: string, branch: Option.Option<string>) {
@@ -52,12 +53,13 @@ const cli = Command.make("codex-handoff-tmux", {
   if (Option.isNone(cwdInfo)) return yield* new HandoffError({ message: `Working directory does not exist: ${args.cwd}` })
   if (cwdInfo.value.type !== "Directory") return yield* new HandoffError({ message: `Working path is not a directory: ${args.cwd}` })
   if (Option.isSome(args.worktree) && Option.isSome(args.worktreeName)) return yield* new HandoffError({ message: "Use only one of --worktree or --worktree-name." })
+  if (Option.isSome(args.branch) && args.branch.value.trim().length === 0) return yield* new HandoffError({ message: "--branch must not be empty." })
 
   let workdir = args.cwd
   const wantsWorktree = Option.isSome(args.worktree) || Option.isSome(args.worktreeName)
   if (wantsWorktree) {
     const repoTop = yield* run("git", ["-C", args.cwd, "rev-parse", "--show-toplevel"])
-    const worktreePath = Option.isSome(args.worktree) ? args.worktree.value : paths.join(paths.dirname(repoTop), Option.getOrThrow(args.worktreeName))
+    const worktreePath = Option.isSome(args.worktree) ? paths.resolve(args.worktree.value) : paths.join(paths.dirname(repoTop), Option.getOrThrow(args.worktreeName))
     const name = paths.basename(worktreePath)
     const branch = Option.getOrElse(args.branch, () => `handoff/${name.toLowerCase().replace(/[^a-z0-9._-]+/gu, "-").replace(/^-+|-+$/gu, "")}`)
     if (yield* fs.exists(worktreePath)) {

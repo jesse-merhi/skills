@@ -18,32 +18,32 @@ const initRepo = (root: string) => {
   runGit(root, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-q", "--allow-empty", "-m", "initial")
 }
 
-const withFixture = (test: (fixture: {
-  readonly root: string
-  readonly handoff: (...args: ReadonlyArray<string>) => { readonly launchedIn: string | undefined; readonly output: string; readonly status: number | null }
-}) => void) => {
+type Launch = (...args: ReadonlyArray<string>) => { readonly launchedIn: string | undefined; readonly output: string; readonly status: number | null }
+
+const withFixture = (test: (fixture: { readonly root: string; readonly handoff: Launch; readonly tmuxHandoff: Launch }) => void) => {
   const root = realpathSync(mkdtempSync(join(tmpdir(), "codex-handoff-test-")))
   try {
     initRepo(join(root, "app"))
     mkdirSync(join(root, "bin"))
     writeFileSync(join(root, "bin", "codex"), `#!/bin/sh\npwd -P > '${join(root, "launched")}'\n`, { mode: 0o755 })
+    // Run the pane command in the requested directory, as tmux split-window -h -c DIR -t TARGET COMMAND does.
+    writeFileSync(join(root, "bin", "tmux"), '#!/bin/sh\n[ "$1" = split-window ] || exit 0\ncd "$4" && eval "$7"\n', { mode: 0o755 })
     writeFileSync(join(root, "brief.md"), "Continue the work.\n")
-    test({
-      root,
-      handoff: (...args) => {
-        const result = spawnSync(process.execPath, [launcher, "--run-codex", "--file", join(root, "brief.md"), "--cd", join(root, "app"), ...args], {
-          encoding: "utf8",
-          // @effect-diagnostics-next-line processEnv:off
-          env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH ?? ""}` }
-        })
-        const marker = join(root, "launched")
-        return {
-          launchedIn: existsSync(marker) ? readFileSync(marker, "utf8").trim() : undefined,
-          output: result.stdout + result.stderr,
-          status: result.status
-        }
+    const launch: Launch = (...args) => {
+      const result = spawnSync(process.execPath, [launcher, "--file", join(root, "brief.md"), "--cd", join(root, "app"), ...args], {
+        cwd: root,
+        encoding: "utf8",
+        // @effect-diagnostics-next-line processEnv:off
+        env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH ?? ""}`, TMUX: "fake", TMUX_PANE: "%0" }
+      })
+      const marker = join(root, "launched")
+      return {
+        launchedIn: existsSync(marker) ? readFileSync(marker, "utf8").trim() : undefined,
+        output: result.stdout + result.stderr,
+        status: result.status
       }
-    })
+    }
+    test({ root, handoff: (...args) => launch("--run-codex", ...args), tmuxHandoff: launch })
   } finally {
     rmSync(root, { recursive: true })
   }
@@ -80,6 +80,19 @@ describe("Codex handoff launcher", () => {
     assert.strictEqual(handoff("--worktree-name", "linked", "--branch", "feature").launchedIn, linked)
     rmSync(join(root, "launched"))
     assert.strictEqual(handoff("--worktree", linked).launchedIn, linked)
+  }))
+
+  it("resolves a relative worktree path once, before creating it and relaunching in tmux", () => withFixture(({ root, tmuxHandoff }) => {
+    const created = tmuxHandoff("--worktree", "linked")
+    assert.strictEqual(created.launchedIn, join(root, "linked"), created.output)
+  }))
+
+  it("rejects an empty branch instead of matching a detached worktree", () => withFixture(({ handoff, root }) => {
+    runGit(join(root, "app"), "worktree", "add", "-q", "--detach", join(root, "linked"))
+    const result = handoff("--worktree-name", "linked", "--branch", "")
+    assert.isUndefined(result.launchedIn)
+    assert.notStrictEqual(result.status, 0)
+    assert.include(result.output, "--branch must not be empty")
   }))
 
   it("prints the Codex command without launching it on a dry run", () => withFixture(({ handoff, root }) => {

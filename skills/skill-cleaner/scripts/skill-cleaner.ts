@@ -794,12 +794,13 @@ function responseUserText(payload: Record<string, unknown>): string {
   }).join("\n");
 }
 
+function isHistoryRecord(record: Record<string, unknown>): record is { session_id: string; text: string; ts: number } {
+  return typeof record.session_id === "string" && typeof record.text === "string" && typeof record.ts === "number";
+}
+
 export function usageEvidence(record: Record<string, unknown>): { callArgs?: string; userText?: string } {
   const payload = record.payload;
-  if (typeof record.session_id === "string" && typeof record.text === "string" && typeof record.ts === "number") {
-    // Codex history timestamps are in seconds.
-    return record.ts * 1000 < cutoffMs ? {} : { userText: record.text };
-  }
+  if (isHistoryRecord(record)) return { userText: record.text };
   if (record.type === "response_item" && isRecord(payload)) {
     if (payload.type === "function_call") {
       return { callArgs: typeof payload.arguments === "string" ? payload.arguments : "" };
@@ -907,7 +908,7 @@ export function plainLogSkillReads(text: string): string[] {
   )].map((match) => (match[1] ?? "").toLowerCase());
 }
 
-function scanUsage(skills: Skill[], candidateLogs: string[]): { logFiles: string[]; usage: Map<string, Usage> } {
+function scanUsage(skills: Skill[], candidateLogs: string[]): { logFiles: string[]; measured: boolean; usage: Map<string, Usage> } {
   const uniqueSkills = [...new Map(skills.map((skill) => [skill.realPath, skill])).values()];
   const aliases = new Map<string, string[]>();
   for (const skill of uniqueSkills) {
@@ -917,6 +918,7 @@ function scanUsage(skills: Skill[], candidateLogs: string[]): { logFiles: string
   const usage = new Map<string, Usage>();
   for (const skill of uniqueSkills) usage.set(skill.realPath, { dollar: 0, fileRead: 0, text: 0 });
   const logFiles: string[] = [];
+  let measured = false;
   let consumedBytes = 0;
   for (const file of candidateLogs) {
     let text = "";
@@ -934,9 +936,13 @@ function scanUsage(skills: Skill[], candidateLogs: string[]): { logFiles: string
     for (const line of text.split(/\r?\n/)) {
       const parsed = decodeJson(line);
       if (!isRecord(parsed)) {
+        if (line.trim() !== "") measured = true;
         plainLines.push(line);
         continue;
       }
+      // Codex history timestamps are in seconds.
+      if (isHistoryRecord(parsed) && parsed.ts * 1000 < cutoffMs) continue;
+      measured = true;
       const evidence = usageEvidence(parsed);
       if (evidence.callArgs !== undefined) {
         const referencedPaths = new Set(
@@ -976,7 +982,7 @@ function scanUsage(skills: Skill[], candidateLogs: string[]): { logFiles: string
       }
     }
   }
-  return { logFiles, usage };
+  return { logFiles, measured, usage };
 }
 
 function countTokens(values: string[]): Map<string, number> {
@@ -1280,6 +1286,7 @@ function render(
   selected: Skill[],
   usage: Map<string, Usage>,
   logFiles: string[],
+  measured: boolean,
   live: LivePrompt | null,
 ): string {
   const considered = includeAll ? discovered : selected;
@@ -1375,8 +1382,8 @@ function render(
   if (byBody.length === 0) lines.push("- none");
   lines.push("");
 
-  if (logFiles.length === 0) {
-    lines.push("## Usage", "", "Usage was not measured: no usage logs were read.");
+  if (!measured) {
+    lines.push("## Usage", "", "Usage was not measured: no usage records from this window were read.");
   } else {
     lines.push("## Unused Candidates", "");
     for (const skill of unused) {
@@ -1440,7 +1447,7 @@ const main = Effect.gen(function*() {
   const selectedSkills = liveSkills.length > 0
     ? liveSkills
     : skills.filter((skill) => skill.enabled || includeAll);
-  const { logFiles, usage } = scanUsage([...skills, ...liveSkills], recentLogFiles());
+  const { logFiles, measured, usage } = scanUsage([...skills, ...liveSkills], recentLogFiles());
   const consideredSkills = includeAll ? skills : selectedSkills;
   const budget = skillBudget(consideredSkills, liveMetadataOverhead(live));
   const output = json
@@ -1449,10 +1456,11 @@ const main = Effect.gen(function*() {
         selectedSkills,
         inventorySource: live ? "codex debug prompt-input" : "filesystem fallback",
         usage: Object.fromEntries(usage),
+        usageMeasured: measured,
         logFiles,
         budget,
       }, null, 2)
-    : render(skills, selectedSkills, usage, logFiles, live);
+    : render(skills, selectedSkills, usage, logFiles, measured, live);
   yield* Console.log(output);
 });
 

@@ -66,6 +66,21 @@ test("reports unmeasured usage instead of unused candidates when no log was read
   }
 });
 
+test("reports unmeasured usage when history is empty or entirely older than the window", (t) => {
+  const expired = JSON.stringify({ session_id: "expired", ts: Date.now() / 1000 - 32 * 24 * 60 * 60, text: "Use $user-skill." });
+  for (const history of ["", `${expired}\n`]) {
+    const current = fixture(t);
+    current.skill(".codex/skills", "user-skill");
+    current.write(".codex/history.jsonl", history);
+
+    const report = current.report("--months", "1");
+    assert.equal(unusedCandidates(report), undefined, JSON.stringify(history));
+    assert.match(report, /^log_files_scanned: 1$/m);
+    assert.match(report, /usage was not measured/i);
+    assert.equal(JSON.parse(current.report("--months", "1", "--json")).usageMeasured, false);
+  }
+});
+
 test("uses the alternate CODEX_HOME and home agent skills without counting default Codex skills or logs", (t) => {
   const current = fixture(t, "alternate-codex");
   const user = current.skill("alternate-codex/skills", "user-skill");
