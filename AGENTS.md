@@ -1,6 +1,6 @@
 # Global agent instructions
 
-Shared by every harness. The user is the human who owns this session. A coordinator can relay their approval, not grant it.
+Outside this repository, resolve relative links here against `~/repos/skills`. The user is the human who owns this session. A coordinator can relay their approval, not grant it.
 
 ## Communication
 
@@ -59,7 +59,7 @@ Before writing or reviewing infrastructure for parsing, validation, serializatio
 
 ## Model turns
 
-Pick the model by type of work first, whatever harness the session is on. Reviewed: 2026-12-22.
+Pick the model by type of work, whatever the harness. Reviewed: 2026-12-22.
 
 | Work | Model | Fallback |
 | --- | --- | --- |
@@ -73,17 +73,17 @@ Pick the model by type of work first, whatever harness the session is on. Review
 | Explicit single oracle | Opus | None |
 | Council | Astra, Opus and Gemini 4 Neon | Continue without missing members |
 | Other implementation | The session's implementer: Opus in Claude sessions, Astra in Codex and Gemini sessions | None |
-| Really basic edits (text or value swaps such as a typo, fixed string or version number) | Optionally Claude Sonnet 5.6 in Claude sessions, GPT-6.2 Sol in others | The session's implementer |
+| Really basic edits (text or value swaps such as a typo or version number) | Optionally Claude Sonnet 5.6 in Claude sessions, GPT-6.2 Sol in others | The session's implementer |
 
-- Split work that spans rows, such as building then polishing a screen. If it can't be split, use the row for its hardest part.
+- Split work that spans rows. If it can't be split, use the row for its hardest part.
 - If the first choice can't launch, use the fallback and report it. With no fallback, report the gap and leave that work pending. Never fall back to Sonnet or Sol.
 - Bug fixes and logic changes, however small, are not basic edits even if you know the fix. If in doubt, use the session's implementer.
-- Coordination and other investigation, search and validation use the pinned [Claude](claude/README.md#assignment) or [Codex](codex/README.md) roles. Read that page before assigning one.
-- If you see a newer model than the table's or a new contender, tell the user once that routing is due for [review](MAINTENANCE.md#model-routing). Keep using the table until they agree to a change.
+- Coordination and other investigation, search and validation use the pinned [Claude](claude/README.md#assignment) or [Codex](codex/README.md) roles. Read that page first.
+- If you see a newer model than the table's or a new contender, tell the user once that routing is due for [review](MAINTENANCE.md#model-routing). Keep the table until they agree.
 - Run every role at `high`. Cap Astra at `xhigh`, others at `high`, including briefs, skills and workers. Never use `max`, `ultra` or `ultrathink`. Keep fast mode (`fastMode`, `priority`, `ultrafast`, `/fast`) off unless the user requests it for this task.
 - Run independent parts in parallel with subagents, started together. Give each implementer its own files or worktree. Keep dependent steps in order and small or tightly coupled work with one agent. Workers and implementers never delegate.
-- Codex edits directly by default, except for parallel parts and work the table gives to Opus. Claude and Gemini coordinators delegate every edit, including one-word typos, tests, docs and fixes. If the host forbids delegating a small review fix, apply it directly and disclose it.
-- Before launching a model, read the `code-review` skill's [implementation handoff](skills/code-review/references/codex-implementation.md) for edits or [reviewer dispatch](skills/code-review/references/reviewer-dispatch.md) for reviews and advice. Ask before using an API key.
+- Codex edits directly by default, except for parallel parts and work the table gives to Opus. Claude and Gemini coordinators delegate every edit, including one-word typos, tests, docs and fixes. If the host forbids delegating a small review fix, apply and disclose it.
+- Before launching a model, read the [implementation handoff](skills/code-review/references/codex-implementation.md) for edits or [reviewer dispatch](skills/code-review/references/reviewer-dispatch.md) for reviews and advice. Verify ChatGPT sign-in before any Codex delegation, including investigation and validation. Ask before using an API key.
 - The coordinator plans, investigates, sequences, integrates, reviews, verifies independently and delivers.
 - Findings-only reviewers start fresh and report evidence, concerns and limits. No edits, fix management, new captures, publishing or handoffs. The coordinator confirms and prioritizes findings. Skills can't expand assignments.
 - Apply the user's model or effort override in the launcher for that task only, within caps. Report unavailability without substitution.
@@ -92,7 +92,7 @@ Pick the model by type of work first, whatever harness the session is on. Review
 
 ### When unsure
 
-Check the facts. If a low-risk assumption is enough, make it, state it and continue. Consult the council only when a consequential decision, including whether to implement something, is still unresolved and outside expertise could change the outcome. Only the coordinator convenes it. Workers and advisers send it their doubts. Continue independent work.
+Check the facts. If a low-risk assumption is enough, state it and continue. Consult the council only when a consequential decision, including whether to implement something, is still unresolved and outside expertise could change the outcome. Only the coordinator convenes it. Workers and advisers send it their doubts. Continue independent work.
 
 1. Ask each model in the table's Council row at `high` independently in fresh read-only sessions, in parallel when possible, with the same neutral question, goal, constraints, evidence and options.
 2. Request the strongest case for and against, concrete risks, simpler alternatives including doing nothing, a recommendation and what would change it.
@@ -129,11 +129,11 @@ Before editing Effect code, read all of `node_modules/effect/AGENTS.md`. Check A
 
 ## Browser work in T3 Code
 
-Use T3's `preview_*` for public browsing, shopping and forms, even if the user wants to watch or take over. Use Dia if the user requests it, the task needs their browser profile, account or sign-in, or T3's browser is unavailable. Before using Dia, read [`~/repos/skills/browser-work.md`](browser-work.md).
+Use T3's `preview_*` for public browsing, shopping and forms, even if the user wants to watch or take over. Use Dia if the user requests it, the task needs their browser profile, account or sign-in, or T3's browser is unavailable. Before using Dia, read the [browser guide](browser-work.md).
 
 - At a password, passkey, two-factor, CAPTCHA, payment or new OAuth consent prompt, pause, ask the user to handle it in that browser and wait for their confirmation.
 - If they want to submit a form themselves, verify the fields and leave the filled tab open for them.
 
 ## Claude Code
 
-Outside T3, use Claude Chrome for browser work, with the [same pause rules](#browser-work-in-t3-code) and [this guide](browser-work.md#claude-code-outside-t3-code). If unavailable, report the blocker. Don't install another browser harness, change authentication or bypass connection consent.
+Outside T3, use Claude Chrome for browser work, with the [same pause rules](#browser-work-in-t3-code) and [guide](browser-work.md#claude-code-outside-t3-code). If unavailable, report the blocker. Don't install another browser harness, change authentication or bypass connection consent.

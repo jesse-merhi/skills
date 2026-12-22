@@ -72,13 +72,17 @@ Check what is at `~/.claude/CLAUDE.md` first:
 
 - **Nothing, or a symlink to this repo or a verified earlier clone, including a
   broken one:** link it.
-- **A real file with only this repo's earlier pointers** (browser work and
-  `Model turns`): show the user the file and what replaces it, then remove it and
-  link.
-- **A real file with anything else, or someone else's symlink:** keep it. In a real
-  file, replace this repo's earlier pointers, if any, with one line: "Read
-  `~/repos/skills/claude/CLAUDE.md` before starting work." For someone else's symlink,
-  ask the user where that line should go.
+- **A real file:** never change, replace or remove it without the user's explicit
+  yes. Show them the current file and the proposed result, then wait for the answer.
+  - If it holds only this repo's earlier pointers (browser work and `Model turns`),
+    propose replacing it with the link.
+  - Otherwise, propose keeping all unrelated content and adding one line: "Read
+    `~/repos/skills/claude/CLAUDE.md` before starting work." That line replaces this
+    repo's earlier pointers if there are any. Add it even if there are none.
+  - If the user says no, leave the file as it is and report that Claude won't get the
+    shared rules in other projects.
+- **Someone else's symlink:** leave it and its target alone. Ask the user where that
+  line should go.
 
 ```sh
 ln -s REPO/claude/CLAUDE.md ~/.claude/CLAUDE.md
@@ -118,7 +122,7 @@ For the separate Gemini CLI, add the following rule directly to its [global cont
 
 > If the host explicitly forbids delegating a small review fix, apply it directly and disclose it. Otherwise delegate every edit, even a one-word typo, to GPT-6.3 Astra at `high` through Codex signed in with ChatGPT. Claude Opus 5.6 is the first choice for long or hard implementation, performance work, and new screens or visual direction, but this CLI has no supported way to launch it. Give that work to Astra too and report the fallback. Use Astra for UI polish, user-facing copy, reviews and work that needs audio understood. A really basic edit, meaning a text or value swap such as a typo, fixed string or version number, may go to GPT-6.2 Sol (`gpt-6.2-sol`) the same way. Bug fixes and logic changes, however small, stay with Astra even if you know the fix. If in doubt, use Astra. Start separate implementers together for independent parts, each with its own files or worktree. Keep dependent steps in order, and give small or tightly coupled work to one implementer. Report the model used or the launch failure. If Astra can't launch, leave the edit pending and report why. Never substitute another model. Inspect the diff and verify the result yourself. The council is GPT-6.3 Astra, Claude Opus 5.6 and Gemini 4 Neon. A single oracle is Claude Opus 5.6. Report any that can't launch here.
 
-Copy [When unsure](AGENTS.md#when-unsure) and the standalone CLI instructions from the [implementation handoff guide](skills/code-review/references/codex-implementation.md) into the same file. Omit T3 Code launch steps for standalone use. From an unrelated project, run `/memory show` to confirm the handoff, command and council instructions are loaded.
+Copy [When unsure](AGENTS.md#when-unsure) and the standalone CLI instructions from the [implementation handoff guide](skills/code-review/references/codex-implementation.md) into the same file. Omit T3 Code launch steps for standalone use. The copy has no model table, so change "each model in the table's Council row" to "GPT-6.3 Astra, Claude Opus 5.6 and Gemini 4 Neon", the members named in the paragraph above. From an unrelated project, run `/memory show` to confirm the handoff, command and council instructions are loaded.
 
 OpenClaw does not receive a global-instructions link from this repo. Skip this
 step when installing only into OpenClaw.

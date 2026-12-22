@@ -1,15 +1,32 @@
-# Dispatch reviewers
+# Dispatch reviewers and advisers
 
-Read `AGENTS.md` (`Model turns`) for the models, and use the mode and effort from [Step 3](../SKILL.md#3-choose-a-review-mode) and the seats selected under [Step 4](../SKILL.md#4-repeat-rounds-until-only-minor-findings-remain). Verify ChatGPT sign-in before Codex delegation, and ask the user before using an API key. Prefer a findings-only role pinned to the required settings.
+Read `AGENTS.md` (`Model turns`) for the models, and use the mode and effort from [Step 3](../SKILL.md#3-choose-a-review-mode) and the seats selected under [Step 4](../SKILL.md#4-repeat-rounds-until-only-minor-findings-remain). Verify ChatGPT sign-in before Codex delegation, and ask the user before using an API key.
 
-Council advice and a single oracle use the same launch settings in fresh read-only sessions, with the brief from `AGENTS.md` (`When unsure`) instead of a review brief.
+Choose the role by the job. Both need a fresh, read-only session:
 
-- **T3 Code.** Get the provider and model IDs and the parent `runtimeMode` from `orchestrator_capabilities`. Use `delegate_task` with `role: "review"` for reviews, `target.providerInstanceId`, `target.model` and high effort in `target.options`:
+- **Reviews** use the `findings-reviewer` role or profile with a findings-only brief.
+- **Advice**, from the council or a single oracle, uses the `oracle` role with the question and requests from `AGENTS.md` (`When unsure`). Never give an adviser the `findings-reviewer` role or a findings-only brief.
+
+Then launch it:
+
+- **T3 Code.** Get the provider and model IDs and the parent `runtimeMode` from `orchestrator_capabilities`. Use `delegate_task` with `role: "review"` for reviews or `role: "research"` for advice, `target.providerInstanceId`, `target.model` and high effort in `target.options`:
   - **Astra:** the Codex provider with `reasoningEffort`. Pass `runtimeMode: "auto"` only when the parent is `full-access`. Omit it for every other provider.
   - **Opus:** the Claude provider with `effort`. The Cursor fallback also uses `effort`.
   - **Neon:** the Antigravity provider with its thinking level. The Cursor fallback uses `reasoning_effort`.
-- **Native Codex.** Use `spawn_agent` with `fork_turns="none"` and the required model and effort.
-- **Native Claude Code.** For Astra, when allowed, verify ChatGPT sign-in and pipe the brief to `env -u CODEX_API_KEY -u OPENAI_API_KEY codex exec --profile findings-reviewer -m gpt-6.3-astra -c 'model_reasoning_effort="high"' -s read-only -` with the installed reviewer profile. Use a fresh `Agent` for Opus. Prefer the `findings-reviewer` role. Without it, give the agent a findings-only brief and verify the launcher can select the table's Opus model at high.
+- **Native Codex.** For Astra, use `spawn_agent` with `fork_turns="none"` and `agent_type="findings_reviewer"` for reviews or `agent_type="oracle"` for advice. The orchestration profile registers both. Without it, set the required model and effort and put the role's duties in the brief.
+- **Native Claude Code, Opus.** Use a fresh `Agent` with `subagent_type: "findings-reviewer"` for reviews or `subagent_type: "oracle"` for advice. If the role isn't installed, put its duties in the brief and verify the launcher can select the table's Opus model at high.
+- **Native Claude Code, Astra.** When allowed, verify ChatGPT sign-in and pipe the brief to one of these commands. Reviews need the installed reviewer profile. The `oracle` role has no standalone profile, so start an advice brief with the `developer_instructions` from `~/repos/skills/codex/orchestration/oracle.toml`.
+
+  ```sh
+  # Review
+  env -u CODEX_API_KEY -u OPENAI_API_KEY codex exec --profile findings-reviewer \
+    -m gpt-6.3-astra -c 'model_reasoning_effort="high"' -s read-only -
+  # Advice
+  env -u CODEX_API_KEY -u OPENAI_API_KEY codex exec \
+    -m gpt-6.3-astra -c 'model_reasoning_effort="high"' \
+    -c memories.use_memories=false -c memories.generate_memories=false \
+    -c memories.dedicated_tools=false -s read-only -
+  ```
 - **Other harnesses.** Use a launcher that supports the same model, effort and fresh context. A native reviewer on a different model cannot fill a seat.
 
 Launch reviewers in parallel up to the concurrency limit, then start any remaining seats as slots open. Apply the single-reviewer fallback only in single-reviewer mode. Report any missing models.
