@@ -66,18 +66,35 @@ test("reports unmeasured usage instead of unused candidates when no log was read
   }
 });
 
-test("reports unmeasured usage when history is empty or entirely older than the window", (t) => {
-  const expired = JSON.stringify({ session_id: "expired", ts: Date.now() / 1000 - 32 * 24 * 60 * 60, text: "Use $user-skill." });
-  for (const history of ["", `${expired}\n`]) {
-    const current = fixture(t);
-    current.skill(".codex/skills", "user-skill");
-    current.write(".codex/history.jsonl", history);
+test("reports unmeasured usage when the logs hold no usage evidence from the window", async (t) => {
+  const expiredMs = Date.now() - 32 * 24 * 60 * 60 * 1000;
+  const injected = "# AGENTS.md instructions for /work\n\n<INSTRUCTIONS>\nUse $user-skill.\n</INSTRUCTIONS>";
+  const message = (role, text) => ({ type: "response_item", payload: { type: "message", role, content: [{ type: "input_text", text }] } });
+  const jsonLines = (...records) => records.map((record) => `${JSON.stringify(record)}\n`).join("");
+  const cases = {
+    "empty history": ["history.jsonl", ""],
+    "expired history": ["history.jsonl", jsonLines({ session_id: "expired", ts: expiredMs / 1000, text: "Use $user-skill." })],
+    "metadata and instructions only": [
+      "sessions/rollout.jsonl",
+      jsonLines({ type: "session_meta", payload: { id: "empty" } }, message("developer", "Use $user-skill."), message("user", injected)),
+    ],
+    "expired messages in a recently modified session": [
+      "sessions/rollout.jsonl",
+      jsonLines({ timestamp: new Date(expiredMs).toISOString(), ...message("user", "Use $user-skill.") }),
+    ],
+    "injected instructions only in a plain log": ["sessions/rollout.log", injected],
+  };
+  for (const [name, [file, content]] of Object.entries(cases)) {
+    await t.test(name, (t) => {
+      const current = fixture(t);
+      const skill = current.skill(".codex/skills", "user-skill");
+      current.write(`.codex/${file}`, content);
 
-    const report = current.report("--months", "1");
-    assert.equal(unusedCandidates(report), undefined, JSON.stringify(history));
-    assert.match(report, /^log_files_scanned: 1$/m);
-    assert.match(report, /usage was not measured/i);
-    assert.equal(JSON.parse(current.report("--months", "1", "--json")).usageMeasured, false);
+      const { logFiles, usage, usageMeasured } = JSON.parse(current.report("--months", "1", "--json"));
+      assert.equal(logFiles.length, 1);
+      assert.equal(usageMeasured, false);
+      assert.deepEqual(usage[skill], { dollar: 0, fileRead: 0, text: 0 });
+    });
   }
 });
 

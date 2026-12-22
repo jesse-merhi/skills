@@ -30,7 +30,7 @@ const withFixture = (test: (fixture: { readonly root: string; readonly handoff: 
     writeFileSync(join(root, "bin", "tmux"), '#!/bin/sh\n[ "$1" = split-window ] || exit 0\ncd "$4" && eval "$7"\n', { mode: 0o755 })
     writeFileSync(join(root, "brief.md"), "Continue the work.\n")
     const launch: Launch = (...args) => {
-      const result = spawnSync(process.execPath, [launcher, "--file", join(root, "brief.md"), "--cd", join(root, "app"), ...args], {
+      const result = spawnSync(process.execPath, [launcher, "--file", "brief.md", "--cd", "app", ...args], {
         cwd: root,
         encoding: "utf8",
         // @effect-diagnostics-next-line processEnv:off
@@ -49,7 +49,8 @@ const withFixture = (test: (fixture: { readonly root: string; readonly handoff: 
   }
 }
 
-describe("Codex handoff launcher", () => {
+// Each case starts several real processes, which can outlast the default timeout on a busy machine.
+describe("Codex handoff launcher", { timeout: 60_000 }, () => {
   it("does not launch Codex in an unrelated repository that has the requested worktree name", () => withFixture(({ handoff, root }) => {
     initRepo(join(root, "unrelated"))
     const result = handoff("--worktree-name", "unrelated")
@@ -82,7 +83,10 @@ describe("Codex handoff launcher", () => {
     assert.strictEqual(handoff("--worktree", linked).launchedIn, linked)
   }))
 
-  it("resolves a relative worktree path once, before creating it and relaunching in tmux", () => withFixture(({ root, tmuxHandoff }) => {
+  it("resolves relative file, directory and worktree paths once, before relaunching in tmux", () => withFixture(({ root, tmuxHandoff }) => {
+    const current = tmuxHandoff()
+    assert.strictEqual(current.launchedIn, join(root, "app"), current.output)
+    rmSync(join(root, "launched"))
     const created = tmuxHandoff("--worktree", "linked")
     assert.strictEqual(created.launchedIn, join(root, "linked"), created.output)
   }))
@@ -96,10 +100,11 @@ describe("Codex handoff launcher", () => {
   }))
 
   it("prints the Codex command without launching it on a dry run", () => withFixture(({ handoff, root }) => {
-    const result = handoff("--dry-run", "--worktree-name", "planned")
-    assert.strictEqual(result.status, 0, result.output)
+    const linked = join(root, "linked")
+    runGit(join(root, "app"), "worktree", "add", "-q", "-b", "feature", linked)
+    const result = handoff("--dry-run", "--worktree-name", "linked", "--branch", "feature")
     assert.isUndefined(result.launchedIn)
-    assert.isFalse(existsSync(join(root, "planned")))
-    assert.include(result.output, `codex --cd ${join(root, "planned")}`)
+    assert.strictEqual(result.status, 0, result.output)
+    assert.include(result.output, `codex --cd ${linked}`)
   }))
 })

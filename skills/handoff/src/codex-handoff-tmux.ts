@@ -46,19 +46,21 @@ const cli = Command.make("codex-handoff-tmux", {
 }, Effect.fn("Handoff.handler")(function*(args) {
   const fs = yield* FileSystem.FileSystem
   const paths = yield* Path.Path
-  const handoffInfo = yield* fs.stat(args.file).pipe(Effect.option)
-  if (Option.isNone(handoffInfo)) return yield* new HandoffError({ message: `Handoff file does not exist: ${args.file}` })
-  if (handoffInfo.value.type !== "File") return yield* new HandoffError({ message: `Handoff path is not a file: ${args.file}` })
-  const cwdInfo = yield* fs.stat(args.cwd).pipe(Effect.option)
-  if (Option.isNone(cwdInfo)) return yield* new HandoffError({ message: `Working directory does not exist: ${args.cwd}` })
-  if (cwdInfo.value.type !== "Directory") return yield* new HandoffError({ message: `Working path is not a directory: ${args.cwd}` })
+  const file = paths.resolve(args.file)
+  const cwd = paths.resolve(args.cwd)
+  const handoffInfo = yield* fs.stat(file).pipe(Effect.option)
+  if (Option.isNone(handoffInfo)) return yield* new HandoffError({ message: `Handoff file does not exist: ${file}` })
+  if (handoffInfo.value.type !== "File") return yield* new HandoffError({ message: `Handoff path is not a file: ${file}` })
+  const cwdInfo = yield* fs.stat(cwd).pipe(Effect.option)
+  if (Option.isNone(cwdInfo)) return yield* new HandoffError({ message: `Working directory does not exist: ${cwd}` })
+  if (cwdInfo.value.type !== "Directory") return yield* new HandoffError({ message: `Working path is not a directory: ${cwd}` })
   if (Option.isSome(args.worktree) && Option.isSome(args.worktreeName)) return yield* new HandoffError({ message: "Use only one of --worktree or --worktree-name." })
   if (Option.isSome(args.branch) && args.branch.value.trim().length === 0) return yield* new HandoffError({ message: "--branch must not be empty." })
 
-  let workdir = args.cwd
+  let workdir = cwd
   const wantsWorktree = Option.isSome(args.worktree) || Option.isSome(args.worktreeName)
   if (wantsWorktree) {
-    const repoTop = yield* run("git", ["-C", args.cwd, "rev-parse", "--show-toplevel"])
+    const repoTop = yield* run("git", ["-C", cwd, "rev-parse", "--show-toplevel"])
     const worktreePath = Option.isSome(args.worktree) ? paths.resolve(args.worktree.value) : paths.join(paths.dirname(repoTop), Option.getOrThrow(args.worktreeName))
     const name = paths.basename(worktreePath)
     const branch = Option.getOrElse(args.branch, () => `handoff/${name.toLowerCase().replace(/[^a-z0-9._-]+/gu, "-").replace(/^-+|-+$/gu, "")}`)
@@ -76,7 +78,7 @@ const cli = Command.make("codex-handoff-tmux", {
     }
   }
 
-  const prompt = [`Read the handoff document before acting:\n\n${args.file}\n`, ...(args.focus.length === 0 ? [] : [`Next session focus:\n\n${args.focus}\n`]), `Working directory:\n\n${workdir}\n`, ...(wantsWorktree ? ["This directory was prepared as this session's dedicated git worktree. Do not use the originating worktree for implementation.\n"] : []), "Start by reading the handoff, then continue from it as a full independent session. Keep the final reply short and report what you did."].join("\n")
+  const prompt = [`Read the handoff document before acting:\n\n${file}\n`, ...(args.focus.length === 0 ? [] : [`Next session focus:\n\n${args.focus}\n`]), `Working directory:\n\n${workdir}\n`, ...(wantsWorktree ? ["This directory was prepared as this session's dedicated git worktree. Do not use the originating worktree for implementation.\n"] : []), "Start by reading the handoff, then continue from it as a full independent session. Keep the final reply short and report what you did."].join("\n")
   const modelArgs = Option.isSome(args.model) ? ["--model", args.model.value] : []
   if (args.runCodex) {
     const codexArgs = [...(args.mode === "fork-last" ? ["fork", "--last"] : []), "--cd", workdir, ...modelArgs, "-c", `model_reasoning_effort="${args.reasoningEffort}"`, prompt]
@@ -86,14 +88,14 @@ const cli = Command.make("codex-handoff-tmux", {
   }
   const tmux = yield* Config.option(Config.string("TMUX"))
   if (Option.isNone(tmux)) {
-    yield* Console.log(`No tmux session detected; handoff file is ready: ${args.file}`)
+    yield* Console.log(`No tmux session detected; handoff file is ready: ${file}`)
     return
   }
   const tmuxPane = yield* Config.option(Config.string("TMUX_PANE"))
   const target = Option.getOrElse(args.tmuxTarget, () => Option.getOrElse(tmuxPane, () => ""))
   if (args.relationship === "continuation" && target.length === 0) return yield* new HandoffError({ message: "A continuation handoff requires TMUX_PANE or --tmux-target." })
   const helper = fileURLToPath(new URL("../scripts/codex-handoff-tmux", import.meta.url))
-  const nested = [helper, "--run-codex", "--file", args.file, ...(args.focus.length === 0 ? [] : ["--focus", args.focus]), "--cd", workdir, "--mode", args.mode, ...modelArgs, "--reasoning-effort", args.reasoningEffort, ...(wantsWorktree ? ["--worktree", workdir] : [])].map(quote).join(" ")
+  const nested = [helper, "--run-codex", "--file", file, ...(args.focus.length === 0 ? [] : ["--focus", args.focus]), "--cd", workdir, "--mode", args.mode, ...modelArgs, "--reasoning-effort", args.reasoningEffort, ...(wantsWorktree ? ["--worktree", workdir] : [])].map(quote).join(" ")
   const tmuxArgs = args.relationship === "continuation"
     ? ["split-window", "-h", "-c", workdir, "-t", target, nested]
     : ["new-window", "-c", workdir, "-n", args.windowName, nested]
@@ -101,7 +103,7 @@ const cli = Command.make("codex-handoff-tmux", {
   else {
     if (target.length > 0) yield* run("tmux", ["display-message", "-p", "-t", target, "#{session_name}:#{window_index}:#{pane_id}"])
     yield* run("tmux", tmuxArgs)
-    yield* Console.log(`Opened tmux ${args.relationship === "continuation" ? "pane in the current task window" : `window ${args.windowName}`} with Codex handoff: ${args.file}`)
+    yield* Console.log(`Opened tmux ${args.relationship === "continuation" ? "pane in the current task window" : `window ${args.windowName}`} with Codex handoff: ${file}`)
   }
 })).pipe(Command.withDescription("Open a full Codex handoff session in the related tmux pane or a separate tmux window"))
 

@@ -798,6 +798,12 @@ function isHistoryRecord(record: Record<string, unknown>): record is { session_i
   return typeof record.session_id === "string" && typeof record.text === "string" && typeof record.ts === "number";
 }
 
+// NaN when the record carries no usable time. Codex history timestamps are in seconds.
+function recordTimeMs(record: Record<string, unknown>): number {
+  if (isHistoryRecord(record)) return record.ts * 1000;
+  return typeof record.timestamp === "string" ? Date.parse(record.timestamp) : Number.NaN;
+}
+
 export function usageEvidence(record: Record<string, unknown>): { callArgs?: string; userText?: string } {
   const payload = record.payload;
   if (isHistoryRecord(record)) return { userText: record.text };
@@ -936,14 +942,12 @@ function scanUsage(skills: Skill[], candidateLogs: string[]): { logFiles: string
     for (const line of text.split(/\r?\n/)) {
       const parsed = decodeJson(line);
       if (!isRecord(parsed)) {
-        if (line.trim() !== "") measured = true;
         plainLines.push(line);
         continue;
       }
-      // Codex history timestamps are in seconds.
-      if (isHistoryRecord(parsed) && parsed.ts * 1000 < cutoffMs) continue;
-      measured = true;
+      if (recordTimeMs(parsed) < cutoffMs) continue;
       const evidence = usageEvidence(parsed);
+      if ((evidence.callArgs ?? evidence.userText ?? "").trim() !== "") measured = true;
       if (evidence.callArgs !== undefined) {
         const referencedPaths = new Set(
           referencedSkillPaths(evidence.callArgs).flatMap((referencedPath) => {
@@ -973,6 +977,7 @@ function scanUsage(skills: Skill[], candidateLogs: string[]): { logFiles: string
     }
     if (plainLines.length > 0) {
       const plainText = stripCodexAgentsInstructions(plainLines.join("\n"));
+      if (plainText.trim() !== "") measured = true;
       applyUserMentions(plainText, aliases, usage);
       const pathCounts = countTokens(plainLogSkillReads(plainText));
       for (const [realPath, names] of aliases) {
