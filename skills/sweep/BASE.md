@@ -23,7 +23,7 @@ Run the declared collector on the fixed fixture with the watched inputs you gate
 - **Tier 2 · Structural, Security & Skills.** Use repo checks, advisory inventories and fixed audit inputs. Count violations by stable rule and location. Identify missing evidence for each affected check.
 - **Tier 3 · Experience & Copy.** Rotate through the least recently checked screens and journeys using `WalkthroughTrace` records. Reproduce objective defects such as clipping, a broken action, or incorrect copy against a stated criterion. Bring new taste choices to the user when requested and reuse settled choices from `decisions.json` on later passes.
 
-Record findings outside `owns` in `handoffs.jsonl` for the responsible owner, even if there is no owned change to propose. If the snapshot meets the reference's `CLEAN` budget rules with complete coverage and passing guardrails, append `CLEAN` and stop unless a requested taste decision remains. Record missing required collector evidence as `INCOMPLETE`.
+Record findings outside `owns` in `handoffs.jsonl` for the responsible owner, even if there is no owned change to propose. If the snapshot meets the reference's `CLEAN` budget rules with complete coverage and passing guardrails, append `CLEAN` and stop unless a requested taste decision remains. Record required collector evidence that is missing or too uncertain under those rules as `INCOMPLETE`.
 
 ## 3. Pareto Decision Card (Read-Only Until Approved)
 
@@ -38,7 +38,7 @@ Implement the approved hypothesis within `owns` and hand off any new findings ou
 Apply the reference's verdict rules to the matched evidence.
 
 - `CONFIRMED_WIN` · Keep the tighter CI budget, lint rule or test and follow the repository's readiness rules.
-- `TRADEOFF` · Show the improvement and guardrail deltas, including any UI transition jumpiness or blank frames introduced by lazy-loading, deferral, or removed warming. Check in before keeping the change unless paired with a calm transition handoff.
+- `TRADEOFF` · Show the improvement and guardrail deltas, including any UI transition jumpiness or blank frames introduced by lazy-loading, deferral, or removed warming. Check in before keeping the change.
 - `NOISE` or `REGRESSION` · Revert the candidate edits and preserve unrelated work.
 
 Use `INCOMPLETE` for missing or unmatched evidence and hold the candidate from readiness. Follow the repository's publication and merge rules.

@@ -8,7 +8,7 @@ Reconcile the target's active standards and guidance with the current catalog wi
 
    Read the adoption record, `lint/standards/manifest.json`, agent-instruction pointer, lint commands, and effective configuration. Inspect installed tools and the present stack. Compare the manifest source with the resolved catalog source; do not silently switch repositories.
 
-   If no manifest exists, use apply rather than guessing copied-file history. If an existing adoption has only a manifest, establish its actual checks from the target before writing the record. Do not infer active coverage from preset files being present, or silently remove its existing checkers.
+   If no manifest exists, use apply rather than guessing copied-file history, and carry over the decisions in any adoption record. If an existing adoption has only a manifest, establish its actual checks from the target before writing the record. Do not infer active coverage from preset files being present, or silently remove its existing checkers.
 
    Done when current enforcement, guidance, exceptions, and provenance are understood from the repository rather than reconstructed from filenames.
 

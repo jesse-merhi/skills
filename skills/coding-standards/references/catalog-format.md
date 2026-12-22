@@ -35,7 +35,7 @@ Read expectations uses `principles.md` beside the catalog. After editing a stand
 | kind | fields | means |
 | --- | --- | --- |
 | `rule` | `rule`, `presets` | a custom ESLint rule under `eslint/rules`, enabled by the named presets |
-| `plugin` | `package`, `rules`, `presets` | rule ids from an installed ESLint plugin |
+| `plugin` | `package`, `rules`, `presets`, optional `typeChecked: true` | rule ids from an installed ESLint plugin; `typeChecked` marks rules enabled only by the preset's `typeChecked` option |
 | `script` | `file`, `languages` | a shell script covering file types ESLint does not parse |
 
 ## Invariants

@@ -1,0 +1,92 @@
+import { assert, describe, it } from "@effect/vitest"
+// @effect-diagnostics-next-line nodeBuiltinImport:off
+import { execFileSync, spawnSync } from "node:child_process"
+// @effect-diagnostics-next-line nodeBuiltinImport:off
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs"
+import { tmpdir } from "node:os"
+// @effect-diagnostics-next-line nodeBuiltinImport:off
+import { join } from "node:path"
+import { fileURLToPath } from "node:url"
+
+const launcher = fileURLToPath(new URL("../scripts/codex-handoff-tmux", import.meta.url))
+
+const runGit = (root: string, ...args: ReadonlyArray<string>) => execFileSync("git", args, { cwd: root, encoding: "utf8" })
+
+const initRepo = (root: string) => {
+  mkdirSync(root)
+  runGit(root, "init", "-q", "-b", "main")
+  runGit(root, "-c", "user.name=Test", "-c", "user.email=test@example.com", "commit", "-q", "--allow-empty", "-m", "initial")
+}
+
+const withFixture = (test: (fixture: {
+  readonly root: string
+  readonly handoff: (...args: ReadonlyArray<string>) => { readonly launchedIn: string | undefined; readonly output: string; readonly status: number | null }
+}) => void) => {
+  const root = realpathSync(mkdtempSync(join(tmpdir(), "codex-handoff-test-")))
+  try {
+    initRepo(join(root, "app"))
+    mkdirSync(join(root, "bin"))
+    writeFileSync(join(root, "bin", "codex"), `#!/bin/sh\npwd -P > '${join(root, "launched")}'\n`, { mode: 0o755 })
+    writeFileSync(join(root, "brief.md"), "Continue the work.\n")
+    test({
+      root,
+      handoff: (...args) => {
+        const result = spawnSync(process.execPath, [launcher, "--run-codex", "--file", join(root, "brief.md"), "--cd", join(root, "app"), ...args], {
+          encoding: "utf8",
+          // @effect-diagnostics-next-line processEnv:off
+          env: { ...process.env, PATH: `${join(root, "bin")}:${process.env.PATH ?? ""}` }
+        })
+        const marker = join(root, "launched")
+        return {
+          launchedIn: existsSync(marker) ? readFileSync(marker, "utf8").trim() : undefined,
+          output: result.stdout + result.stderr,
+          status: result.status
+        }
+      }
+    })
+  } finally {
+    rmSync(root, { recursive: true })
+  }
+}
+
+describe("Codex handoff launcher", () => {
+  it("does not launch Codex in an unrelated repository that has the requested worktree name", () => withFixture(({ handoff, root }) => {
+    initRepo(join(root, "unrelated"))
+    const result = handoff("--worktree-name", "unrelated")
+    assert.isUndefined(result.launchedIn)
+    assert.notStrictEqual(result.status, 0)
+    assert.include(result.output, "belongs to a different repository")
+  }))
+
+  it("does not reuse a worktree on another branch or a directory inside a worktree", () => withFixture(({ handoff, root }) => {
+    const linked = join(root, "linked")
+    runGit(join(root, "app"), "worktree", "add", "-q", "-b", "feature", linked)
+    mkdirSync(join(linked, "nested"))
+
+    const wrongBranch = handoff("--worktree-name", "linked", "--branch", "other")
+    assert.isUndefined(wrongBranch.launchedIn)
+    assert.notStrictEqual(wrongBranch.status, 0)
+    assert.include(wrongBranch.output, "is on branch feature, not other")
+
+    const nested = handoff("--worktree", join(linked, "nested"))
+    assert.isUndefined(nested.launchedIn)
+    assert.notStrictEqual(nested.status, 0)
+    assert.include(nested.output, "not the root of a git worktree")
+  }))
+
+  it("launches in a matching worktree given its branch, or only its path as the tmux relaunch does", () => withFixture(({ handoff, root }) => {
+    const linked = join(root, "linked")
+    runGit(join(root, "app"), "worktree", "add", "-q", "-b", "feature", linked)
+    assert.strictEqual(handoff("--worktree-name", "linked", "--branch", "feature").launchedIn, linked)
+    rmSync(join(root, "launched"))
+    assert.strictEqual(handoff("--worktree", linked).launchedIn, linked)
+  }))
+
+  it("prints the Codex command without launching it on a dry run", () => withFixture(({ handoff, root }) => {
+    const result = handoff("--dry-run", "--worktree-name", "planned")
+    assert.strictEqual(result.status, 0, result.output)
+    assert.isUndefined(result.launchedIn)
+    assert.isFalse(existsSync(join(root, "planned")))
+    assert.include(result.output, `codex --cd ${join(root, "planned")}`)
+  }))
+})

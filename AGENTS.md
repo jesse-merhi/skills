@@ -32,7 +32,7 @@ Check in before:
 - Adding, replacing or upgrading a dependency. Explain the package, need, maintenance, security, licensing, runtime and bundle-size trade-offs.
 - A breaking change or a temporary stopgap. Explain what breaks and how to migrate, or the durable alternative.
 - Destructive or hard-to-undo work, such as deleting data, unique commits or stashes, force-pushing or editing outside the task's repo.
-- Paid services. Publication or manual CI unless authorized.
+- Paid services, except the configured jobs `just-do-it` authorizes. Publication or manual CI unless authorized.
 - Posting as the user, except authorized PR or issue comments.
 
 State routine choices such as PR shape, stack layout, ticket breakdown and design in an update and proceed. Passwords, passkeys, two-factor codes and payment confirmation stay with the user.

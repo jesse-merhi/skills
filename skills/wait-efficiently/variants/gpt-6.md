@@ -27,7 +27,7 @@ For a specific CI run or a host without a native PR monitor, use one [GitHub wat
 
 Keep the launcher’s completion handle; task, session and command IDs are not interchangeable. On timeout, resume the same operation and read its actual result before declaring completion. Keep the parent active unless completion is guaranteed to wake an ended turn.
 
-For T3 delegated tasks, keep `taskId`; completion wakes the parent, while `task_status` retrieves a result mid-turn. For ordinary T3 threads, pin `runId` in `t3_thread_wait`, then read results with `t3_thread_read`; use `nextPosition` as `afterPosition` for incremental history.
+For T3 delegated tasks, keep `taskId`. Completion wakes the parent, so don't poll a running task with `task_status`. For ordinary T3 threads, pin `runId` in `t3_thread_wait`, then read results with `t3_thread_read`; use `nextPosition` as `afterPosition` for incremental history.
 
 ## Completion waits
 
@@ -39,7 +39,7 @@ Keep interactive prompts visible alongside saved logs; complete shared sign-in b
 
 ## Commands and agents
 
-Use `functions.exec`/`functions.wait` code mode; report missing capability before a long command. Apply the chosen outer deadline with a first-line pragma on launch and each continuation, accounting for time already spent.
+Use `functions.exec`/`functions.wait` code mode; report missing capability before a long command. Apply the chosen outer deadline with a first-line pragma in `functions.exec` on launch. For each continuation, pass `cell_id` and `yield_time_ms` to `functions.wait`, accounting for time already spent.
 
 1. Choose a unique run-owned directory outside the checkout. Retain paths for full logs and a result file written with the final exit status.
 2. Launch once with `exec_command`. Save and emit its `session_id` before waiting; that ID belongs to `write_stdin`, while the outer cell ID belongs to `functions.wait`.

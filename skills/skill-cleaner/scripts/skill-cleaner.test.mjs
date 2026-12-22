@@ -44,12 +44,26 @@ test("surfaces unused user-installed Codex skills without system and plugin entr
   current.skill(".codex/skills", "user-skill");
   current.skill(".codex/skills/.system", "system-skill");
   current.skill(".codex/plugins/cache/marketplace/plugin/1/skills", "bundled-skill");
+  current.write(".codex/sessions/rollout.log", "An unrelated session.");
 
   const report = current.report();
   assert.match(report, /3 discovered, 3 live, 3 considered/);
   const candidates = unusedCandidates(report);
   assert.match(candidates, /^- user-skill: codex;/m);
   assert.doesNotMatch(candidates, /system-skill|bundled-skill/);
+});
+
+test("reports unmeasured usage instead of unused candidates when no log was read", (t) => {
+  const current = fixture(t);
+  current.skill(".codex/skills", "user-skill");
+  current.write(".codex/sessions/rollout.log", "Use $user-skill.");
+
+  for (const flags of [["--no-logs"], ["--max-log-mb", "0"]]) {
+    const report = current.report(...flags);
+    assert.equal(unusedCandidates(report), undefined, flags[0]);
+    assert.match(report, /^log_files_scanned: 0$/m);
+    assert.match(report, /usage was not measured/i);
+  }
 });
 
 test("uses the alternate CODEX_HOME and home agent skills without counting default Codex skills or logs", (t) => {
@@ -60,7 +74,7 @@ test("uses the alternate CODEX_HOME and home agent skills without counting defau
   current.skill(".agents/skills", "home-agent-skill");
   current.skill("Projects/example/.agents/skills", "project-agent-skill");
   current.skill(".codex/skills", "default-user-skill");
-  current.write(".codex/history.jsonl", JSON.stringify({ session_id: "default", ts: 1, text: "Use $user-skill." }));
+  current.write(".codex/history.jsonl", JSON.stringify({ session_id: "default", ts: Date.now() / 1000, text: "Use $user-skill." }));
   current.write(".codex/sessions/rollout.log", "Use $user-skill.");
   const rollout = current.write("alternate-codex/sessions/rollout.log", "Use $user-skill.");
   current.link("alternate-codex/sessions", "alternate-codex/archived_sessions");
@@ -75,13 +89,17 @@ test("uses the alternate CODEX_HOME and home agent skills without counting defau
   assert.deepEqual(usage[user], { dollar: 1, fileRead: 0, text: 1 });
 });
 
-test("preserves history and active session usage under the default and deep log caps", (t) => {
+test("preserves in-window history and active session usage under the default and deep log caps", (t) => {
   const current = fixture(t);
   const historySkill = current.skill(".codex/skills", "history-skill");
   const sessionSkill = current.skill(".codex/skills", "session-skill");
   const oversizedSkill = current.skill(".codex/skills", "oversized-skill");
   const maxLogBytes = 4 * 1024;
-  const historyText = JSON.stringify({ session_id: "older", ts: 1, text: "Use $history-skill." });
+  const now = Date.now() / 1000;
+  const historyText = [
+    { session_id: "expired", ts: now - 32 * 24 * 60 * 60, text: "Use $history-skill." },
+    { session_id: "older", ts: now - 90, text: "Use $history-skill." },
+  ].map((record) => JSON.stringify(record)).join("\n");
   const sessionText = "Use $session-skill.\n";
   const remainingAfterHistory = maxLogBytes - Buffer.byteLength(historyText);
   const history = current.write(".codex/history.jsonl", historyText);
@@ -90,7 +108,6 @@ test("preserves history and active session usage under the default and deep log 
   const archive = current.write(".codex/archived_sessions/rollout.log", "An archived session.\n".padEnd(remainingAfterHistory));
   const oversized = current.write(".codex/sessions/rollout-oversized.log", "Use $oversized-skill.\n".padEnd(maxLogBytes + 1));
   current.link(".codex/sessions", ".openclaw");
-  const now = Date.now() / 1000;
   fs.utimesSync(history, now - 90, now - 90);
   fs.utimesSync(filler, now - 60, now - 60);
   fs.utimesSync(session, now - 30, now - 30);
@@ -99,7 +116,7 @@ test("preserves history and active session usage under the default and deep log 
 
   const maxLogMb = String(maxLogBytes / (1024 * 1024));
   for (const flags of [[], ["--deep-logs"]]) {
-    const { usage } = JSON.parse(current.report("--max-log-mb", maxLogMb, "--json", ...flags));
+    const { usage } = JSON.parse(current.report("--months", "1", "--max-log-mb", maxLogMb, "--json", ...flags));
     assert.deepEqual(
       [usage[historySkill].dollar, usage[sessionSkill].dollar, usage[oversizedSkill].dollar],
       [1, 1, 0],
@@ -116,6 +133,7 @@ test("keeps built-in and bundled skills out of unused candidates for explicit ro
   current.skill("external/skills/.system", "external-system-skill");
   current.skill("external/plugins/cache/marketplace/plugin/1/skills", "bundled-skill");
   current.skill(".agents/skills", "home-agent-skill");
+  current.write("alternate-codex/sessions/rollout.log", "An unrelated session.");
   current.link("alternate-codex", "linked-codex");
   current.link("alternate-codex/skills/.system", "built-ins");
   current.link("external/skills", "linked-alt-skills");
@@ -140,6 +158,7 @@ test("keeps built-in and bundled skills out of unused candidates when scanning n
   const pluginRoot = "external/plugins/cache/marketplace/plugin/1/skills";
   current.skill(systemRoot, "system-skill");
   current.skill(pluginRoot, "bundled-skill");
+  current.write(".codex/sessions/rollout.log", "An unrelated session.");
 
   const report = current.report("--root", `~/${systemRoot}/system-skill`, "--root", `~/${pluginRoot}`, "--root-only");
   assert.match(report, /2 discovered, 2 live, 2 considered/);
@@ -198,7 +217,7 @@ test("counts explicit user messages and filters injected instructions per respon
     },
   ];
   current.write(".codex/sessions/rollout.jsonl", records.map((record) => JSON.stringify(record)).join("\n"));
-  current.write(".codex/history.jsonl", JSON.stringify({ session_id: "history", ts: 1, text: pasted }));
+  current.write(".codex/history.jsonl", JSON.stringify({ session_id: "history", ts: Date.now() / 1000, text: pasted }));
 
   const { usage } = JSON.parse(current.report("--json"));
   assert.deepEqual(usage[coding], { dollar: 0, fileRead: 0, text: 0 });

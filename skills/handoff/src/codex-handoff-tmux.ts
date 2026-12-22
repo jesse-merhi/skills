@@ -15,6 +15,25 @@ export const quote = (value: string) => /^[A-Za-z0-9_./:%-]+$/u.test(value) ? va
 class HandoffError extends Schema.TaggedError<HandoffError>()("HandoffError", { message: Schema.String }) {}
 const run = (command: string, args: ReadonlyArray<string>, cwd?: string) => checkedTrimmedText(command, args, cwd === undefined ? undefined : { cwd })
 
+const gitCommonDir = Effect.fn("Handoff.gitCommonDir")(function*(directory: string) {
+  const fs = yield* FileSystem.FileSystem
+  return yield* fs.realPath(yield* run("git", ["-C", directory, "rev-parse", "--path-format=absolute", "--git-common-dir"]))
+})
+
+const verifyReusableWorktree = Effect.fn("Handoff.verifyReusableWorktree")(function*(worktreePath: string, repoTop: string, branch: Option.Option<string>) {
+  const fs = yield* FileSystem.FileSystem
+  const top = yield* run("git", ["-C", worktreePath, "rev-parse", "--show-toplevel"]).pipe(
+    Effect.mapError(() => new HandoffError({ message: `Worktree path exists but is not a git worktree: ${worktreePath}` }))
+  )
+  if ((yield* fs.realPath(worktreePath)) !== (yield* fs.realPath(top))) return yield* new HandoffError({ message: `Worktree path exists but is not the root of a git worktree: ${worktreePath}` })
+  if ((yield* gitCommonDir(top)) !== (yield* gitCommonDir(repoTop))) return yield* new HandoffError({ message: `Worktree path exists but belongs to a different repository than ${repoTop}: ${worktreePath}` })
+  if (Option.isSome(branch)) {
+    const current = yield* run("git", ["-C", top, "branch", "--show-current"])
+    if (current !== branch.value) return yield* new HandoffError({ message: `Existing worktree is on ${current.length === 0 ? "a detached HEAD" : `branch ${current}`}, not ${branch.value}: ${worktreePath}` })
+  }
+  return top
+})
+
 const cli = Command.make("codex-handoff-tmux", {
   file: Flag.string("file"), focus: Flag.string("focus").pipe(Flag.withDefault("")), cwd: Flag.string("cd").pipe(Flag.withDefault(process.cwd())),
   mode: Flag.choice("mode", ["new", "fork-last"] as const).pipe(Flag.withDefault("new")), windowName: Flag.string("window-name").pipe(Flag.withDefault("handoff")),
@@ -41,20 +60,17 @@ const cli = Command.make("codex-handoff-tmux", {
     const worktreePath = Option.isSome(args.worktree) ? args.worktree.value : paths.join(paths.dirname(repoTop), Option.getOrThrow(args.worktreeName))
     const name = paths.basename(worktreePath)
     const branch = Option.getOrElse(args.branch, () => `handoff/${name.toLowerCase().replace(/[^a-z0-9._-]+/gu, "-").replace(/^-+|-+$/gu, "")}`)
-    if (args.dryRun) {
+    if (yield* fs.exists(worktreePath)) {
+      workdir = yield* verifyReusableWorktree(worktreePath, repoTop, args.branch)
+      yield* Console.log(`Using existing git worktree: ${workdir}`)
+    } else if (args.dryRun) {
       yield* Console.log(`Dry run: would prepare dedicated worktree before launching Codex: ${worktreePath}`)
       workdir = worktreePath
-    } else if (!(yield* fs.exists(worktreePath))) {
+    } else {
       const branchExists = yield* run("git", ["-C", repoTop, "show-ref", "--verify", "--quiet", `refs/heads/${branch}`]).pipe(Effect.as(true), Effect.catch(() => Effect.succeed(false)))
       yield* run("git", ["-C", repoTop, "worktree", "add", ...(branchExists ? [] : ["-b", branch]), worktreePath, ...(branchExists ? [branch] : [args.base])])
       yield* Console.log(`Created git worktree ${worktreePath} on branch ${branch} from ${args.base}`)
       workdir = worktreePath
-    } else {
-      const existingTop = yield* run("git", ["-C", worktreePath, "rev-parse", "--show-toplevel"]).pipe(
-        Effect.mapError(() => new HandoffError({ message: `Worktree path exists but is not a git worktree: ${worktreePath}` }))
-      )
-      workdir = existingTop
-      yield* Console.log(`Using existing git worktree: ${existingTop}`)
     }
   }
 
@@ -62,7 +78,8 @@ const cli = Command.make("codex-handoff-tmux", {
   const modelArgs = Option.isSome(args.model) ? ["--model", args.model.value] : []
   if (args.runCodex) {
     const codexArgs = [...(args.mode === "fork-last" ? ["fork", "--last"] : []), "--cd", workdir, ...modelArgs, "-c", `model_reasoning_effort="${args.reasoningEffort}"`, prompt]
-    yield* checkedInherit("codex", codexArgs, { cwd: workdir, displayCommand: "codex [handoff prompt]" })
+    if (args.dryRun) yield* Console.log(`codex ${codexArgs.map(quote).join(" ")}`)
+    else yield* checkedInherit("codex", codexArgs, { cwd: workdir, displayCommand: "codex [handoff prompt]" })
     return
   }
   const tmux = yield* Config.option(Config.string("TMUX"))
