@@ -106,16 +106,17 @@ default, no advisor and Opus as the default subagent model. The launch command
 and optional [named workers](claude/README.md) preserve explicit user choices
 within the [effort caps](AGENTS.md#model-turns).
 Claude and Gemini [delegate edits](skills/code-review/references/codex-implementation.md)
-to GPT-6.3 Astra at `medium`. They apply small review fixes directly with
-disclosure only when the host forbids delegation. Codex normally edits directly.
+at `high`: Claude to Opus 5.6, Gemini to GPT-6.3 Astra. [Really basic edits](AGENTS.md#model-turns)
+may go to Sonnet 5.6 or GPT-6.2 Sol instead. Coordinators apply small review fixes
+directly with disclosure only when the host forbids delegation. Codex normally
+edits directly.
 When unsure whether or how to make a change, the coordinator [asks the council](AGENTS.md#when-unsure) to challenge the proposal and compare alternatives, including doing nothing. The coordinator checks the evidence and decides.
 
 Use `wait-efficiently` for commands, CI and agents, and `handoff` to transfer work to a fresh session.
 
 For opt-in Codex orchestration, run `./install-codex-profiles`, then
-`codex --profile orchestration`. GPT-6.3 Astra coordinates at `high` and runs
-delegated implementation at `medium`. The [role table](codex/README.md)
-lists the settings for review, validation and investigation.
+`codex --profile orchestration`. GPT-6.3 Astra coordinates and runs every role
+at `high`. The [role table](codex/README.md) lists the settings.
 Advice and independent review use separate sessions. The profile does not edit your base configuration or install global agents.
 See [Codex orchestration](codex/README.md) for the role settings and limits.
 
