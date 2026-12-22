@@ -33,7 +33,7 @@ Once review and local checks pass, push the branch, open a draft or update the u
 
 Resolve feedback and conflicts. Diagnose CI failures and fix confirmed defects. Repeat affected review and local checks before pushing fixes, then refresh affected proof.
 
-Follow `AGENTS.md` for PR and issue comments. For `openclaw/*` targets, follow the ClawSweeper workflow in `code-review` before final CI where possible. Disclose ordering conflicts.
+Follow `AGENTS.md` for PR and issue comments.
 
 Confirm review and proof cover the current PR diff, conflicts are resolved and all checks available in draft have passed. Check in under `AGENTS.md` with the result, PR link, findings, fixes and CI status. Separate local results from provider-only checks. Include decisions, commands, results, platform gaps and review focus in the PR proof or in chat if missing or stale.
 
