@@ -113,9 +113,12 @@ Before editing Effect code, read all of `node_modules/effect/AGENTS.md`. Check A
 
 ## Browser work in T3 Code
 
-Use `preview_*` when available for unattended work. Use the user's Dia browser for their accounts, sign-in, passkeys, two-factor codes, CAPTCHA and flows they want to watch or take over.
+Use T3’s `preview_*` for public browsing, shopping and forms, including when the user wants to watch or take over. If they want to submit a form themselves, verify the fields and leave the filled tab open for them.
 
-- For Dia, Codex tries its browser integration first. If it reports “The browser access host is unavailable” or cannot find Dia, try the bundled extension through `mcp__node_repl__js` before `dia` MCP. Read `/Applications/ChatGPT.app/Contents/Resources/plugins/openai-bundled/plugins/chrome/skills/control-chrome/SKILL.md` for setup and operation. Reuse the connection and stay in Dia.
+Use Dia when the user requests it, the task needs their browser profile, account or sign-in, or T3’s browser is unavailable. If a public form in T3 presents a CAPTCHA, let the user solve it in place so they keep their progress.
+
+- In Dia, prefer the active provider’s browser extension when its tools are available in this session.
+- Codex tries its browser integration first. If it reports “The browser access host is unavailable” or cannot find Dia, try the bundled extension through `mcp__node_repl__js` before `dia` MCP. Read `/Applications/ChatGPT.app/Contents/Resources/plugins/openai-bundled/plugins/chrome/skills/control-chrome/SKILL.md` for setup and operation. Reuse the connection and stay in Dia.
 - In that bundled client, Dia can appear as `Chrome`. Check `agent.browsers.list()` and the parent app of `ChatGPT for Chrome` on macOS. Use `agent.browsers.get("chrome")` for Dia only when there is one Chrome extension connection and Dia owns the sole helper. If ambiguous, use `dia` MCP instead of guessing.
 - Claude uses `mcp__chrome__*` under T3 and `mcp__claude-in-chrome__*` elsewhere. Read `anthropic-skills:chrome-browser` before the first Claude extension call. See [setup](claude/README.md#claude-extension-under-t3).
 - If a site asks for browser permission, ask the user to click Allow, then retry.
