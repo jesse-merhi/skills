@@ -76,7 +76,9 @@ Pick the model by type of work, whatever the harness. Reviewed: 2026-12-22.
 | Really basic edits (text or value swaps such as a typo or version number) | Optionally Claude Sonnet 5.6 in Claude, GPT-6.2 Sol elsewhere | The session's implementer |
 
 - Split work that spans rows, or use the row for its hardest part if you can't.
-- If the first choice can't launch, use the fallback and report it. With no fallback, report it and leave the work pending. Never fall back to Sonnet or Sol.
+- If a model fails to start or the account fails during a run, keep the same model and effort. Confirm the attempt stopped and check for partial work, then try each other configured account authorized for the task once. Respect any account the user specified.
+- In T3, use `orchestrator_capabilities` to find another `providerInstanceId` offering that model. For example, if Claude Platform fails, try Claude Enterprise, or vice versa.
+- If no account works, use the table's fallback when allowed and report it. Otherwise report the failure and leave the work pending. Never fall back to Sonnet or Sol.
 - Bug fixes and logic changes, however small, are not basic edits even if you know the fix. If in doubt, use the session's implementer.
 - Coordination and other investigation, search and validation use the pinned [Claude](claude/README.md#assignment) or [Codex](codex/README.md) roles. Read that page first.
 - If you see a newer model or contender than the table's, tell the user once that routing is due for [review](MAINTENANCE.md#model-routing). Keep the table until they agree.
