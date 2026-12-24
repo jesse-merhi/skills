@@ -2,7 +2,7 @@
 
 Give the PR a title that describes the outcome. Use `speak-fking-english` for the opening, explanation and proof captions. Make the experienced problem and fix clear before implementation detail.
 
-Use this template as a starting point. Adapt the headings and detail to the change rather than filling every section mechanically.
+Adapt this template's headings and detail to the change.
 
 ```md
 **Problem:** <What is going wrong or getting in someone's way?>
@@ -35,8 +35,8 @@ Use this template as a starting point. Adapt the headings and detail to the chan
 </details>
 ```
 
-Include the category breakdown for every PR. Use the helper's totals directly; if you refine its categories, account for each path once and keep the totals consistent. Binary files contribute to file counts, not textual line counts.
+Include the category breakdown for every PR, with the helper's totals. If you refine its categories, keep the totals consistent.
 
-Do not add a generic verification checklist just to fill the template. The presentation does not reduce required checks or proof. If the provider guide says `<details>` shows as literal text, use a plain `## Supporting checks and change details` heading instead.
+Do not add a generic verification checklist just to fill the template. If the provider guide says `<details>` shows as literal text, use a plain `## Supporting checks and change details` heading instead.
 
-For a new capability without a meaningful before state, explain that briefly and show what it enables. Keep the description focused on what helps someone review the change.
+For a new capability without a meaningful before state, explain that briefly and show what it enables.

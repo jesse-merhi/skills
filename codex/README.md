@@ -19,7 +19,7 @@ The profile pins these models. Read [Model turns](../AGENTS.md#model-turns) for 
 | `findings_reviewer` — independent findings only | GPT-6.3 Astra | high |
 | Unnamed child | GPT-6.3 Astra | high |
 
-At most four child threads run concurrently. Implement directly by default, and use child threads to run independent parts in parallel. Hand work the table gives to Claude over through the [implementation handoff](../skills/code-review/references/codex-implementation.md), not a child thread. The profile does not launch a fixed agent tree. The coordinator owns integration and verification under `AGENTS.md`. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role. A really basic edit may use an unnamed child with `gpt-6.2-sol` at `high`.
+At most four child threads run concurrently. Implement directly by default, and use child threads to run independent parts in parallel. Hand anything bigger than a small edit that the table gives to Claude over through the [implementation handoff](../skills/code-review/references/codex-implementation.md), not a child thread. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role. A really basic edit may use an unnamed child with `gpt-6.2-sol` at `high`.
 
 Report unavailable roles. If a single review can't run on its fallback either, report it incomplete. Follow the implementation handoff when delegation is unavailable. See the official [Codex model guidance](https://learn.chatgpt.com/docs/models).
 
@@ -29,20 +29,7 @@ The native profile supplies only the Astra reviewer. [Reviewer dispatch](../skil
 
 For established validation, `writing-good-tests` selects `test_executor` and defines the batch, result record and failure handoff.
 
-`grilling` delegates factual questions. In `code-review`, Codex simplifies directly by default, then selects a single independent reviewer or council to assess standards and correctness. The coordinator keeps sequencing, integration, shared verification and delivery.
-
-On a launcher exposing these roles, set `agent_type="investigator"` or `agent_type="implementer"` on `spawn_agent`. Supply task-specific context, for example:
-
-```text
-Objective: establish why empty exports fail.
-Worktree/revision: /work/export-fix at <commit>.
-Scope: export entry point and its caller; read-only investigation.
-Constraints: use local fixtures; no production access.
-Acceptance: identify the reachable trigger and expected versus observed result.
-Evidence: <local reproduction output and relevant source paths>.
-```
-
-The role definition supplies reusable behavior, skill references, boundaries and expected outputs. A task name alone does not select a role. Report missing roles instead of rebuilding their prompts or changing live settings; continue suitable work locally. For a user-selected model exception, use the explicit settings route above rather than pretending a pinned role changed.
+On a launcher exposing these roles, set `agent_type="investigator"` or `agent_type="implementer"` on `spawn_agent`. A task name alone does not select a role. Report missing roles instead of rebuilding their prompts or changing live settings; continue suitable work locally.
 
 Use `findings_reviewer` only for an authorized findings-only review in fresh context, never for a delegated until-clean workflow. Its regular file is `orchestration/findings-reviewer.toml`; the standalone `findings-reviewer.config.toml` profile links to that same definition, including its skill exclusions and memory settings. The named-role loader rejects a file symlink as its final path component, so role paths go through the linked directory. Use a fresh instance for each Astra assessment, including targeted re-checks. The coordinator owns the shared round record, integration, repairs and the stop decision.
 
@@ -60,7 +47,7 @@ The role prompts describe assignments, not filesystem isolation. They inherit th
 
 These are native Codex CLI profile and role files. See the official [profile documentation](https://learn.chatgpt.com/docs/config-file/config-advanced#profiles) and [subagent documentation](https://learn.chatgpt.com/docs/agent-configuration/subagents). Project and command-line overrides can supersede a profile.
 
-Follow [wait-efficiently](../skills/wait-efficiently/variants/gpt-6.md#commands-and-agents) for worker reporting and coordinator waits. These profiles configure prompts and models; they do not suspend the coordinator or change active model settings.
+Follow [wait-efficiently](../skills/wait-efficiently/variants/gpt-6.md#commands-and-agents) for coordinator waits. These profiles configure prompts and models; they do not suspend the coordinator or change active model settings.
 
 The inspected CLI 0.154.0 exposes `turn/completed` and `thread/status/changed`. Desktop `wait_agent` wakes for mailbox messages and completion; `wait_threads` filters commentary and retains result cursors. Neither tool contract guarantees that child completion wakes an ended parent turn.
 

@@ -5,7 +5,7 @@ description: 'Use when asked for an architecture, flow or sequence diagram, or w
 
 # Design technical diagrams
 
-Establish the audience, question, destination width, and facts from current code or documentation. Explain one system relationship at that size; do not present explanation as runtime proof. For a change to an existing system, draw **A · Before** and **B · After** side by side at the same scale and layout, taking the before from the base revision.
+Take facts from current code or documentation. Explain one system relationship at the destination width; do not present explanation as runtime proof. For a change to an existing system, draw **A · Before** and **B · After** side by side at the same scale and layout, taking the before from the base revision.
 
 Prefer a layout engine over hand-positioning boxes and connectors. For Graphviz, write a small DOT graph and use the installed `dot` through:
 
@@ -13,13 +13,13 @@ Prefer a layout engine over hand-positioning boxes and connectors. For Graphviz,
 skill-render-diagram flow.dot --output-dir <new-directory> --width 960
 ```
 
-The helper sizes and routes the graph, writes SVG, HTML preview, and source, and rejects undersized labels. Use `--direction LR` for left-to-right flow. An existing Mermaid or project-native renderer also works.
+The helper writes SVG, HTML preview, and source, and rejects undersized labels. An existing Mermaid or project-native renderer also works.
 
-Use the reader’s names for components. Group them by actual ownership or phase, leave room for connectors and use product colours sparingly. For crowded graphs, change direction, shorten labels, or split by reader question rather than shrinking everything; say so when you deliver more than one diagram.
+Use the reader’s names for components. Group them by actual ownership or phase and use product colours sparingly. Split a crowded graph by reader question rather than shrinking everything; say so when you deliver more than one diagram.
 
-Inspect the export at destination width for readable labels, clipping, overlap, arrow direction, crossings, and an obvious main path. Check requested narrow layouts separately. Fix and inspect until no issues remain.
+Inspect the export at destination width for readable labels, clipping, overlap, arrow direction, crossings, and an obvious main path. Fix and inspect until no issues remain.
 
-Show the diagram in the reply: render its HTML preview in the host's chat viewer when it has one, otherwise embed the SVG with an absolute path. Don't substitute ASCII art or a hosted link. Include the editable source, inspected size, and limitations. Explain only what the reader needs to interpret the diagram.
+Show the diagram in the reply with its editable source, inspected size, and limitations.
 
 ## References
 

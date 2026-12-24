@@ -31,7 +31,7 @@ gh pr edit <PR-URL> --body-file draft.md --attach ./before.png --attach ./after.
 
 Run `check` immediately before the edit; reconcile any drift first. The checkpoint does not track the base commit, so include that in the PR metadata recheck. Add `--title` when the title needs changing. For text-only updates, use `gh pr edit --body-file` without attachment flags.
 
-If upload fails, inspect the error and check `gh --version`; native attachments require 2.99.0 or newer. Read the actual post-failure state with:
+Native attachments require `gh` 2.99.0 or newer. If an upload fails, read the actual state with:
 
 ```sh
 proof-publication observe --state <DIRECTORY>

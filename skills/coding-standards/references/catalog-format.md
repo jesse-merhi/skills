@@ -2,7 +2,7 @@
 
 `catalog.schema.ts` is the authoritative shape used to decode `catalog.json`. This file is for explicitly requested shared-catalog edits, not a prerequisite for applying standards to an unrepresented stack.
 
-The ids, titles, and principles express the owner's standards. Enforcement columns record available implementations, not proof that a whole principle is enforced in every target. Apply and sync establish actual coverage using the shared adoption policy loaded by the entrypoint; native mappings may be partial, custom checks are optional, and context-sensitive decisions remain local agent guidance.
+The ids, titles, and principles express the owner's standards. Enforcement columns record available implementations, not proof that a whole principle is enforced in every target.
 
 Read expectations uses `principles.md` beside the catalog. After editing a standard, update the sheet in catalog order with the exact title, id, scope, and principle. Separate entries with a blank line. The test suite checks the projection against the catalog.
 
@@ -12,13 +12,13 @@ Read expectations uses `principles.md` beside the catalog. After editing a stand
 - `ecosystems.<name>`
   - `detect` — files whose presence at a repository root means the ecosystem is there.
   - `presets` — the key under `presets` holding that ecosystem presets.
-  - `packages` — optional. Package name to exact version for tooling the bundled integrations need: `javascript` carries `eslint` itself. Use these pins when selecting those integrations, not to replace an existing native toolchain automatically.
+  - `packages` — optional. Package name to exact version for tooling the bundled integrations need: `javascript` carries `eslint` itself.
 - `presets.<ecosystem>.<preset-name>` — preset columns are keyed by ecosystem name, the same names `ecosystems` uses.
   - `file` — path relative to the skill directory. A config file for single-file presets, a directory for rule sets and check packages.
   - `packages` — package name to the exact version the preset needs installed. Everything the preset file imports belongs here, including a resolver it loads for itself: `base` imports the TypeScript import resolver, so `eslint-import-resolver-typescript` is ordinary `packages` content there.
-  - `applies` — `always: true`, or `dependencies` and `devDependencies` naming packages that suggest relevance in the target `package.json`. `always` means a candidate has no package condition, not that adoption must enable it. These JavaScript-oriented hints do not replace inspecting the target's own manifests or verifying which rules are appropriate.
-- `baselines.<id>` — an optional config file copied into a target rather than enforced by a rule. Apply considers it only when the target chooses that tool and has no equivalent active configuration.
-  - `file` — path relative to the skill directory. Verify it exists when changing the catalog.
+  - `applies` — `always: true`, or `dependencies` and `devDependencies` naming packages that suggest relevance in the target `package.json`. `always` means a candidate has no package condition, not that adoption must enable it.
+- `baselines.<id>` — an optional config file copied into a target rather than enforced by a rule.
+  - `file` — path relative to the skill directory.
   - `target` — where the file lands in the target repository, often under another name: `prettier/prettierrc.json` becomes `.prettierrc.json`.
   - `applies` — the same shape as a preset `applies`.
 - `standards[]`
@@ -27,7 +27,7 @@ Read expectations uses `principles.md` beside the catalog. After editing a stand
   - `principle` — what to do instead and why, in the words an agent would use when the rule fires.
   - `scope` — one of the literals listed in `catalog.schema.ts`.
   - `origin` — where the standard came from.
-  - `enforcement` — optional. Omit it when the standard has no bundled mechanical check; the principle still applies during implementation, review, and adoption. Its absence makes no claim of tool enforcement. Do not add a syntax check for a decision that requires judgment.
+  - `enforcement` — optional. Omit it when the standard has no bundled mechanical check; the principle still applies during implementation, review, and adoption. Do not add a syntax check for a decision that requires judgment.
   - `enforcement.<ecosystem>` — when enforcement is present, an array for every ecosystem, keyed by the same names as `ecosystems`. `script` is the one exception: it holds the shell twin of a rule, for file types no ecosystem linter parses. Each column admits only its ecosystem's kinds and must be nonempty. The catalog supplies Node/JavaScript implementations and shell helpers; other stacks receive target-owned mappings during adoption, not placeholder columns or prebuilt language packages here.
 
 ## Enforcement kinds
@@ -38,15 +38,6 @@ Read expectations uses `principles.md` beside the catalog. After editing a stand
 | `plugin` | `package`, `rules`, `presets`, optional `typeChecked: true` | rule ids from an installed ESLint plugin; `typeChecked` marks rules enabled only by the preset's `typeChecked` option |
 | `script` | `file`, `languages` | a shell script covering file types ESLint does not parse |
 
-## Invariants
-
-`catalog.schema.ts` rejects on decode:
-
-- an empty enforcement array or a kind in the wrong column, such as a shell script under `javascript`.
-- an ecosystem with no `detect` files.
-- an `applies` naming no condition.
-- any key an enforcement kind does not define, and any value of the wrong type.
-
 ## Adding an entry
 
-For a standard with bundled enforcement, add the enforcement and the file it names in the same change. Verify the referenced paths, package versions and preset mappings, then run the applicable linter on the target repository. A standard without a bundled checker needs only its id, title, principle, scope, and origin. Non-Node adoption belongs in the target repository and does not require extending this schema or adding another language package.
+For a standard with bundled enforcement, add the enforcement and the file it names in the same change. Verify the referenced paths, package versions and preset mappings, then run the applicable linter on the target repository. A standard without a bundled checker needs only its id, title, principle, scope, and origin.

@@ -25,7 +25,7 @@ For a specific CI run or a host without a native PR monitor, use one [GitHub wat
 
 ## Tasks and sessions
 
-Keep the launcher’s completion handle; task, session and command IDs are not interchangeable. On timeout, resume the same operation and read its actual result before declaring completion. Keep the parent active unless completion is guaranteed to wake an ended turn.
+Task, session and command IDs are not interchangeable. On timeout, resume the same operation and read its actual result before declaring completion. Keep the parent active unless completion is guaranteed to wake an ended turn.
 
 For T3 delegated tasks, keep `taskId`. Completion wakes the parent, so don't poll a running task with `task_status`. For ordinary T3 threads, pin `runId` in `t3_thread_wait`, then read results with `t3_thread_read`; use `nextPosition` as `afterPosition` for incremental history.
 
@@ -39,6 +39,6 @@ Keep interactive prompts visible alongside saved logs; complete shared sign-in b
 
 ## Commands and agents
 
-Use tracked `Bash` with `run_in_background: true` when completion notifications exist; otherwise hold the foreground command and follow its exposed completion handle. Use `Agent` for authorized subagents; independent reviewers start fresh. Use `Monitor` only for repeated actionable events, respecting its lifetime and limits.
+Prefer tracked `Bash` with `run_in_background: true`. Use `Monitor` only for repeated actionable events.
 
 Schedule external-state checks only when authorized and no tracked completion covers them. Missing tools require reporting, not replacement installs or authentication changes.

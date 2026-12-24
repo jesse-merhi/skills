@@ -13,8 +13,6 @@ metadata:
 
 Start from the current prompt and the task it needs to solve. Preserve the user's settled decisions and deliberate edits.
 
-Define success, its evidence and the decisions reserved for the user.
-
 ## Say what you want, not how to do it
 
 State the outcome, the limits and what the agent couldn't know. Leave the method to the agent. For each line ask: would a capable agent get this right without it? If so, cut it.
@@ -35,13 +33,13 @@ For example, "Delegate every edit, including one-word typos" becomes "Delegate l
 
 Use ordinary words and concrete actions. Introduce unfamiliar steps before referring to them.
 
-Let the name and description explain the purpose and triggers. Start the body with useful guidance. Use numbered stages when order matters and examples when they clarify a decision. Keep templates flexible unless an interface requires exact structure. Write paragraphs without manual line wrapping.
+Let the name and description explain the purpose and triggers. Write paragraphs without manual line wrapping.
 
 For example: "Explain what changed, why it matters, and show the result." Caption proof with what happened before and what happens now, not just "base" and "PR."
 
 ## Give each instruction one home
 
-Read applicable skills and scoped AGENTS.md or CLAUDE.md instructions. Batch independent reads; consult linked documents when they govern the current decision. Resolve contradictions at their owner.
+Resolve contradictions at their owner.
 
 Link another owner's instruction where it applies; do not repeat its rules. Put guardrails beside the actions they govern. Keep short, routinely needed guidance inline. Route distinct workflows and substantial examples to references, saying when to read them. A separate skill needs a distinct job.
 
@@ -49,9 +47,7 @@ Record verified external origins, paths and known revisions in frontmatter metad
 
 ## Let tools handle mechanics
 
-Show runnable commands by their installed names; leave options to command help. Use existing tools before building helpers. Put detection, routing, counters, scoring, limits and supported settings in scripts or configuration; keep prose for decisions and non-obvious context.
-
-Describe the normal path before troubleshooting. Retain checks that prove the result or protect safety.
+Show runnable commands by their installed names. Put detection, routing, counters, scoring, limits and supported settings in scripts or configuration; keep prose for decisions and non-obvious context.
 
 ## Maintain the skill
 

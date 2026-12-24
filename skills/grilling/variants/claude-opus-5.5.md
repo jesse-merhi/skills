@@ -24,9 +24,7 @@ In each round, ask all questions that need the user's judgment and have settled 
 ➡️ <recommended answer>
 ```
 
-Wait for answers, update the tree, and repeat. For blocking environmental facts, send a bounded background subagent and continue with independent questions.
-
-Use `Agent` with `subagent_type: "investigator"`. Supply its objective, worktree and revision or source, scope, constraints, acceptance criteria, and evidence. Keep synthesis here. If unavailable, report it and investigate locally.
+Wait for answers, update the tree, and repeat. Establish blocking environmental facts in the background with `Agent` and `subagent_type: "investigator"`, and continue with independent questions. If unavailable, report it and investigate locally.
 
 Once you've visited every branch and the user has settled all their decisions, summarize the shared understanding, including routine choices and their assumptions. Ask the user to confirm it, then wait.
 
@@ -38,8 +36,8 @@ When the plan touches a repository or notes, ground the questions in current evi
 skill-collect-context --repo <checkout> --query "<topic>"
 ```
 
-The read-only helper finds the checkout, documents, code and configured Obsidian notes; use `--vault <path>` for another vault or `--limit` for more matches. Read relevant files and supplied notes; paths are not conclusions. If vault access fails, use an available connector or disclose the gap. The helper needs a Git checkout with at least one commit. For a notes-only plan or a new repository, read the files or notes directly.
+The read-only helper finds documents, code and configured Obsidian notes. If vault access fails, use an available connector or disclose the gap. The helper needs a Git checkout with at least one commit. For a notes-only plan or a new repository, read the files or notes directly.
 
-Check factual premises against code. If the evidence contradicts a proposal, explain the consequence and revise the recommendation as needed. Leave preference decisions with the user. Identify actors, domain terms, state changes, outcomes, invariants, overloaded names and contradictions before asking. Use concrete scenarios to test feasibility, failure cases, surprising dependencies, existing ADRs, vague acceptance criteria and the first useful delivery slice. For UI plans, establish audience, design direction, important states and viewports, and rendered proof. Divide a plan only when one session is impractical.
+Check factual premises against code. If the evidence contradicts a proposal, explain the consequence. Use concrete scenarios and settle the acceptance criteria and first useful delivery slice. For UI plans, also settle design direction, important states and viewports, and rendered proof. Divide a plan only when one session is impractical.
 
 Return the tightened plan, gaps and next questions with the inspected paths and the claims or contradictions they support. Use [ADR guidance](references/adr-format.md) to decide whether to offer an ADR and to write one after acceptance.

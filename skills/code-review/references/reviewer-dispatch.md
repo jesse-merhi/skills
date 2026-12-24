@@ -5,7 +5,7 @@ Read `AGENTS.md` (`Model turns`) for the models, and use the mode and effort fro
 Choose the role by the job. Both need a fresh, read-only session:
 
 - **Reviews** use the `findings-reviewer` role or profile with a findings-only brief.
-- **Advice**, from the council or a single oracle, uses the `oracle` role with the question and requests from `AGENTS.md` (`When unsure`). Never give an adviser the `findings-reviewer` role or a findings-only brief.
+- **Advice**, from the council or a single oracle, uses the `oracle` role. Give each adviser the same neutral question, evidence and constraints. Ask for the strongest case for and against, simpler alternatives including doing nothing, a recommendation and what would change it. Never give an adviser the `findings-reviewer` role or a findings-only brief.
 
 Then launch it:
 
@@ -29,8 +29,8 @@ Then launch it:
   ```
 - **Other harnesses.** Use a launcher that supports the same model, effort and fresh context. A native reviewer on a different model cannot fill a seat.
 
-Launch reviewers in parallel up to the concurrency limit, then start any remaining seats as slots open. Apply the single-reviewer fallback only in single-reviewer mode. Report any missing models.
+Launch reviewers in parallel. Apply the single-reviewer fallback only in single-reviewer mode. Report any missing models.
 
 Give each fresh reviewer the same stable commit or recorded patch, base, full diff, requirements, standards, reusable proof and the selected review lenses (both by default). Whenever the standards lens applies, ask in the brief how a simpler design could meet the same requirements and which safeguards it must preserve. When changed or new code could overlap with sibling or shared packages, name those packages so reviewers can check for cross-package duplication alongside the diff. Leave out implementation rationale, simplifier conclusions and prior findings. Never resume an implementer or an earlier reviewer or fork session history.
 
-Reviewers may run permitted read-only probes and fault checks in scratch copies. They do not spawn other reviewers. Keep the reviewed revision unedited until the round is complete and check each result as it arrives.
+Reviewers may run permitted read-only probes and fault checks in scratch copies. They do not spawn other reviewers. Keep the reviewed revision unedited until the round is complete.

@@ -19,15 +19,11 @@ metadata:
 
 # Design
 
-Start with the user's task and real content. Read existing screens, components, tokens, and any anti-references the brief or spec names; preserve the existing visual language unless the brief asks for a new direction, and avoid the anti-references.
+Preserve the product's visual language unless the brief asks for a new direction, and avoid any anti-references the brief or spec names.
 
-Make the primary content and action easy to find. Take cues for type, spacing and colour from the product or brief. For motion, describe what moves and what stays anchored, then inspect the rendered sequence between states.
+Build with realistic content and the relevant empty, loading, error, and narrow-screen states. Keep transitions calm without adding avoidable latency: reserve space for dynamic controls and chrome, keep previous valid content or options visible under subtle progress while refreshing or loading lazy views, and share one delay timer across chained loading steps so actions do not make the screen jump or flash blank. Warm a likely next view on intent only when you observe a loading problem there.
 
-For implementation, build a working slice with realistic content and relevant empty, loading, error, and narrow-screen states. Keep transitions calm without adding avoidable latency: reserve space for dynamic controls and chrome, keep previous valid content or options visible under subtle progress while refreshing or loading lazy views, and share one delay timer across chained loading steps so actions do not make the screen jump or flash blank. Warm a likely next view on intent only when you observe a loading problem there. Inspect and refine it.
-
-A review reports observed problems and suggestions, not edits. For implementation, use `frontend-ui-validation` or project-native UI checks; reuse applicable evidence.
-
-Show the actual interface and briefly explain consequential choices.
+A review reports observed problems and suggestions, not edits. For implementation, use `frontend-ui-validation` or project-native UI checks.
 
 ## References
 

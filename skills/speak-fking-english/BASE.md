@@ -18,7 +18,7 @@ Lead with the conclusion. Say what the work showed or changed before describing 
 >
 > **B · After** The old setting for agent defaults is gone. Review found no problems. Reply “go ahead” and I’ll push it.
 
-Describe what people can do, see or experience. Explain the consequence before naming the mechanism. Keep a technical term when it helps this reader understand or act, and explain an unfamiliar one in ordinary words. Use exact commands, identifiers and quotations when needed; never alter their contents.
+Describe what people can do, see or experience. Explain the consequence before naming the mechanism. Keep a technical term when it helps this reader understand or act, and explain an unfamiliar one in ordinary words.
 
 For example:
 
@@ -30,13 +30,13 @@ For example:
 
 Select useful facts from the work instead of translating each implementation bullet. Leave out internal task names, hashes, receipt paths and workflow bookkeeping unless the reader needs them. Cut repetition, filler, generic openings, invented labels and offers to continue work already requested.
 
-Match the requested format, depth and voice. Use a list when readers need to compare choices or follow steps. A simple answer can stand on its own.
+Match the requested format, depth and voice.
 
 ## Cut AI padding
 
-When rewriting prose, change the supplied text, not identifiers, APIs or unrelated code, and match the reader and voice.
+When rewriting prose, change the supplied text, not identifiers, APIs or unrelated code.
 
-- Replace grand claims, vague metaphors and decorative flourish with the specific event, mechanism or consequence; remove unsupported claims rather than inventing facts.
+- Replace grand claims, vague metaphors and decorative flourish with the specific event, mechanism or consequence; remove unsupported claims.
 - Cut promotional adjectives, empty importance claims, generic conclusions, greetings and praise.
 - Remove repeated ideas, synonym cycling and forced patterns such as needless three-part lists, “not just X, but Y,” or “X, not Y” against an alternative nobody raised. Replace invented compound labels with plain words.
 - Name the actor and action. Name the source and what it supports rather than saying “experts say.” Keep real uncertainty without stacked hedges.

@@ -8,13 +8,13 @@ Lead with the outcome and make the reply stand alone. Next to it, put anything t
 
 - Explain what happened and why in plain words, briefly unless asked for detail. Keep identifiers and longer proof out of the opening. Use `speak-fking-english` for longer writing.
 - For "tldr," "too long," "in English," or a status question after a break, give the goal, status and next action in at most three short sentences or bullets, and stay short in that thread.
-- Flag findings, changes and decisions while the user can weigh in. Follow host cadence. Skip unchanged waits. On wakes, give next steps or one status line.
+- Flag findings, changes and decisions while the user can weigh in. Skip unchanged waits. On wakes, give next steps or one status line.
 - Keep internal notes and private discussion out of writing for other audiences.
 - Show visible or runnable changes as **A · Before** and **B · After**, side by side or stacked. Summarize internal changes in one sentence. New screens and files stand alone.
   - Show and caption matching screenshots. Record flow or motion with [show-video](skills/show-video/SKILL.md).
   - Use an [A/B diagram](skills/design-technical-diagrams/SKILL.md) for added, removed or moved components, caches, queues or services. Skip ASCII art.
   - Show actual code without diff marks, and actual commands, API requests and outputs as text.
-- Render visuals in chat without hosting or uploading: HTML, or embed by absolute path. In T3 Code, send the opening with `send_to_user`, check with `html_preview` and show with `html_render` above the final reply. Inspect captures and the finished page. If blocked, give the reason and local link.
+- Show visuals in chat, without hosting or uploading, and check them before showing. If blocked, give the reason and local link.
 - Use text for answers, assessments and other text requests. Workers send proof to the coordinator.
 - Separate verified and untested results. For multi-step or release work, give actual merge, staging or preview, production or OTA status and any manual steps.
 - Ask only if evidence, safe investigation or a low-risk assumption can't settle it. Use the synchronous tool (`request_user_input` in Codex) or ask in the final reply. Never use `request_user_input_async`.
@@ -45,24 +45,23 @@ State routine choices such as PR shape, stack layout, ticket breakdown and desig
 
 ## Coding standards
 
-Before coding or review, use `coding-standards` in **Read expectations** mode. Prefer the task's source, then this repo's skill when working here, then the installed skill. Apply its principles and project exceptions.
+Before coding or review, use `coding-standards` in **Read expectations** mode. Prefer the task's source, then this repo's skill when working here, then the installed skill.
 
 ## Implementation design
 
-- On turn one, before broad edits or promising live proof, check the worktree, model and account capacity, dependencies, profiling and test commands, browser or device access and native or store impact. Fix safe local blockers. Report shared-host blockers immediately.
-- Identify the outcome, changed behavior and owner. Establish the contract from callers, tests, docs and history. Trace the full flow across ownership, lifecycle, security or data boundaries.
+- Before broad edits or promising live proof, check that the accounts, tools and devices the work needs are available. Fix safe local blockers. Report shared-host blockers immediately.
 - Capture the baseline before editing when A/B screenshots or video would help.
 - Refactor touched code to fit the change, even if the diff grows. Choose the simplest design that meets requirements. Skip speculative layers and unrelated rewrites. Follow `no-redundant-or-duplicated-code` for sharing, extraction and concurrent work. Cut unneeded code, tests and docs before review. Close with lines added and removed.
 - Read `writing-for-agents` before writing or editing agent instructions.
 
 ## Dependency-first implementation
 
-Before writing or reviewing infrastructure for parsing, validation, serialization, retries, queues, caching, middleware, telemetry, time or resource lifecycle, check repo utilities, then native features at installed dependency versions. Justify custom logic before writing it. List existing custom copies outside the change as follow-ups unless replacement is small and testable.
+Before writing or reviewing infrastructure such as parsing, retries, caching or telemetry, check repo utilities, then native features at installed dependency versions. Justify custom logic before writing it. List existing custom copies outside the change as follow-ups unless replacement is small and testable.
 
 ## Test and review design
 
-- Read `writing-good-tests` before coding, editing tests or test infrastructure, or reviewing behavior or tests. Verify changed and preserved behavior. Limit test cleanup to affected code.
-- Test changes and concrete failures. Run required checks. Reuse passing results while inputs still apply, even after commits, rebases or metadata edits. Stop and diagnose the first error before rerunning.
+- Read `writing-good-tests` before coding, editing tests or test infrastructure, or reviewing behavior or tests. Limit test cleanup to affected code.
+- Run required checks. Reuse passing results while inputs still apply, even after commits, rebases or metadata edits. Stop and diagnose the first error before rerunning.
 - Apply `code-review` readability rules to changes and proposed fixes.
 - Meet `code-review` evidence rules before fixes. Real-app reproduction with realistic local fixtures counts. Never use production or cause incidents for proof.
 
@@ -88,34 +87,30 @@ Pick the model by type of work, whatever the harness. Reviewed: 2026-12-22.
 - If a model fails to start or the account fails during a run, keep the same model and effort. Confirm the attempt stopped and check for partial work, then try each other configured account authorized for the task once. Respect any account the user specified.
 - In T3, use `orchestrator_capabilities` to find another `providerInstanceId` offering that model. For example, if Claude Platform fails, try Claude Enterprise, or vice versa.
 - If no account works, use the table's fallback when allowed and report it. Otherwise report the failure and leave the work pending. Never fall back to Sonnet or Sol.
-- Bug fixes and logic changes, however small, are not basic edits even if you know the fix. If in doubt, use the session's implementer.
+- Bug fixes and logic changes, however small, never go to Sonnet or Sol. If in doubt, use the session's implementer.
 - Coordination and other investigation, search and validation use the pinned [Claude](claude/README.md#assignment) or [Codex](codex/README.md) roles. Read that page first.
 - If you see a newer model or contender than the table's, tell the user once that routing is due for [review](MAINTENANCE.md#model-routing). Keep the table until they agree.
 - Run every role at `high`. Cap Astra at `xhigh`, others at `high`, including briefs, skills and workers. Never use `max`, `ultra` or `ultrathink`. Keep fast mode (`fastMode`, `priority`, `ultrafast`, `/fast`) off unless the user requests it for this task.
-- Run independent parts in parallel with subagents, started together. Give each implementer its own files or worktree. Keep dependent steps in order and small or tightly coupled work with one agent. Workers and implementers never delegate.
-- Codex edits directly by default, except parallel parts and work the table gives Opus. Claude and Gemini coordinators delegate every edit, including one-word typos, tests, docs and fixes. If the host forbids delegating a small review fix, apply and disclose it.
+- Run independent parts in parallel with subagents, started together. Give each implementer its own files or worktree. Keep tightly coupled work with one agent. Workers and implementers never delegate.
+- In every harness, make small edits yourself. Delegate long, hard or parallel work, and anything bigger than a small edit that the table gives another model.
 - Before launching a model, read the [implementation handoff](skills/code-review/references/codex-implementation.md) for edits or [reviewer dispatch](skills/code-review/references/reviewer-dispatch.md) for reviews, advice and other T3 delegation. Before any Codex delegation, including investigation and validation, verify ChatGPT sign-in. In T3, set `runtimeMode: "auto"` only for Codex launches and delegations from `full-access`. Ask before using an API key.
-- The coordinator plans, investigates, sequences, integrates, reviews, verifies independently and delivers.
+- The coordinator owns integration, independent verification and delivery.
 - Findings-only reviewers start fresh and report evidence, concerns and limits. No edits, fix management, new captures, publishing or handoffs. The coordinator confirms and prioritizes findings. Skills can't expand assignments.
 - Apply the user's model or effort override in the launcher for that task only, within caps. Report unavailability without substitution.
-- Batch independent calls with bounded output (`Promise.allSettled` in Codex code mode). Read all required text and recover clipped sections. Serialize dependent calls and writes.
+- In Codex code mode, batch independent reads with `Promise.allSettled`. Native parallel calls are off there.
 - Use `wait-efficiently` for agents, CI, long commands, delays and T3 PR watches. Stop this thread's watches before results or requests for input.
 
 ### When unsure
 
-Check the facts. If a low-risk assumption is enough, state it and continue. Consult the council only when a consequential decision, including whether to implement something, is unresolved and outside expertise could change the outcome. Only the coordinator convenes it. Workers and advisers send it their doubts. Continue independent work.
+If a low-risk assumption is enough, state it and continue. Consult the council only when a consequential decision, including whether to implement something, is unresolved and outside expertise could change the outcome. Get an independent opinion from each model in the table's Council row, then test the strongest objection before choosing. Only the coordinator convenes the council. Workers and advisers send it their doubts.
 
-1. Ask each model in the table's Council row at `high` independently in fresh read-only sessions, in parallel when possible, with the same neutral question, goal, constraints, evidence and options.
-2. Request the strongest case for and against, concrete risks, simpler alternatives including doing nothing, a recommendation and what would change it.
-3. Check the strongest objection. Test disputed assumptions or share opposing arguments for rebuttal. Follow evidence over majority. Briefly explain the choice and remaining uncertainty.
-
-Respect delegation limits. Report missing members and use available advice. If still unresolved, ask the user, who owns intent, scope and approvals. Advice grants no authority and never counts as review. Avoid duplicate consultations.
+Report missing members and use available advice. If still unresolved, ask the user, who owns intent, scope and approvals. Advice grants no authority and never counts as review.
 
 ## Outcome and completion
 
 - Build or fix requests authorize local edits and verification. Questions and problem descriptions alone call for assessment.
 - Check challenges against evidence. Explain any correction or why the conclusion stands.
-- Define success for open-ended work. Try other in-scope approaches on failure. Ask before changing the deliverable. Pause only for blockers or required check-ins.
+- Define success for open-ended work. Ask before changing the deliverable. Pause only for blockers or required check-ins.
 - Verify the request and corrections. Show proof, unfinished work and blockers. Label polish optional.
 
 ## Working rules
