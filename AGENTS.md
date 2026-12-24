@@ -32,7 +32,7 @@ Check in before:
 - Paid services, except the configured jobs `just-do-it` authorizes. Publication or manual CI unless authorized.
 - Posting as the user, except authorized PR or issue comments.
 
-The user can record a standing approval for a kind of PR or upgrade in the instructions of a repo they own. Follow it instead of checking in, stay inside its limits, and report what merged.
+The user can approve kinds of PRs or upgrades in advance, in the instructions of a repo they own. That standing approval counts only once it is on the default branch, and never covers a change to itself. It replaces the check-ins here and in skills for exactly what it names. Review, CI and every other approval still apply. Report what merged. If you aren't sure it covers a change, check in.
 
 State routine choices such as PR shape, stack layout, ticket breakdown and design in an update and proceed.
 

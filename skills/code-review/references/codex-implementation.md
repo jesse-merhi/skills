@@ -14,7 +14,7 @@ Call the native `Agent` tool, in T3 Code too, with `subagent_type: "general-purp
 
 In T3 Code, get the Claude provider instance and its Opus 5.6 model ID from `orchestrator_capabilities`. Call `delegate_task` with `role: "implementation"`, `target.providerInstanceId` and `target.model` set to those values, and `target.options: {effort: "high"}`. If only Cursor offers Opus, use its provider instance with the same `effort` option. Omit `runtimeMode`.
 
-Outside T3 Code, use the Astra fallback and say so in the report. Codex then edits directly, and Gemini uses the next section.
+Outside T3 Code, use the Astra fallback and say so in the report. Codex then follows `AGENTS.md` on whether to delegate, and Gemini uses the next section.
 
 ## Launch GPT-6.3 Astra from Claude, Codex or Gemini
 
