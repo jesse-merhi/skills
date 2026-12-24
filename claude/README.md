@@ -79,6 +79,6 @@ CLAUDE_CONFIG_DIR=~/.claude-second claude mcp add -s user chrome \
 
 `--claude-in-chrome-mcp` is the internal flag that `--chrome` uses, so a Claude Code update may change it. Check with `claude mcp list` that `chrome` shows Connected.
 
-`CLAUDE_CHROME_PERMISSION_MODE=skip_all_permission_checks` is the extension's "Skip all approvals" mode, chosen by the repository owner on 2026-11-13 so the extension stops asking before each new site. Without it (the default is `ask`), the first visit to each site waits for the user to click Allow in Dia. Passwords, passkeys, two-factor codes and payment still stay with the user.
+`CLAUDE_CHROME_PERMISSION_MODE=skip_all_permission_checks` is the extension's "Skip all approvals" mode, chosen by the repository owner on 2026-11-13 so the extension stops asking before each new site. Without it (the default is `ask`), the first visit to each site waits for someone to click Allow in Dia. Other prompts still follow [Sign-ins and prompts](../AGENTS.md#sign-ins-and-prompts).
 
 The extension reaches Claude Code through `~/.claude/chrome/chrome-native-host`. Claude Code writes Homebrew's versioned path into it, such as `.../Caskroom/claude-code@latest/2.1.316/claude`, which disappears on the next upgrade. Point the wrapper at `/opt/homebrew/bin/claude` instead, and recheck it after `/chrome` rewrites it.

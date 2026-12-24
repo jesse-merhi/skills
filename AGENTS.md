@@ -32,7 +32,13 @@ Check in before:
 - Paid services, except the configured jobs `just-do-it` authorizes. Publication or manual CI unless authorized.
 - Posting as the user, except authorized PR or issue comments.
 
-State routine choices such as PR shape, stack layout, ticket breakdown and design in an update and proceed. Passwords, passkeys, two-factor codes and payment confirmation stay with the user.
+State routine choices such as PR shape, stack layout, ticket breakdown and design in an update and proceed.
+
+### Sign-ins and prompts
+
+- On the Mac Studio, handle sudo, Mac password boxes, browser permissions, sign-ins, passkeys and consent pages your task needs. Never reveal a password. Decline prompts your task didn't cause. Stop for payments, CAPTCHAs and codes sent to the user's phone.
+- There, `agent-access status` prints `on`. Use `sudo -n` for sudo and `agent-access fill --expect "<text in the box>"` for a Mac password box. Before connecting `dia` MCP, run `agent-access allow-dia` in the background and wait for it to print "Ready". If it starts late, it refuses. For the rest, see `agent-access --help`.
+- On other machines, pause at browser permission, password, passkey, two-factor, CAPTCHA, payment and new OAuth consent prompts. Ask the user to handle them there and wait for confirmation.
 
 ## Coding standards
 
@@ -131,11 +137,8 @@ Before editing Effect code, read all of `node_modules/effect/AGENTS.md`. Check A
 
 ## Browser work in T3 Code
 
-Use T3's `preview_*` for public browsing, shopping and forms, even if the user wants to watch or take over. Use Dia if the user requests it, the task needs their profile, account or sign-in, or T3's browser is unavailable. Before using Dia, read the [browser guide](browser-work.md).
-
-- At a browser permission, password, passkey, two-factor, CAPTCHA, payment or new OAuth consent prompt, pause, ask the user to handle it in that browser and wait for confirmation.
-- If they want to submit a form themselves, verify the fields and leave the filled tab open.
+Use T3's `preview_*` for public browsing, shopping and forms, even if the user wants to watch or take over. Use Dia if the user requests it, the task needs their profile, account or sign-in, or T3's browser is unavailable. Before using Dia, read the [browser guide](browser-work.md). Follow [Sign-ins and prompts](#sign-ins-and-prompts). If the user wants to submit a form themselves, verify the fields and leave the filled tab open.
 
 ## Claude Code
 
-Outside T3, use Claude Chrome with the pause rules above and this [guide](browser-work.md#claude-code-outside-t3-code). If unavailable, report the blocker. Don't install another browser harness, change authentication or bypass connection consent. The UI implementer follows `frontend-ui-validation`. Reviewers and proof-pack authors reuse its evidence.
+Outside T3, use Claude Chrome with the [Sign-ins and prompts](#sign-ins-and-prompts) rules and this [guide](browser-work.md#claude-code-outside-t3-code). If unavailable, report the blocker. Don't install another browser harness, change authentication or bypass connection consent, except as those rules allow. The UI implementer follows `frontend-ui-validation`. Reviewers and proof-pack authors reuse its evidence.
