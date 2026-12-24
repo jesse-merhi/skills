@@ -1,0 +1,505 @@
+#!/usr/bin/env python3
+"""Run Godot safely beside other agents, film it, and prepare blind viewings.
+
+Runs from every project on this computer share a fixed number of places and wait
+up to 15 minutes for their turn. Nothing Godot started outlives a run, however the run ends."""
+import argparse
+from contextlib import suppress
+import fcntl
+import glob
+import json
+import math
+import os
+from pathlib import Path
+import pwd
+import random
+import re
+import select
+import shutil
+import signal
+import subprocess
+import sys
+import tempfile
+import time
+
+# Claude's sandbox lets every session write here, and Codex's lets it write anywhere in /tmp.
+SHARED = Path(os.environ.get("GAME_DEV_SHARED", "/tmp/claude"))
+PLACES = max(1, int(os.environ.get("GAME_DEV_PLACES", (os.cpu_count() or 4) // 4)))
+FRONT = os.getpid()
+FFMPEG_LIMIT = 900
+QUIET = 10
+PATIENCE = 900
+ERRORS = re.compile(r"SCRIPT ERROR|Parse Error|^ERROR:")
+COLOURS = re.compile(r"\x1b\[[0-9;]*m")
+# Three by five dots a character, because Homebrew's ffmpeg comes without drawtext.
+DIGITS = dict(zip("0123456789. ", (
+    "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001", "111100111001111",
+    "111100111101111", "111001001001001", "111101111101111", "111101111001111", "000000000000010", "0" * 15)))
+FIRST_QUESTION = ("Watch each film. For each number, say what happens, in order: who does what to whom, and how each of them "
+                  "is different afterwards. Say when you are guessing.")
+SECOND_QUESTION = ("Now go through each film frame by frame. List everything that passes through something else, floats, slides, "
+                   "pops, jumps, misses what it should touch, bends in a way it couldn't, or happens without a visible cause. "
+                   "Give the film's number and the time.")
+signals = []
+
+
+class Stopped(Exception):
+    def __init__(self, code, reason):
+        super().__init__(reason)
+        self.code = code
+
+
+def say(text):
+    print(f"game-dev: {text}", file=sys.stderr, flush=True)
+
+
+def check_interrupted():
+    if signals:
+        raise Stopped(130, f"stopped by {signal.Signals(signals[0]).name}")
+    if os.getppid() != FRONT:
+        raise Stopped(130, "stopped, because whoever started it is gone")
+
+
+def survivors(marker, process):
+    """What the run started that is still alive, as targets for kill, and whether anything is."""
+    found = set()
+    if process:
+        process.poll()
+        with suppress(OSError):
+            os.killpg(process.pid, 0)
+            found.add(-process.pid)
+    with open(marker) as probe:
+        with suppress(BlockingIOError):
+            fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return found, bool(found)
+    lsof = shutil.which("lsof") or "/usr/sbin/lsof"
+    with suppress(OSError):
+        found.update(map(int, subprocess.run([lsof, "-t", str(marker)], capture_output=True, text=True).stdout.split()))
+    return found, True
+
+
+def end_all(marker, process=None):
+    for number in (signal.SIGTERM, signal.SIGKILL):
+        until, told = time.monotonic() + 3, set()
+        while time.monotonic() < until:
+            targets, any_left = survivors(marker, process)
+            if not any_left:
+                return
+            for target in targets - told:
+                with suppress(OSError):
+                    os.kill(target, number)
+            told |= targets
+            time.sleep(0.05)
+    say("warning: something this run started could not be stopped")
+
+
+def supervise(command, work, limit, hear, echo=False, env=None):
+    """Runs a command to its end and returns its exit code, once nothing it started is left.
+
+    Once `hear` has returned true for a line, the command is stopped as soon as it goes quiet."""
+    # Godot's OS.create_process puts children in sessions of their own, out of reach of the process group. They still
+    # inherit this locked file, so the lock says whether any are left and lsof says which.
+    marker = work / "alive"
+    with open(marker, "w") as held:
+        fcntl.flock(held, fcntl.LOCK_SH)
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   env=env, start_new_session=True, pass_fds=[held.fileno()])
+    pipe, pending, until = process.stdout.fileno(), b"", time.monotonic() + limit
+    broken, last_heard = False, time.monotonic()
+
+    def read(patience):
+        nonlocal pending, broken, last_heard
+        data = os.read(pipe, 65536) if select.select([pipe], [], [], patience)[0] else b""
+        if data:
+            last_heard = time.monotonic()
+        if echo and data:
+            try:
+                sys.stdout.buffer.write(data)
+                sys.stdout.buffer.flush()
+            except BrokenPipeError:  # such as `| head`, which shouldn't change the verdict
+                os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+        *lines, pending = (pending + data).split(b"\n")
+        for line in lines:
+            broken = hear(line.decode(errors="replace")) or broken
+        return data
+
+    try:
+        while process.poll() is None:
+            check_interrupted()
+            if time.monotonic() > until:
+                raise Stopped(124, f"still running after {limit:g} s")
+            if broken and time.monotonic() - last_heard > QUIET:
+                raise Stopped(1, f"went quiet for {QUIET} s after a script error, so it was stopped")
+            if not read(0.1):
+                time.sleep(0.02)
+    finally:
+        end_all(marker, process)
+        while read(0):
+            pass
+        hear(pending.decode(errors="replace"))
+    return process.returncode if process.returncode >= 0 else 128 - process.returncode
+
+
+def wait_for(ready, what):
+    began = None
+    while not (result := ready()):
+        if began is None:
+            began = time.monotonic()
+            say(f"waiting for {what}")
+        # Two checks that each hold some places and wait for more would otherwise wait for each other for ever.
+        if time.monotonic() - began > PATIENCE:
+            raise Stopped(1, f"no place came free, after waiting {PATIENCE} s for {what}")
+        check_interrupted()
+        time.sleep(0.25)
+    return result
+
+
+def lock_one(names):
+    """Locks one of these for this process, or none. The system lets go when the process is gone, however that happens."""
+    folder = SHARED / "game-dev"
+    for name in names:
+        try:
+            folder.mkdir(parents=True, exist_ok=True)
+            lock = open(folder / name, "a")
+        except OSError as error:
+            raise Stopped(1, f"cannot take turns with other runs: {error}. Allow writing to {folder}") from error
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            return lock
+        except BlockingIOError:
+            lock.close()
+
+
+def find_godot():
+    found = shutil.which("godot")
+    if not found:
+        raise Stopped(1, "there is no godot on PATH")
+    # A login shell can put Homebrew's link to the app before the launcher that keeps windows behind others.
+    launcher = Path(pwd.getpwuid(os.getuid()).pw_dir, ".local/bin/godot")
+    return str(launcher) if ".app/" in os.path.realpath(found) and os.access(launcher, os.X_OK) else found
+
+
+def private_home(work):
+    home = work / "home"
+    support = "Library/Application Support/Godot" if sys.platform == "darwin" else ".local/share/godot"
+    (home / support).mkdir(parents=True)
+    # Godot asks the system for these, and saving a screenshot there fails if they are missing.
+    for name in ("Desktop", "Documents", "Downloads", "Movies", "Music", "Pictures"):
+        (home / name).mkdir()
+    # HOME may itself be a private one already.
+    templates = Path(pwd.getpwuid(os.getuid()).pw_dir, support, "export_templates")
+    if templates.is_dir():
+        (home / support / "export_templates").symlink_to(templates)
+    # macOS looks up those folders through CFFIXED_USER_HOME, and Linux through XDG_*.
+    env = {name: value for name, value in os.environ.items() if not name.startswith("XDG_")}
+    return dict(env, HOME=str(home), CFFIXED_USER_HOME=str(home))
+
+
+def before_separator(arguments):
+    """Godot's own arguments, without those meant for the game."""
+    return arguments[:next((i for i, word in enumerate(arguments) if word in ("--", "++")), len(arguments))]
+
+
+def warn_about_threads(arguments):
+    folder = arguments[arguments.index("--path") + 1] if "--path" in arguments[:-1] else "."
+    project = Path(folder, "project.godot")
+    if project.is_file() and not re.search(r"^worker_pool/max_threads(\.editor)?=", project.read_text(errors="replace"), re.M):
+        say(f"warning: {project} doesn't limit worker threads, so every Godot process starts one per core. "
+            "Add worker_pool/max_threads.editor=2 under [threading]")
+
+
+def run_godot(options, arguments, work):
+    """Returns the exit code and what was wrong, which is nothing if it passed."""
+    godot = find_godot()
+    own = before_separator(arguments)
+    warn_about_threads(own)
+    exporting = any(word.startswith("--export-") for word in own)
+    if exporting:
+        # Godot unpacks exports to fixed names in the user's temporary folder, whatever TMPDIR says.
+        place = wait_for(lambda: lock_one(["export"]), "another export to finish")
+    else:
+        place = wait_for(lambda: lock_one(f"place-{number}" for number in range(PLACES)), f"one of {PLACES} places to run Godot")
+    env = None if exporting or options.keep_home else private_home(work)
+    errors, met = [], not options.expect
+
+    def hear(line):
+        nonlocal met
+        line = COLOURS.sub("", line)
+        met = met or options.expect in line
+        if ERRORS.search(line) and not any(allowed.search(line) for allowed in options.allow):
+            errors.append(line.strip())
+            # The error may have cut off the function that was going to quit. A film still wants its remaining frames.
+            return options.command == "run" and re.search("SCRIPT ERROR|Parse Error", line)
+
+    problems = []
+    options.began = time.monotonic()
+    with place:
+        try:
+            code = supervise([godot, *arguments], work, options.limit, hear, echo=True, env=env)
+            if code:
+                problems.append(f"Godot exited with {code}")
+        except Stopped as stopped:
+            code = stopped.code
+            problems.append(str(stopped))
+    if errors:
+        problems.append(f"{len(errors)} error line{'s' * (len(errors) > 1)}, first: {errors[0]}")
+    if not met:
+        problems.append(f"never printed {options.expect!r}")
+    return code or int(bool(problems)), problems
+
+
+def ffmpeg(work, *arguments):
+    heard = []
+    if supervise(["ffmpeg", "-hide_banner", "-nostdin", "-y", *map(str, arguments)], work, FFMPEG_LIMIT, heard.append):
+        raise Stopped(1, "ffmpeg failed: " + " / ".join([line for line in heard if line][-3:]))
+    return "\n".join(heard)
+
+
+def encode(work, source, target):
+    """An H.264 copy that plays anywhere and says nothing about where it came from."""
+    ffmpeg(work, "-i", source, "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
+           "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p",
+           "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
+           "-c:v", "libx264", "-crf", "18", "-threads", "4", "-c:a", "aac", "-b:a", "160k",
+           "-fflags", "+bitexact", "-flags", "+bitexact", "-movflags", "+faststart", target)
+
+
+def write_labels(path, start, count, rate):
+    """Raw grey frames that show the time of each still. Returns their size."""
+    dot, length = 4, len(f"{start + count / rate:.2f}")
+    with open(path, "wb") as file:
+        for number in range(count):
+            text = f"{start + number / rate:.2f}".rjust(length)
+            for row in range(-1, 6):
+                dots = "0" + "".join((DIGITS[char][row * 3:row * 3 + 3] if 0 <= row < 5 else "000") + "0" for char in text)
+                file.write(b"".join((b"\xff" if on == "1" else b"\0") * dot for on in dots) * dot)
+    return f"{(4 * length + 1) * dot}x{7 * dot}"
+
+
+def write_sheets(work, film, wanted_rate=None, start=None, end=None, crop=None):
+    """Writes contact sheets of a film or a part of it beside the film, and warns if it is black or doesn't move."""
+    probed = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                             "stream=width,height:format=duration", "-of", "json", str(film)], capture_output=True, text=True)
+    try:
+        found = json.loads(probed.stdout)
+        width, height, length = found["streams"][0]["width"], found["streams"][0]["height"], float(found["format"]["duration"])
+    except (ValueError, LookupError) as error:
+        raise Stopped(1, f"{film} is not a film that ffmpeg can read: {probed.stderr.strip()}") from error
+    part = "" if (start, end) == (None, None) else f"-{start or 0:g}s-{length if end is None else end:g}s"
+    start, end = start or 0, length if end is None else end
+    if not 0 <= start < end <= length:
+        raise Stopped(1, f"{start:g} to {end:g} s is not a stretch of {film.name}, which is {length:.2f} s long")
+    length, cut = end - start, "null"
+    if crop:
+        wide, high, left, top = crop
+        if not (wide and high and left + wide <= width and top + high <= height):
+            raise Stopped(1, f"a crop of {wide}x{high} at {left},{top} is not inside {film.name}, which is {width}x{height}")
+        width, height, cut = wide, high, f"crop={wide}:{high}:{left}:{top}:exact=1"
+        part += f"-{wide}x{high}+{left}+{top}"
+    across = 4 if height <= width * (2 if crop else 1) else 8
+    still = 1600 // across - 4
+    tall = max(2, round(still * height / width))
+    down = max(1, 1600 // (tall + 4))
+    rate = wanted_rate or min(5, 8 * across * down / length)
+    count = math.ceil(round(length * rate, 6))
+    rows = math.ceil(count / across)
+    down = math.ceil(rows / math.ceil(rows / down))  # equal sheets, rather than a last one that is mostly empty
+    size = write_labels(work / "labels", start, count + 2, rate)
+    names = f"{glob.escape(film.stem + part)}-sheet-[0-9][0-9].jpg"
+    for old in film.parent.glob(names):
+        old.unlink()
+    heard = ffmpeg(
+        work, "-i", film, "-f", "rawvideo", "-pixel_format", "gray", "-video_size", size, "-framerate", rate, "-i", work / "labels",
+        "-filter_complex",
+        f"[0:v:0]setpts=PTS-STARTPTS,trim=end={end},split[whole][small];"
+        f"[whole]trim=start={start},blackdetect=d=0.01:pix_th=0.1:pic_th=0.98,freezedetect=n=0.0001:d=1[checked];"
+        # Rounding up shows the last frame at or before the time on the label, never a later one.
+        f"[small]setpts=PTS-{start}/TB,{cut},fps={rate}:round=up:start_time=0,scale={still}:{tall}[stills];"
+        f"[stills][1:v]overlay=0:0:shortest=1,tile={across}x{down}:padding=4[sheets]",
+        "-map", "[checked]", "-f", "null", "-",
+        "-map", "[sheets]", "-fps_mode", "passthrough", "-q:v", "3", str(film.with_name(film.stem + part)).replace("%", "%%") + "-sheet-%02d.jpg")
+    for begins, stops in re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", heard):
+        say(f"warning: {film.name} is black from {float(begins):.2f} to {float(stops):.2f} s")
+    ends = re.findall(r"freeze_end: ([\d.]+)", heard)
+    for index, begins in enumerate(re.findall(r"freeze_start: ([\d.]+)", heard)):
+        say(f"warning: nothing moves in {film.name} from {float(begins):.2f} to {float([*ends, end][index]):.2f} s")
+    return sorted(film.parent.glob(names))
+
+
+def film_command(options, arguments, work):
+    film, code, problems = options.film.absolute(), 0, []
+    if arguments is not None:
+        movie = work / "movie.avi"
+        code, problems = run_godot(options, ["--write-movie", str(movie), "--fixed-fps", str(options.fps), *arguments], work)
+        if code in (124, 130):
+            return code, [*problems, "no film was made, and --quit-after FRAMES would end one" if code == 124 else "no film was made"]
+        if not movie.exists():
+            return code or 1, [*problems, "Godot wrote no film"]
+        film.parent.mkdir(parents=True, exist_ok=True)
+        encode(work, movie, work / "film.mp4")
+        shutil.move(work / "film.mp4", film)
+    sheets = write_sheets(work, film, options.sheet_fps, options.start, options.end, options.crop)
+    print(film, *sheets, sep="\n", flush=True)
+    return code, problems
+
+
+def blind_command(options, work):
+    films = [film.absolute() for film in options.films]
+    if any(film.parent.name.startswith("films-") for film in films):
+        raise Stopped(1, "these belong to a round somebody may have seen. Start again from the original films")
+    random.SystemRandom().shuffle(films)
+    keys = SHARED / "game-dev/keys"
+    keys.mkdir(parents=True, exist_ok=True)
+    folder = Path(tempfile.mkdtemp(prefix="films-", dir=SHARED))
+    answers = {f"{number:02}": str(film) for number, film in enumerate(films, 1)}
+    for number, film in answers.items():
+        encode(work, film, folder / f"{number}.mp4")
+        write_sheets(work, folder / f"{number}.mp4")
+    key = keys / f"{folder.name}.json"
+    with open(key, "x") as file:
+        json.dump(answers, file, indent=2)
+    print(f"For viewers, and nothing else: {folder}\nAnswer key, which no viewer may see: {key}\n\n"
+          f"Ask first:\n{FIRST_QUESTION}\n\nAsk once the first answer is written down:\n{SECOND_QUESTION}", flush=True)
+    return 0, []
+
+
+def pattern(text):
+    try:
+        return re.compile(text)
+    except re.error as error:
+        raise argparse.ArgumentTypeError(f"{text!r} is not a regular expression: {error}") from error
+
+
+def rectangle(text):
+    if not re.fullmatch(r"\d+:\d+:\d+:\d+", text):
+        raise argparse.ArgumentTypeError(f"{text!r} is not WIDTH:HEIGHT:X:Y")
+    return tuple(map(int, text.split(":")))
+
+
+def parse(argv):
+    arguments = None
+    if "--" in argv:
+        argv, arguments = argv[:argv.index("--")], argv[argv.index("--") + 1:]
+    parser = argparse.ArgumentParser(
+        prog="game-dev", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=f"""GAME_DEV_PLACES changes how many runs go at once on this computer, now {PLACES}. It counts only if every run has the same.
+GAME_DEV_SHARED changes the folder for locks and blind viewings, now {SHARED}.""")
+    commands = parser.add_subparsers(dest="command", required=True)
+
+    def command(name, about, usage, text):
+        return commands.add_parser(name, help=about, usage=usage, description=text, allow_abbrev=False,
+                                   formatter_class=argparse.RawDescriptionHelpFormatter)
+
+    run = command("run", "run Godot and fail on script errors", "game-dev run [options] -- GODOT-ARGUMENTS", """\
+Runs godot with a throwaway HOME, so user:// starts empty, and passes its output on. Exits with 1 if Godot printed
+SCRIPT ERROR, Parse Error or a line starting ERROR:, even if Godot itself exited with 0. Stops early, also with 1, if
+Godot prints nothing for 10 s after either of the first two. Exits with 124 at the limit,
+130 if interrupted, and otherwise with Godot's own code. The last line on stderr is the verdict. Exports keep the real
+HOME, for signing, and go one at a time. Scripts run with --script often end with an error about resources still in use,
+which is harmless: --allow "resources still in use at exit".
+
+  game-dev run --expect "all passed" -- --headless --path game --script res://tests/all.gd""")
+    film = command("film", "film a game, or make contact sheets of a film",
+                   "game-dev film OUT.mp4 [options] -- GODOT-ARGUMENTS\n       game-dev film EXISTING-FILM [--sheet-fps N] [--from S] [--to S] [--crop W:H:X:Y]", """\
+Runs Godot as `run` does and films it with a stepped clock, so a busy computer drops no frames. Replaces OUT.mp4, and
+puts contact sheets beside it with the time in seconds on every still. Black and motionless stretches are warnings.
+The game has to end by itself or with --quit-after FRAMES. Without --, it makes sheets of a film that already exists,
+and replaces its earlier full ones. Sheets of a part, made with --from, --to or --crop, have names of their own and
+leave the full ones alone. Their labels still show the time in the whole film.
+
+  game-dev film build/jump.mp4 -- --path game --quit-after 180 res://scenes/jump.tscn
+  game-dev film build/jump.mp4 --from 1.5 --to 2.5 --sheet-fps 15 --crop 320:240:480:400""")
+    film.add_argument("film", type=Path, metavar="FILM")
+    film.add_argument("--fps", type=int, default=30, help="frames a second in the film (default 30)")
+    film.add_argument("--sheet-fps", type=float, metavar="N",
+                      help="stills a second (default 5, or fewer for a long film, to keep to 8 sheets)")
+    film.add_argument("--from", type=float, dest="start", metavar="SECONDS", help="existing films: start the sheets here")
+    film.add_argument("--to", type=float, dest="end", metavar="SECONDS", help="existing films: end the sheets here")
+    film.add_argument("--crop", type=rectangle, metavar="WIDTH:HEIGHT:X:Y",
+                      help="existing films: show only this part of the picture, enlarged, in pixels of the film")
+    for each in (run, film):
+        each.add_argument("--limit", type=float, default=300, metavar="SECONDS", help="stop Godot after this long (default 300)")
+        each.add_argument("--expect", metavar="TEXT", help="fail unless a line of output contains this")
+        each.add_argument("--allow", type=pattern, action="append", default=[], metavar="REGEX",
+                          help="ignore error lines that match, for known harmless ones (repeatable)")
+        each.add_argument("--keep-home", action="store_true", help="use your real HOME, with its saved games and settings")
+    blind = command("blind", "prepare films for viewers who mustn't know what they show", "game-dev blind FILM...", """\
+Copies films under shuffled numbers, with contact sheets, to a new folder under GAME_DEV_SHARED that says nothing about
+the game. Prints that folder, where the answer key is, and the two questions to ask. Every call makes a new round.
+Trim the films first so that nothing in them names the game: a film of the real game often starts on its title screen.
+Take care that viewers get only the folder, and that they haven't seen the project.
+
+  game-dev blind build/jump.mp4 build/fall.mp4""")
+    blind.add_argument("films", type=Path, nargs="+", metavar="FILM")
+
+    options = parser.parse_args(argv)
+    if options.command == "run" and not arguments:
+        run.error("put Godot's arguments after --")
+    if options.command == "blind" and arguments is not None:
+        blind.error("blind takes only films")
+    if options.command == "film" and arguments is not None:
+        if options.film.suffix.lower() != ".mp4":
+            film.error("the film has to be an .mp4")
+        if (options.start, options.end, options.crop) != (None, None, None):
+            film.error("--from, --to and --crop are for sheets of a film that exists. Film first, then ask for them without --")
+        own = before_separator(arguments)
+        if "--headless" in own or ("--display-driver", "headless") in zip(own, own[1:]):
+            film.error("Godot can't render without a window on macOS, so a headless film would be empty. Leave out --headless")
+        if {"--write-movie", "--fixed-fps"} & set(own):
+            film.error("leave out --write-movie and --fixed-fps. This adds both, and --fps sets the rate")
+    elif options.command != "run":
+        missing = [str(path) for path in getattr(options, "films", None) or [options.film] if not path.is_file()]
+        if missing:
+            parser.error(f"no such film: {', '.join(missing)}")
+    if options.command != "run" and not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
+        parser.error("films need ffmpeg and ffprobe on PATH")
+    return options, arguments
+
+
+def work_through(options, arguments, work):
+    """Does what was asked, and prints the verdict."""
+    options.began = time.monotonic()
+    try:
+        if options.command == "run":
+            code, problems = run_godot(options, arguments, work)
+        elif options.command == "film":
+            code, problems = film_command(options, arguments, work)
+        else:
+            code, problems = blind_command(options, work)
+    except Stopped as stopped:
+        code, problems = stopped.code, [str(stopped)]
+    say(f"{'FAIL' if code else 'pass'} in {time.monotonic() - options.began:.1f} s{': ' * bool(problems)}{'; '.join(problems)}")
+    return code
+
+
+def main():
+    owner = os.getppid()
+    options, arguments = parse(sys.argv[1:])
+    for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        signal.signal(number, lambda received, _: signals.append(received))
+    work = Path(tempfile.mkdtemp(prefix="game-dev-"))
+    (work / "alive").touch()
+    # Nothing can catch SIGKILL. So a second process, in a session that a kill of this one's group doesn't reach, does
+    # the work, and cleans up when it sees that this one is gone.
+    worker = os.fork()
+    if not worker:
+        os.setsid()
+        try:
+            return work_through(options, arguments, work)
+        finally:
+            shutil.rmtree(work, ignore_errors=True)
+    while not (ended := os.waitpid(worker, os.WNOHANG))[0]:
+        if signals or os.getppid() != owner:
+            os.kill(worker, signals[0] if signals else signal.SIGTERM)
+        time.sleep(0.05)
+    status = ended[1]
+    if os.WIFEXITED(status):
+        return os.WEXITSTATUS(status)
+    end_all(work / "alive")
+    shutil.rmtree(work, ignore_errors=True)
+    say(f"FAIL: the process that watched Godot was killed by signal {os.WTERMSIG(status)}")
+    return 1
+
+
+if __name__ == "__main__":
+    sys.exit(main())

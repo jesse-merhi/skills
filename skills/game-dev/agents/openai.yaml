@@ -1,0 +1,4 @@
+interface:
+  display_name: "Game development"
+  short_description: "Build, animate, film and check games"
+  default_prompt: "Use $game-dev to make this change to the game. Read the owner's decisions first, film the real game and list every fault you see before calling it done."
