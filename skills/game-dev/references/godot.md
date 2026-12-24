@@ -12,7 +12,7 @@ Each of these has cost a real game time. Read the section for what you're about 
 - **Headless windows are 64 pixels wide.** Scale mouse positions and movement to the game's own size.
 - **Sounds still playing at quit look like leaks.** Stop the players and wait briefly before quitting.
 - **Quitting abruptly can lose saves.** Send the window-close notification (`NOTIFICATION_WM_CLOSE_REQUEST`) so the game can finish saving.
-- **Saves mix between worktrees.** Give every run its own user data. `game-dev` does this unless you pass `--keep-home`.
+- **Saves mix between worktrees.** Give every run its own user data. `game-dev` does this, except for exports and with `--keep-home`.
 
 ## Captures
 

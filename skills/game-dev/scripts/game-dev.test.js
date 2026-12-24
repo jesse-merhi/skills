@@ -46,10 +46,12 @@ elif what == "turn":
         with open("turns", "a") as file:
             file.write(word + "\\n")
         time.sleep(0.5)
-elif what == "movie":
+elif what in ("movie", "broken-movie"):
     movie = sys.argv[sys.argv.index("--write-movie") + 1]
     subprocess.run(["ffmpeg", "-v", "error", "-f", "lavfi", "-i", "color=black:s=320x180:r=30:d=1",
                     "-f", "lavfi", "-i", "testsrc=s=320x180:r=30:d=2", "-filter_complex", "concat", "-c:v", "mjpeg", movie], check=True)
+    if what == "broken-movie":
+        print("SCRIPT ERROR: Cannot call method on a null value.")
 `;
 
 let folder;
@@ -210,6 +212,12 @@ test.skipIf(!hasFfmpeg)("films with contact sheets and warnings, and hides what 
   expect(run("blind", "--to", "0", film).status).toBe(1);
 
   const whole = readFileSync(film);
+  const broken = run("film", film, "--", "broken-movie");
+  expect(broken.status).toBe(1);
+  expect(broken.stdout).toContain("secret-move-failed.mp4");
+  expect(readFileSync(film).equals(whole)).toBe(true);
+  expect(readFileSync(path.join(folder, "secret-move-sheet-01.jpg")).equals(fullSheet)).toBe(true);
+
   writeFileSync(film, whole.subarray(0, whole.length / 2));
   const rounds = readdirSync(env.GAME_DEV_SHARED);
   expect(run("film", film).verdict).toMatch(/FAIL.*ffmpeg failed/u);

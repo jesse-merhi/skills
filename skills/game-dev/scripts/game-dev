@@ -3,7 +3,7 @@
 
 Runs from every project on this computer share a fixed number of places and wait
 up to 15 minutes for their turn. What Godot started doesn't outlive a run, however the run ends. The one exception is a
-process that leaves its parent's process group and also closes the files it was given."""
+background process that closed the files it was given, if it left Godot's process group or whoever started it has quit."""
 import argparse
 from contextlib import nullcontext, suppress
 import fcntl
@@ -33,7 +33,7 @@ QUIET = 10
 PATIENCE = 900
 # A script error can follow something the game printed without ending the line.
 SCRIPT_ERROR = re.compile(r"SCRIPT ERROR:|Parse Error:")
-ERRORS = re.compile(rf"{SCRIPT_ERROR.pattern}|(?:^|\r)ERROR:")
+ERRORS = re.compile(rf"{SCRIPT_ERROR.pattern}|^ERROR:")
 COLOURS = re.compile(r"\x1b\[[0-9;]*m")
 # Three by five dots a character, because Homebrew's ffmpeg comes without drawtext.
 DIGITS = dict(zip("0123456789. ", (
@@ -79,7 +79,9 @@ def survivors(marker, groups):
     if held:
         lsof = shutil.which("lsof") or "/usr/sbin/lsof"
         with suppress(OSError):
-            found.update(map(int, subprocess.run([lsof, "-t", str(marker)], capture_output=True, text=True).stdout.split()))
+            listed = subprocess.run([lsof, "-F", "pa", str(marker)], capture_output=True, text=True).stdout
+            # Only what the run started has the file open for writing. Anyone else may be reading it.
+            found.update(int(pid) for pid, access in re.findall(r"^p(\d+)\n((?:[^p].*\n)*)", listed, re.M) if re.search("^a[wu]", access, re.M))
         for pid in found:
             # The rest of its group may have closed the file.
             with suppress(OSError):
@@ -129,14 +131,14 @@ def supervise(command, work, limit, hear, echo=False, env=None):
     # Godot's OS.create_process puts children in sessions of their own, out of reach of the process group. They still
     # inherit this locked file, so the lock says whether any are left and lsof says which.
     marker = work / "alive"
-    with open(marker, "w") as held:
-        fcntl.flock(held, fcntl.LOCK_SH)
-        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                   env=env, start_new_session=True, pass_fds=[held.fileno()])
     # A thread of its own, because a reader that has stopped reading would hold up the limit.
     chunks = queue.SimpleQueue()
     writer = threading.Thread(target=pass_on, args=[chunks], daemon=True)
     writer.start()
+    with open(marker, "w") as held:
+        fcntl.flock(held, fcntl.LOCK_SH)
+        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                   env=env, start_new_session=True, pass_fds=[held.fileno()])
     pipe, pending, until = process.stdout.fileno(), b"", time.monotonic() + limit
     broken, last_heard = False, time.monotonic()
 
@@ -147,7 +149,7 @@ def supervise(command, work, limit, hear, echo=False, env=None):
             last_heard = time.monotonic()
         if echo and data:
             chunks.put(data)
-        *lines, pending = (pending + data).split(b"\n")
+        *lines, pending = re.split(rb"[\r\n]", pending + data)
         for line in lines:
             broken = hear(line.decode(errors="replace")) or broken
         return data
@@ -229,7 +231,7 @@ def private_home(work):
     if templates.is_dir():
         (home / support / "export_templates").symlink_to(templates)
     # macOS looks up those folders through CFFIXED_USER_HOME, and Linux through XDG_*.
-    env = {name: value for name, value in os.environ.items() if not name.startswith("XDG_")}
+    env = {name: value for name, value in os.environ.items() if not name.startswith("XDG_") or name == "XDG_RUNTIME_DIR"}
     return dict(env, HOME=str(home), CFFIXED_USER_HOME=str(home))
 
 
@@ -350,32 +352,35 @@ def write_sheets(work, film, wanted_rate=None, start=None, end=None, crop=None, 
     rows = math.ceil(count / across)
     down = math.ceil(rows / math.ceil(rows / down))  # equal sheets, rather than a last one that is mostly empty
     size = write_labels(work / "labels", start, count + 2, rate)
-    staged = work / f"sheets-{film.stem}{part}"
-    staged.mkdir()
-    heard = ffmpeg(
-        work, "-xerror", "-i", new or film, "-f", "rawvideo", "-pixel_format", "gray", "-video_size", size, "-framerate", rate, "-i", work / "labels",
-        "-filter_complex",
-        f"[0:v:0]setpts=PTS-STARTPTS,trim=end={end},split[whole][small];"
-        f"[whole]trim=start={start},blackdetect=d=0.01:pix_th=0.1:pic_th=0.98,freezedetect=n=0.0001:d=1[checked];"
-        # Rounding up shows the last frame at or before the time on the label, never a later one.
-        f"[small]setpts=PTS-{start}/TB,{cut},fps={rate}:round=up:start_time=0,scale={still}:{tall}[stills];"
-        f"[stills][1:v]overlay=0:0:shortest=1,tile={across}x{down}:padding=4[sheets]",
-        "-map", "[checked]", "-f", "null", "-",
-        "-map", "[sheets]", "-fps_mode", "passthrough", "-q:v", "3", str(staged).replace("%", "%%") + "/%d.jpg")
+    # Everything is made beside the film first, and only then put in place, so that a failure leaves the earlier ones alone.
+    with tempfile.TemporaryDirectory(prefix=".game-dev-", dir=film.parent) as stage:
+        heard = ffmpeg(
+            work, "-xerror", "-i", new or film, "-f", "rawvideo", "-pixel_format", "gray", "-video_size", size, "-framerate", rate, "-i", work / "labels",
+            "-filter_complex",
+            f"[0:v:0]setpts=PTS-STARTPTS,trim=end={end},split[whole][small];"
+            f"[whole]trim=start={start},blackdetect=d=0.01:pix_th=0.1:pic_th=0.98,freezedetect=n=0.0001:d=1[checked];"
+            # Rounding up shows the last frame at or before the time on the label, never a later one.
+            f"[small]setpts=PTS-{start}/TB,{cut},fps={rate}:round=up:start_time=0,scale={still}:{tall}[stills];"
+            f"[stills][1:v]overlay=0:0:shortest=1,tile={across}x{down}:padding=4[sheets]",
+            "-map", "[checked]", "-f", "null", "-",
+            "-map", "[sheets]", "-fps_mode", "passthrough", "-q:v", "3", stage.replace("%", "%%") + "/%d.jpg")
+        sheets = {}
+        for sheet in sorted(Path(stage).iterdir(), key=lambda sheet: int(sheet.stem)):
+            sheets[film.with_name(f"{film.stem}{part}-sheet-{int(sheet.stem):02}.jpg")] = sheet
+        if new:
+            os.replace(shutil.move(new, Path(stage, "film")), film)
+        for sheet, made in sheets.items():
+            os.replace(made, sheet)
+    names = re.compile(re.escape(film.stem + part) + r"-sheet-\d+\.jpg")
+    for old in film.parent.iterdir():
+        if names.fullmatch(old.name) and old not in sheets:
+            old.unlink()
     for begins, stops in re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", heard):
         say(f"warning: {film.name} is black from {float(begins):.2f} to {float(stops):.2f} s")
     ends = re.findall(r"freeze_end: ([\d.]+)", heard)
     for index, begins in enumerate(re.findall(r"freeze_start: ([\d.]+)", heard)):
         say(f"warning: nothing moves in {film.name} from {float(begins):.2f} to {float([*ends, end][index]):.2f} s")
-    # Only now, so that a failure leaves the earlier film and sheets alone.
-    if new:
-        shutil.move(new, film)
-    names = re.compile(re.escape(film.stem + part) + r"-sheet-\d+\.jpg")
-    for old in film.parent.iterdir():
-        if names.fullmatch(old.name):
-            old.unlink()
-    return [Path(shutil.move(sheet, film.with_name(f"{film.stem}{part}-sheet-{int(sheet.stem):02}.jpg")))
-            for sheet in sorted(staged.iterdir(), key=lambda sheet: int(sheet.stem))]
+    return list(sheets)
 
 
 def film_command(options, arguments, work):
@@ -389,8 +394,10 @@ def film_command(options, arguments, work):
             return code or 1, [*problems, "Godot wrote no film"]
         film.parent.mkdir(parents=True, exist_ok=True)
         new = work / "film.mp4"
-        # A crash can cut the movie off, and what there is of it is still worth seeing.
+        # A film of a failed run is worth seeing, even one that a crash cut off, but not worth losing a good one for.
         encode(work, movie, new, *([] if code else ["-xerror"]))
+        if code:
+            film = film.with_name(f"{film.stem}-failed.mp4")
     sheets = write_sheets(work, film, options.sheet_fps, options.start, options.end, options.crop, new)
     print(film, *sheets, sep="\n", flush=True)
     return code, problems
@@ -404,7 +411,6 @@ def blind_command(options, work):
     stretches = [measure(film, options.start, options.end)[2:] for film in films]
     keys = SHARED / "game-dev/keys"
     keys.mkdir(parents=True, exist_ok=True)
-    keys.chmod(0o700)
     folder = Path(tempfile.mkdtemp(prefix="films-", dir=SHARED))
     try:
         for number, (film, (start, end)) in enumerate(zip(films, stretches), 1):
@@ -472,8 +478,9 @@ which is harmless: --allow "resources still in use at exit".
   game-dev run --expect "all passed" -- --headless --path game --script res://tests/all.gd""")
     film = command("film", "film a game, or make contact sheets of a film",
                    "game-dev film OUT.mp4 [options] -- GODOT-ARGUMENTS\n       game-dev film EXISTING-FILM [--sheet-fps N] [--from S] [--to S] [--crop W:H:X:Y]", """\
-Runs Godot as `run` does and films it with a stepped clock, so a busy computer drops no frames. Replaces OUT.mp4, and
-puts contact sheets beside it with the time in seconds on every still. Black and motionless stretches are warnings.
+Runs Godot as `run` does and films it with a stepped clock, so a busy computer drops no frames. Replaces OUT.mp4 if
+the run passed, and otherwise writes OUT-failed.mp4. Puts contact sheets beside it with the time in seconds on every
+still. Black and motionless stretches are warnings.
 The game has to end by itself or with --quit-after FRAMES. Without --, it makes sheets of a film that already exists,
 and replaces its earlier full ones. Sheets of a part, made with --from, --to or --crop, have names of their own and
 leave the full ones alone. Their labels still show the time in the whole film.
@@ -542,6 +549,8 @@ def work_through(options, arguments, work):
             code, problems = blind_command(options, work)
     except Stopped as stopped:
         code, problems = stopped.code, [str(stopped)]
+    except OSError as error:
+        code, problems = 1, [str(error)]
     say(f"{'FAIL' if code else 'pass'} in {time.monotonic() - options.began:.1f} s{': ' * bool(problems)}{'; '.join(problems)}")
     return code
 
