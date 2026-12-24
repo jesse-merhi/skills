@@ -232,6 +232,7 @@ Independent reviewers assess the result without inheriting implementation ration
 | [`design`](skills/design/SKILL.md) | The single visible design router; it loads internal production-UI, interaction, motion-review, or explicit-prototype guidance as needed. |
 | [`design-technical-diagrams`](skills/design-technical-diagrams/SKILL.md) | Builds and visually validates architecture, lifecycle, sequence, trust-boundary, and decision diagrams. |
 | [`frontend-ui-validation`](skills/frontend-ui-validation/SKILL.md) | The visual gate: Playwright screenshots, overflow and clipping checks, responsive states, console errors. |
+| [`game-dev`](skills/game-dev/SKILL.md) | Keeps a game to its owner's decisions, copies real movement, and proves changes on film, with a command that runs and films Godot safely beside other agents. |
 
 ### Communication
 

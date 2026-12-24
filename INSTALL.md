@@ -514,6 +514,7 @@ Public aliases:
 | `skill-collect-context` | `grilling/scripts/collect-context.mjs` |
 | `skill-render-diagram`, `skill-check-rendered-diagram` | `design-technical-diagrams/scripts/render-diagram.mjs`, `check-rendered-diagram.mjs` |
 | `codex-handoff-tmux`, `detect-handoff-surface` | `handoff/scripts/<name>` |
+| `game-dev` | `game-dev/scripts/game-dev` |
 | `quiet-wait`, `estimate-gh-wait` | `wait-efficiently/scripts/<name>` |
 | `pr-net-diff`, `github-verify-rendered-proof`, `proof-media` | `pr-proof-pack/scripts/<name>` |
 | `proof-publication` | `pr-proof-pack/scripts/proof-publication.mjs` |

@@ -21,6 +21,8 @@ metadata:
 
 Preserve the product's visual language unless the brief asks for a new direction, and avoid any anti-references the brief or spec names.
 
+Cut interface text the screen already makes obvious, such as counts, "saved" notes, subtitles that repeat the heading and help text on standard controls. Use words a non-technical person would say.
+
 When neither the product nor the brief sets a visual direction, avoid these stock defaults: a cream or off-white background, italic accent words in headlines, numbered "01/02/03" section labels, monospace labels, and pill-shaped buttons. When implementing, check the first render: list your other style choices and where each came from, and replace any that are stock rather than drawn from the product or its subject.
 
 Build with realistic content and the relevant empty, loading, error, and narrow-screen states. Keep transitions calm without adding avoidable latency: reserve space for dynamic controls and chrome, keep previous valid content or options visible under subtle progress while refreshing or loading lazy views, and share one delay timer across chained loading steps so actions do not make the screen jump or flash blank. Warm a likely next view on intent only when you observe a loading problem there.
