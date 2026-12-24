@@ -33,7 +33,7 @@ Inspect only categories the task used. The inventory covers Git, ignored files, 
 
 Use current authoritative state, not a stale remote-tracking ref, as merge proof. Linked worktrees, unique commits, untracked files, and stashes may contain user work.
 
-Use native scoped teardown and verify the same paths, PIDs, ports, refs, or IDs are absent. Inspect volume contents and purpose before `--volumes`. Keep shared devices, caches, databases, profiles, and infrastructure. Avoid machine-wide pruning.
+Use native scoped teardown and verify the same paths, PIDs, ports, refs, or IDs are absent. If an artifact returns, find its owner process rather than repeatedly deleting it. Inspect volume contents and purpose before `--volumes`. Keep shared devices, caches, databases, profiles, and infrastructure. Avoid machine-wide pruning.
 
 ## Archive the session
 

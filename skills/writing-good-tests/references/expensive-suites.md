@@ -27,7 +27,7 @@ Compare portfolio changes with the same planner and shard count. Compare schedul
 
 Audit-only work inspects existing evidence and proportionate safe diagnostics; it does not launch a full suite merely for measurements. Measurement-only work may run the authorized measurements and their normal incidental cache/state writes, but must not edit tests or infrastructure.
 
-After authorized edits, validate discovery/configuration, changed selectors and helpers, and every affected shard or an equivalent full-suite gate. Remeasure with the baseline method where practical.
+After authorized edits, validate discovery/configuration, changed selectors and helpers, and every affected shard or an equivalent full-suite gate. Run typecheck and lint for changed shared contracts or infrastructure. Remeasure with the baseline method where practical.
 
 For portfolio reduction, stop when every remaining scoped test has a justified value decision and no further deletion or consolidation is warranted.
 

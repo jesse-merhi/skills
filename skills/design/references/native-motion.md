@@ -30,6 +30,6 @@ A recycled row should not replay an entrance on every scroll. Avoid unbounded st
 
 ## Check on both platforms
 
-Exercise rapid reopening, interrupted settling, back swipe, nested scrolling, cancellation, a second finger, and reduced motion. Inspect slow playback for jumps. Use a physical device when gesture feel or performance matters, and state any missing device evidence.
+Exercise rapid reopening, interrupted settling, back swipe, nested scrolling, cancellation, a second finger, rotation, larger text, screen readers, and reduced motion. Inspect slow playback for jumps, then normal speed for response. Use a physical device when gesture feel or performance matters, and state any missing device evidence.
 
 Primary checks, 2026-09-30: [React Native native-driver limits](https://reactnative.dev/docs/animations#using-the-native-driver), [Reanimated 4 spring options](https://docs.swmansion.com/react-native-reanimated/docs/animations/withSpring/), [Expo Reanimated compatibility](https://docs.expo.dev/versions/latest/sdk/reanimated/), [safe areas](https://docs.expo.dev/versions/latest/sdk/safe-area-context/), and [keyboard avoidance](https://reactnative.dev/docs/keyboardavoidingview).

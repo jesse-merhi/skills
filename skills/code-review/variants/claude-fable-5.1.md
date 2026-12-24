@@ -37,7 +37,7 @@ Integrate any delegated patch and resolve verification failures before independe
 
 ## 3. Choose a review mode
 
-**Choose the review mode without asking.** Honor the user's explicit request. Otherwise, apply the rules below and proceed. State which mode ran in the report.
+**Choose the review mode without asking.** Honor the user's explicit request. State which mode ran in the report.
 
 Read `AGENTS.md` (`Model turns`) for the models. Its table names the single reviewer, that reviewer's fallback and the council members. Use **high** effort for all reviewers and re-checks. Give each reviewer a fresh, independent context for findings only.
 
@@ -87,7 +87,7 @@ Weigh fix complexity against severity. A rare trigger still blocks when its cons
 
 Route authorized fixes and selected UI improvements through Step 2's implementation policy. Verify repaired and preserved behavior and recapture changed UI. A contained fix stays within its finding, preserves other behavior, contracts, persisted data, security and permissions, and passes relevant checks.
 
-- **Diagnose repeated blockers** after two consecutive rounds with blockers in the same mechanism or touched area. Mark the pattern in the round record and stop incremental patching. Find the cause. Cut unneeded machinery or redesign once locally, preserving unrelated behavior. Reject unsupported states explicitly at the boundary when needed. If unsure which repair to choose, ask the three council models for advice under `AGENTS.md` (`When unsure`).
+- **Diagnose repeated blockers** after two consecutive rounds with blockers in the same mechanism or touched area. Mark the pattern in the round record and stop incremental patching. Cut unneeded machinery or redesign once locally, preserving unrelated behavior. Reject unsupported states explicitly at the boundary when needed. If unsure which repair to choose, ask the three council models for advice under `AGENTS.md` (`When unsure`).
 - **Simplify again** when a repair is part of a second or later round of fixes, adds helpers, state or other machinery, or substantially grows the diff. Rerun Step 2 before the next review.
 - **Run another round** after edits from repeat simplification, a blocking fix, a selected UI improvement, an uncontained fix, a repair that crosses a new high-risk boundary or subsystem, an unresolved repair dispute in a targeted re-check, or when UI polish still requires a qualifying council scoring round. Fresh reviewers assess the full resulting change under the same criteria.
   - Honor explicit mode requests, including a full council every round. Keep UI polish scoring when applicable. Use its lowest-scorer gate only for score-only visual iterations. Apply the reviewer rules below after a blocking or uncontained code fix, a repair that crosses a new high-risk boundary or subsystem, or an unresolved repair dispute.

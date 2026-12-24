@@ -28,7 +28,7 @@ Use increasing resistance beyond boundaries. Keep enter/exit and forward/back di
 
 Reuse the installed tooltip primitive and its provider's delay/skip-delay controls. Delay the first hover. While someone explores adjacent controls, show subsequent tips immediately; reset the delay after they leave the group. Skip the repeated entrance too where the primitive exposes that state. Keep this state within the group, not globally across unrelated UI.
 
-Keep the tip visible when the pointer moves onto it. Interactive content needs a popover/dialog primitive. Keep a control's accessible name and essential instructions available without the tooltip.
+Keep the tip visible when the pointer moves onto it. Support keyboard focus, Escape dismissal, and the primitive's accessible description. Interactive content needs a popover/dialog primitive. Keep a control's accessible name and essential instructions available without the tooltip.
 
 ## Check the result
 

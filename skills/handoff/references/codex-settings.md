@@ -6,4 +6,4 @@ Pass explicit choices through the launcher, not just the prompt. `codex-handoff-
 
 Codex app task creation permits a model override only when the user explicitly requests that model; otherwise omit the field. If a destination requires a model and offers no configured-default path, ask only for that missing choice. If an explicit model or effort is unsupported, preserve the brief and report the limitation without silently substituting a setting or launching a replacement session.
 
-Record explicit choices and omitted settings in the brief. Report requested settings separately from verified running settings; a queued launch is not proof of the effective configuration.
+Record explicit choices, omitted settings and the reason for a selected effort in the brief. Report requested settings separately from verified running settings; a queued launch is not proof of the effective configuration.

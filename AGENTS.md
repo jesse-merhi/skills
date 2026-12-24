@@ -32,6 +32,8 @@ Check in before:
 - Paid services, except the configured jobs `just-do-it` authorizes. Publication or manual CI unless authorized.
 - Posting as the user, except authorized PR or issue comments.
 
+The user can record a standing approval for a kind of PR or upgrade in the instructions of a repo they own. Follow it instead of checking in, stay inside its limits, and report what merged.
+
 State routine choices such as PR shape, stack layout, ticket breakdown and design in an update and proceed.
 
 ### Sign-ins and prompts
@@ -60,7 +62,7 @@ Before writing or reviewing infrastructure such as parsing, retries, caching or 
 
 ## Test and review design
 
-- Read `writing-good-tests` before coding, editing tests or test infrastructure, or reviewing behavior or tests. Limit test cleanup to affected code.
+- Read `writing-good-tests` before coding, editing tests or test infrastructure, or reviewing behavior or tests. Verify changed and preserved behavior. Limit test cleanup to affected code.
 - Run required checks. Reuse passing results while inputs still apply, even after commits, rebases or metadata edits. Stop and diagnose the first error before rerunning.
 - Apply `code-review` readability rules to changes and proposed fixes.
 - Meet `code-review` evidence rules before fixes. Real-app reproduction with realistic local fixtures counts. Never use production or cause incidents for proof.

@@ -1,10 +1,10 @@
 # Hand off implementation
 
-Read `AGENTS.md` (`Model turns`) first. It decides which edits to delegate and to which model, and it owns fallbacks, effort caps and the fast-mode ban. This page owns the launch settings. Find the row for the work, then use the matching launch section below at `high` effort. Report the model used, any fallback, or why delegation was unavailable.
+Read `AGENTS.md` (`Model turns`) first. It decides which edits to delegate and to which model, and it owns fallbacks, effort caps and the fast-mode ban. This page owns the launch settings. Launch at `high` effort. Report the model used, any fallback, or why delegation was unavailable.
 
-Give the implementer the goal, owned files, constraints and acceptance checks. Name the worktree and say that the agent is the implementer and must edit directly without delegating, because it can load the same project instructions as the coordinator. Include relevant shared and sibling packages in scope so the implementer can follow `coding-standards`' `no-redundant-or-duplicated-code` and refactor touched boundaries cleanly. Let it choose the implementation. Inspect the returned diff and independently verify the result. Give a Sonnet or Sol implementer only really basic edits.
+Give the implementer the goal, owned files, constraints and acceptance checks. Name the worktree and say that the agent is the implementer and must edit directly without delegating, because it can load the same project instructions as the coordinator. Include relevant shared and sibling packages in scope so the implementer can follow `coding-standards`' `no-redundant-or-duplicated-code` and refactor touched boundaries cleanly. Let it choose the implementation. Inspect the returned diff and independently verify the result. Keep follow-up edits with the same implementer while it stays available, unless they belong to another row. Give a Sonnet or Sol implementer only really basic edits.
 
-If no implementer can start or the host blocks delegation, do authorized work directly when the table gives it to your own model. Otherwise leave it pending and explain why.
+If no implementer can start or the host blocks delegation, do authorized work directly when `AGENTS.md` doesn't require delegating it. Otherwise leave it pending and explain why.
 
 ## Launch Claude Opus 5.6 from Claude
 

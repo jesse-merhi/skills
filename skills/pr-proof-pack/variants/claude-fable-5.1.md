@@ -31,6 +31,6 @@ Before publishing, recheck the PR's base, head, title and body. Reconcile newer 
 
 ## 4. Verify
 
-Verify publication using the provider guide, and inspect the finished media using [Media](references/media.md).
+Verify publication using the provider guide, and inspect the finished media using [Media](references/media.md). Report the PR link, what changed and anything unfinished.
 
 For an update request, complete all four stages.
