@@ -179,10 +179,13 @@ test.skipIf(!hasFfmpeg)("films with contact sheets and warnings, and hides what 
   expect(run("film", film, "--crop", "160:160:200:20").verdict).toContain("not inside secret-move.mp4, which is 320x180");
   expect(run("film", film, "--to", "2", "--", "movie").status).toBe(2);
 
-  const blind = run("blind", film);
+  const blind = run("blind", "--from", "1", "--to", "2.5", film);
   const viewers = /nothing else: (.*)/u.exec(blind.stdout)[1];
   const key = /may see: (.*)/u.exec(blind.stdout)[1];
   expect(readdirSync(viewers).sort()).toEqual(["01-sheet-01.jpg", "01.mp4"]);
+  const { stdout: kept } = spawnSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.join(viewers, "01.mp4")], { encoding: "utf8" });
+  expect(Number(kept)).toBeCloseTo(1.5, 1);
+  expect(blind.stderr).not.toContain("is black");
   expect(viewers).not.toContain("secret-move");
   expect(readFileSync(key, "utf8")).toContain("secret-move.mp4");
 }, 60_000);

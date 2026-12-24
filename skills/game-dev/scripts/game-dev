@@ -35,11 +35,15 @@ COLOURS = re.compile(r"\x1b\[[0-9;]*m")
 DIGITS = dict(zip("0123456789. ", (
     "111101101101111", "010110010010111", "111001111100111", "111001111001111", "101101111001001", "111100111001111",
     "111100111101111", "111001001001001", "111101111101111", "111101111001111", "000000000000010", "0" * 15)))
-FIRST_QUESTION = ("Watch each film. For each number, say what happens, in order: who does what to whom, and how each of them "
-                  "is different afterwards. Say when you are guessing.")
+FIRST_QUESTION = ("Watch each film. For each number, say what happens, in order: who does what to whom, how each of them is "
+                  "different afterwards, and what each seems to want or feel. Say when you are guessing, and which moments confused you.")
 SECOND_QUESTION = ("Now go through each film frame by frame. List everything that passes through something else, floats, slides, "
-                   "pops, jumps, misses what it should touch, bends in a way it couldn't, or happens without a visible cause. "
-                   "Give the film's number and the time.")
+                   "pops, jumps, freezes, misses what it should touch, bends in a way it couldn't, or happens without a visible cause. "
+                   "Give the film's number and the time. Then name each film's three worst faults, worst first, and its one best quality.")
+RANKING = ("These films are different attempts at the same action. Rank them best to worst for natural, weighty movement, for how "
+           "clearly a newcomer could follow them, for contact without clipping or missed touches, and for character. Then rank them "
+           "overall, and say how sure you are and how large the gaps are. For each, name the one strength to keep and the one change "
+           "that would help most, with its time.")
 signals = []
 
 
@@ -255,9 +259,10 @@ def ffmpeg(work, *arguments):
     return "\n".join(heard)
 
 
-def encode(work, source, target):
+def encode(work, source, target, start=None, end=None):
     """An H.264 copy that plays anywhere and says nothing about where it came from."""
-    ffmpeg(work, "-i", source, "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
+    part = [*(["-ss", start] if start else []), *(["-to", end] if end else [])]
+    ffmpeg(work, *part, "-i", source, "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
            "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p",
            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
            "-c:v", "libx264", "-crf", "18", "-threads", "4", "-c:a", "aac", "-b:a", "160k",
@@ -353,13 +358,14 @@ def blind_command(options, work):
     folder = Path(tempfile.mkdtemp(prefix="films-", dir=SHARED))
     answers = {f"{number:02}": str(film) for number, film in enumerate(films, 1)}
     for number, film in answers.items():
-        encode(work, film, folder / f"{number}.mp4")
+        encode(work, film, folder / f"{number}.mp4", options.start, options.end)
         write_sheets(work, folder / f"{number}.mp4")
     key = keys / f"{folder.name}.json"
     with open(key, "x") as file:
         json.dump(answers, file, indent=2)
     print(f"For viewers, and nothing else: {folder}\nAnswer key, which no viewer may see: {key}\n\n"
-          f"Ask first:\n{FIRST_QUESTION}\n\nAsk once the first answer is written down:\n{SECOND_QUESTION}", flush=True)
+          f"Ask first:\n{FIRST_QUESTION}\n\nAsk once the first answer is written down:\n{SECOND_QUESTION}\n\n"
+          f"To compare versions, ask this last, about a new round that holds all of them:\n{RANKING}", flush=True)
     return 0, []
 
 
@@ -423,13 +429,16 @@ leave the full ones alone. Their labels still show the time in the whole film.
         each.add_argument("--allow", type=pattern, action="append", default=[], metavar="REGEX",
                           help="ignore error lines that match, for known harmless ones (repeatable)")
         each.add_argument("--keep-home", action="store_true", help="use your real HOME, with its saved games and settings")
-    blind = command("blind", "prepare films for viewers who mustn't know what they show", "game-dev blind FILM...", """\
+    blind = command("blind", "prepare films for viewers who mustn't know what they show", "game-dev blind [--from S] [--to S] FILM...", """\
 Copies films under shuffled numbers, with contact sheets, to a new folder under GAME_DEV_SHARED that says nothing about
-the game. Prints that folder, where the answer key is, and the two questions to ask. Every call makes a new round.
-Trim the films first so that nothing in them names the game: a film of the real game often starts on its title screen.
+the game. Prints that folder, where the answer key is, and the questions to ask. Every call makes a new round.
+Look at the first stills. A film of the real game often opens on its title screen, which gives viewers the name and
+perhaps a hint. --from cuts that off every film.
 Take care that viewers get only the folder, and that they haven't seen the project.
 
-  game-dev blind build/jump.mp4 build/fall.mp4""")
+  game-dev blind --from 0.5 build/jump.mp4 build/fall.mp4""")
+    blind.add_argument("--from", type=float, dest="start", metavar="SECONDS", help="start every film here")
+    blind.add_argument("--to", type=float, dest="end", metavar="SECONDS", help="end every film here")
     blind.add_argument("films", type=Path, nargs="+", metavar="FILM")
 
     options = parser.parse_args(argv)
