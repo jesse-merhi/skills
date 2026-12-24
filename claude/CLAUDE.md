@@ -10,4 +10,4 @@ This summarizes the shared rules in `~/repos/skills/AGENTS.md`, which win where 
 - Before coding, use `coding-standards` and `writing-good-tests`.
 - Before marking a PR ready or merging, get `code-review` on current changes unless the user waives it.
 - Before browser work, read "Browser work in T3 Code" in T3 Code or "Claude Code" elsewhere.
-- At a sudo, password, passkey, two-factor, sign-in, permission or consent prompt, follow "Sign-ins and prompts". Always stop for payments, CAPTCHAs and codes sent to the user's phone.
+- Pause for the user at password, passkey, two-factor, CAPTCHA, payment, permission and consent prompts, except those "Sign-ins and prompts" lets you handle on the Mac Studio. On every machine, stop for payments, CAPTCHAs and codes sent to the user's phone.
