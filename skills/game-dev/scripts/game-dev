@@ -2,16 +2,17 @@
 """Run Godot safely beside other agents, film it, and prepare blind viewings.
 
 Runs from every project on this computer share a fixed number of places and wait
-up to 15 minutes for their turn. Nothing Godot started outlives a run, however the run ends."""
+up to 15 minutes for their turn. What Godot started doesn't outlive a run, however the run ends. The one exception is a
+process that leaves its parent's process group and also closes the files it was given."""
 import argparse
-from contextlib import suppress
+from contextlib import nullcontext, suppress
 import fcntl
-import glob
 import json
 import math
 import os
 from pathlib import Path
 import pwd
+import queue
 import random
 import re
 import select
@@ -20,6 +21,7 @@ import signal
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 
 # Claude's sandbox lets every session write here, and Codex's lets it write anywhere in /tmp.
@@ -29,7 +31,9 @@ FRONT = os.getpid()
 FFMPEG_LIMIT = 900
 QUIET = 10
 PATIENCE = 900
-ERRORS = re.compile(r"SCRIPT ERROR|Parse Error|^ERROR:")
+# A script error can follow something the game printed without ending the line.
+SCRIPT_ERROR = re.compile(r"SCRIPT ERROR:|Parse Error:")
+ERRORS = re.compile(rf"{SCRIPT_ERROR.pattern}|(?:^|\r)ERROR:")
 COLOURS = re.compile(r"\x1b\[[0-9;]*m")
 # Three by five dots a character, because Homebrew's ffmpeg comes without drawtext.
 DIGITS = dict(zip("0123456789. ", (
@@ -64,37 +68,58 @@ def check_interrupted():
         raise Stopped(130, "stopped, because whoever started it is gone")
 
 
-def survivors(marker, process):
-    """What the run started that is still alive, as targets for kill, and whether anything is."""
-    found = set()
-    if process:
-        process.poll()
-        with suppress(OSError):
-            os.killpg(process.pid, 0)
-            found.add(-process.pid)
+def survivors(marker, groups):
+    """What the run started that is still alive, as targets for kill, and whether anything is. Adds to the groups it knows."""
+    found, held = set(), False
     with open(marker) as probe:
-        with suppress(BlockingIOError):
+        try:
             fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            return found, bool(found)
-    lsof = shutil.which("lsof") or "/usr/sbin/lsof"
-    with suppress(OSError):
-        found.update(map(int, subprocess.run([lsof, "-t", str(marker)], capture_output=True, text=True).stdout.split()))
-    return found, True
+        except BlockingIOError:
+            held = True
+    if held:
+        lsof = shutil.which("lsof") or "/usr/sbin/lsof"
+        with suppress(OSError):
+            found.update(map(int, subprocess.run([lsof, "-t", str(marker)], capture_output=True, text=True).stdout.split()))
+        for pid in found:
+            # The rest of its group may have closed the file.
+            with suppress(OSError):
+                groups.add(os.getpgid(pid))
+    groups.discard(os.getpgrp())
+    for group in groups:
+        with suppress(OSError):
+            os.killpg(group, 0)
+            found.add(-group)
+    return found, held or bool(found)
 
 
 def end_all(marker, process=None):
+    """Stops everything the run started, and returns whether that worked."""
+    groups = {process.pid} if process else set()
     for number in (signal.SIGTERM, signal.SIGKILL):
         until, told = time.monotonic() + 3, set()
         while time.monotonic() < until:
-            targets, any_left = survivors(marker, process)
+            if process:
+                process.poll()
+            targets, any_left = survivors(marker, groups)
             if not any_left:
-                return
+                return True
             for target in targets - told:
                 with suppress(OSError):
                     os.kill(target, number)
             told |= targets
             time.sleep(0.05)
     say("warning: something this run started could not be stopped")
+    return False
+
+
+def pass_on(chunks):
+    """Copies output to stdout until it gets an empty chunk."""
+    while data := chunks.get():
+        try:
+            while data:
+                data = data[os.write(1, data):]
+        except BrokenPipeError:  # such as `| head`, which shouldn't change the verdict
+            os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
 
 
 def supervise(command, work, limit, hear, echo=False, env=None):
@@ -108,6 +133,10 @@ def supervise(command, work, limit, hear, echo=False, env=None):
         fcntl.flock(held, fcntl.LOCK_SH)
         process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
                                    env=env, start_new_session=True, pass_fds=[held.fileno()])
+    # A thread of its own, because a reader that has stopped reading would hold up the limit.
+    chunks = queue.SimpleQueue()
+    writer = threading.Thread(target=pass_on, args=[chunks], daemon=True)
+    writer.start()
     pipe, pending, until = process.stdout.fileno(), b"", time.monotonic() + limit
     broken, last_heard = False, time.monotonic()
 
@@ -117,11 +146,7 @@ def supervise(command, work, limit, hear, echo=False, env=None):
         if data:
             last_heard = time.monotonic()
         if echo and data:
-            try:
-                sys.stdout.buffer.write(data)
-                sys.stdout.buffer.flush()
-            except BrokenPipeError:  # such as `| head`, which shouldn't change the verdict
-                os.dup2(os.open(os.devnull, os.O_WRONLY), sys.stdout.fileno())
+            chunks.put(data)
         *lines, pending = (pending + data).split(b"\n")
         for line in lines:
             broken = hear(line.decode(errors="replace")) or broken
@@ -137,10 +162,19 @@ def supervise(command, work, limit, hear, echo=False, env=None):
             if not read(0.1):
                 time.sleep(0.02)
     finally:
-        end_all(marker, process)
+        all_ended = end_all(marker, process)
         while read(0):
             pass
         hear(pending.decode(errors="replace"))
+        chunks.put(b"")
+    if not all_ended:
+        raise Stopped(1, "something it started could not be stopped")
+    until = max(until, time.monotonic() + QUIET)
+    while writer.is_alive():
+        check_interrupted()
+        if time.monotonic() > until:
+            raise Stopped(1, "whoever reads this command's output has stopped reading")
+        writer.join(0.1)
     return process.returncode if process.returncode >= 0 else 128 - process.returncode
 
 
@@ -218,11 +252,9 @@ def run_godot(options, arguments, work):
     own = before_separator(arguments)
     warn_about_threads(own)
     exporting = any(word.startswith("--export-") for word in own)
-    if exporting:
-        # Godot unpacks exports to fixed names in the user's temporary folder, whatever TMPDIR says.
-        place = wait_for(lambda: lock_one(["export"]), "another export to finish")
-    else:
-        place = wait_for(lambda: lock_one(f"place-{number}" for number in range(PLACES)), f"one of {PLACES} places to run Godot")
+    # Godot unpacks exports to fixed names in the user's temporary folder, whatever TMPDIR says.
+    turn = wait_for(lambda: lock_one(["export"]), "another export to finish") if exporting else nullcontext()
+    place = wait_for(lambda: lock_one(f"place-{number}" for number in range(PLACES)), f"one of {PLACES} places to run Godot")
     env = None if exporting or options.keep_home else private_home(work)
     errors, met = [], not options.expect
 
@@ -233,11 +265,11 @@ def run_godot(options, arguments, work):
         if ERRORS.search(line) and not any(allowed.search(line) for allowed in options.allow):
             errors.append(line.strip())
             # The error may have cut off the function that was going to quit. A film still wants its remaining frames.
-            return options.command == "run" and re.search("SCRIPT ERROR|Parse Error", line)
+            return options.command == "run" and SCRIPT_ERROR.search(line)
 
     problems = []
     options.began = time.monotonic()
-    with place:
+    with turn, place:
         try:
             code = supervise([godot, *arguments], work, options.limit, hear, echo=True, env=env)
             if code:
@@ -259,10 +291,9 @@ def ffmpeg(work, *arguments):
     return "\n".join(heard)
 
 
-def encode(work, source, target, start=None, end=None):
+def encode(work, source, target, *input_options):
     """An H.264 copy that plays anywhere and says nothing about where it came from."""
-    part = [*(["-ss", start] if start else []), *(["-to", end] if end else [])]
-    ffmpeg(work, *part, "-i", source, "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
+    ffmpeg(work, *input_options, "-i", source, "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
            "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p",
            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
            "-c:v", "libx264", "-crf", "18", "-threads", "4", "-c:a", "aac", "-b:a", "160k",
@@ -281,8 +312,8 @@ def write_labels(path, start, count, rate):
     return f"{(4 * length + 1) * dot}x{7 * dot}"
 
 
-def write_sheets(work, film, wanted_rate=None, start=None, end=None, crop=None):
-    """Writes contact sheets of a film or a part of it beside the film, and warns if it is black or doesn't move."""
+def measure(film, start=None, end=None):
+    """The width, height and length of a film, and where the wanted part of it starts and ends."""
     probed = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
                              "stream=width,height:format=duration", "-of", "json", str(film)], capture_output=True, text=True)
     try:
@@ -290,10 +321,19 @@ def write_sheets(work, film, wanted_rate=None, start=None, end=None, crop=None):
         width, height, length = found["streams"][0]["width"], found["streams"][0]["height"], float(found["format"]["duration"])
     except (ValueError, LookupError) as error:
         raise Stopped(1, f"{film} is not a film that ffmpeg can read: {probed.stderr.strip()}") from error
-    part = "" if (start, end) == (None, None) else f"-{start or 0:g}s-{length if end is None else end:g}s"
     start, end = start or 0, length if end is None else end
     if not 0 <= start < end <= length:
         raise Stopped(1, f"{start:g} to {end:g} s is not a stretch of {film.name}, which is {length:.2f} s long")
+    return width, height, start, end
+
+
+def write_sheets(work, film, wanted_rate=None, start=None, end=None, crop=None, new=None):
+    """Writes contact sheets of a film or a part of it beside the film, and warns if it is black or doesn't move.
+
+    `new` is a file to put in the film's place, once its sheets are ready too."""
+    whole = (start, end) == (None, None)
+    width, height, start, end = measure(new or film, start, end)
+    part = "" if whole else f"-{start:g}s-{end:g}s"
     length, cut = end - start, "null"
     if crop:
         wide, high, left, top = crop
@@ -306,15 +346,14 @@ def write_sheets(work, film, wanted_rate=None, start=None, end=None, crop=None):
     tall = max(2, round(still * height / width))
     down = max(1, 1600 // (tall + 4))
     rate = wanted_rate or min(5, 8 * across * down / length)
-    count = math.ceil(round(length * rate, 6))
+    count = max(1, math.ceil(round(length * rate, 6)))
     rows = math.ceil(count / across)
     down = math.ceil(rows / math.ceil(rows / down))  # equal sheets, rather than a last one that is mostly empty
     size = write_labels(work / "labels", start, count + 2, rate)
-    names = f"{glob.escape(film.stem + part)}-sheet-[0-9][0-9].jpg"
-    for old in film.parent.glob(names):
-        old.unlink()
+    staged = work / f"sheets-{film.stem}{part}"
+    staged.mkdir()
     heard = ffmpeg(
-        work, "-i", film, "-f", "rawvideo", "-pixel_format", "gray", "-video_size", size, "-framerate", rate, "-i", work / "labels",
+        work, "-xerror", "-i", new or film, "-f", "rawvideo", "-pixel_format", "gray", "-video_size", size, "-framerate", rate, "-i", work / "labels",
         "-filter_complex",
         f"[0:v:0]setpts=PTS-STARTPTS,trim=end={end},split[whole][small];"
         f"[whole]trim=start={start},blackdetect=d=0.01:pix_th=0.1:pic_th=0.98,freezedetect=n=0.0001:d=1[checked];"
@@ -322,17 +361,25 @@ def write_sheets(work, film, wanted_rate=None, start=None, end=None, crop=None):
         f"[small]setpts=PTS-{start}/TB,{cut},fps={rate}:round=up:start_time=0,scale={still}:{tall}[stills];"
         f"[stills][1:v]overlay=0:0:shortest=1,tile={across}x{down}:padding=4[sheets]",
         "-map", "[checked]", "-f", "null", "-",
-        "-map", "[sheets]", "-fps_mode", "passthrough", "-q:v", "3", str(film.with_name(film.stem + part)).replace("%", "%%") + "-sheet-%02d.jpg")
+        "-map", "[sheets]", "-fps_mode", "passthrough", "-q:v", "3", str(staged).replace("%", "%%") + "/%d.jpg")
     for begins, stops in re.findall(r"black_start:([\d.]+) black_end:([\d.]+)", heard):
         say(f"warning: {film.name} is black from {float(begins):.2f} to {float(stops):.2f} s")
     ends = re.findall(r"freeze_end: ([\d.]+)", heard)
     for index, begins in enumerate(re.findall(r"freeze_start: ([\d.]+)", heard)):
         say(f"warning: nothing moves in {film.name} from {float(begins):.2f} to {float([*ends, end][index]):.2f} s")
-    return sorted(film.parent.glob(names))
+    # Only now, so that a failure leaves the earlier film and sheets alone.
+    if new:
+        shutil.move(new, film)
+    names = re.compile(re.escape(film.stem + part) + r"-sheet-\d+\.jpg")
+    for old in film.parent.iterdir():
+        if names.fullmatch(old.name):
+            old.unlink()
+    return [Path(shutil.move(sheet, film.with_name(f"{film.stem}{part}-sheet-{int(sheet.stem):02}.jpg")))
+            for sheet in sorted(staged.iterdir(), key=lambda sheet: int(sheet.stem))]
 
 
 def film_command(options, arguments, work):
-    film, code, problems = options.film.absolute(), 0, []
+    film, new, code, problems = options.film.absolute(), None, 0, []
     if arguments is not None:
         movie = work / "movie.avi"
         code, problems = run_godot(options, ["--write-movie", str(movie), "--fixed-fps", str(options.fps), *arguments], work)
@@ -341,28 +388,34 @@ def film_command(options, arguments, work):
         if not movie.exists():
             return code or 1, [*problems, "Godot wrote no film"]
         film.parent.mkdir(parents=True, exist_ok=True)
-        encode(work, movie, work / "film.mp4")
-        shutil.move(work / "film.mp4", film)
-    sheets = write_sheets(work, film, options.sheet_fps, options.start, options.end, options.crop)
+        new = work / "film.mp4"
+        # A crash can cut the movie off, and what there is of it is still worth seeing.
+        encode(work, movie, new, *([] if code else ["-xerror"]))
+    sheets = write_sheets(work, film, options.sheet_fps, options.start, options.end, options.crop, new)
     print(film, *sheets, sep="\n", flush=True)
     return code, problems
 
 
 def blind_command(options, work):
     films = [film.absolute() for film in options.films]
-    if any(film.parent.name.startswith("films-") for film in films):
+    if any(film.resolve().parent.parent == SHARED.resolve() and film.parent.name.startswith("films-") for film in films):
         raise Stopped(1, "these belong to a round somebody may have seen. Start again from the original films")
     random.SystemRandom().shuffle(films)
+    stretches = [measure(film, options.start, options.end)[2:] for film in films]
     keys = SHARED / "game-dev/keys"
     keys.mkdir(parents=True, exist_ok=True)
+    keys.chmod(0o700)
     folder = Path(tempfile.mkdtemp(prefix="films-", dir=SHARED))
-    answers = {f"{number:02}": str(film) for number, film in enumerate(films, 1)}
-    for number, film in answers.items():
-        encode(work, film, folder / f"{number}.mp4", options.start, options.end)
-        write_sheets(work, folder / f"{number}.mp4")
-    key = keys / f"{folder.name}.json"
-    with open(key, "x") as file:
-        json.dump(answers, file, indent=2)
+    try:
+        for number, (film, (start, end)) in enumerate(zip(films, stretches), 1):
+            encode(work, film, folder / f"{number:02}.mp4", "-xerror", "-ss", start, "-to", end)
+            write_sheets(work, folder / f"{number:02}.mp4")
+        key = keys / f"{folder.name}.json"
+        with open(key, "x") as file:
+            json.dump({f"{number:02}": str(film) for number, film in enumerate(films, 1)}, file, indent=2)
+    except BaseException:
+        shutil.rmtree(folder)
+        raise
     print(f"For viewers, and nothing else: {folder}\nAnswer key, which no viewer may see: {key}\n\n"
           f"Ask first:\n{FIRST_QUESTION}\n\nAsk once the first answer is written down:\n{SECOND_QUESTION}\n\n"
           f"To compare versions, ask this last, about a new round that holds all of them:\n{RANKING}", flush=True)
@@ -374,6 +427,18 @@ def pattern(text):
         return re.compile(text)
     except re.error as error:
         raise argparse.ArgumentTypeError(f"{text!r} is not a regular expression: {error}") from error
+
+
+def seconds(text):
+    if not 0 <= (number := float(text)) < math.inf:
+        raise argparse.ArgumentTypeError(f"{text} is not a time in seconds")
+    return number
+
+
+def above_zero(text, kind=float):
+    if not 0 < (number := kind(text)) < math.inf:
+        raise argparse.ArgumentTypeError(f"{text} is not a number above 0")
+    return number
 
 
 def rectangle(text):
@@ -416,15 +481,15 @@ leave the full ones alone. Their labels still show the time in the whole film.
   game-dev film build/jump.mp4 -- --path game --quit-after 180 res://scenes/jump.tscn
   game-dev film build/jump.mp4 --from 1.5 --to 2.5 --sheet-fps 15 --crop 320:240:480:400""")
     film.add_argument("film", type=Path, metavar="FILM")
-    film.add_argument("--fps", type=int, default=30, help="frames a second in the film (default 30)")
-    film.add_argument("--sheet-fps", type=float, metavar="N",
+    film.add_argument("--fps", type=lambda text: above_zero(text, int), default=30, help="frames a second in the film (default 30)")
+    film.add_argument("--sheet-fps", type=above_zero, metavar="N",
                       help="stills a second (default 5, or fewer for a long film, to keep to 8 sheets)")
-    film.add_argument("--from", type=float, dest="start", metavar="SECONDS", help="existing films: start the sheets here")
-    film.add_argument("--to", type=float, dest="end", metavar="SECONDS", help="existing films: end the sheets here")
+    film.add_argument("--from", type=seconds, dest="start", metavar="SECONDS", help="existing films: start the sheets here")
+    film.add_argument("--to", type=seconds, dest="end", metavar="SECONDS", help="existing films: end the sheets here")
     film.add_argument("--crop", type=rectangle, metavar="WIDTH:HEIGHT:X:Y",
                       help="existing films: show only this part of the picture, enlarged, in pixels of the film")
     for each in (run, film):
-        each.add_argument("--limit", type=float, default=300, metavar="SECONDS", help="stop Godot after this long (default 300)")
+        each.add_argument("--limit", type=above_zero, default=300, metavar="SECONDS", help="stop Godot after this long (default 300)")
         each.add_argument("--expect", metavar="TEXT", help="fail unless a line of output contains this")
         each.add_argument("--allow", type=pattern, action="append", default=[], metavar="REGEX",
                           help="ignore error lines that match, for known harmless ones (repeatable)")
@@ -437,8 +502,8 @@ perhaps a hint. --from cuts that off every film.
 Take care that viewers get only the folder, and that they haven't seen the project.
 
   game-dev blind --from 0.5 build/jump.mp4 build/fall.mp4""")
-    blind.add_argument("--from", type=float, dest="start", metavar="SECONDS", help="start every film here")
-    blind.add_argument("--to", type=float, dest="end", metavar="SECONDS", help="end every film here")
+    blind.add_argument("--from", type=seconds, dest="start", metavar="SECONDS", help="start every film here")
+    blind.add_argument("--to", type=seconds, dest="end", metavar="SECONDS", help="end every film here")
     blind.add_argument("films", type=Path, nargs="+", metavar="FILM")
 
     options = parser.parse_args(argv)

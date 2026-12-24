@@ -28,10 +28,19 @@ elif what == "quiet-after-plain-error":
     time.sleep(12)
     print("test 2")
 elif what == "hang":
-    child = subprocess.Popen(["sleep", "300"], start_new_session=True, close_fds=False)
-    with open("pids", "w") as file:
-        file.write(f"{os.getpid()} {child.pid}\\n")
+    # The grandchild closes the files it inherits, as Python's children do by default.
+    child = subprocess.Popen([sys.executable, "-c", """if True:
+        import os, subprocess
+        grandchild = subprocess.Popen(["sleep", "300"])
+        with open("pids", "w") as file:
+            file.write(f"{os.getppid()} {os.getpid()} {grandchild.pid}\\\\n")
+        grandchild.wait()"""], start_new_session=True, close_fds=False)
     time.sleep(300)
+elif what == "noisy-hang":
+    print("noise " * 100_000, flush=True)
+    time.sleep(300)
+elif what == "talks-about-errors":
+    print("PASS: SCRIPT ERROR and Parse Error messages are handled")
 elif what == "turn":
     for word in ("in", "out"):
         with open("turns", "a") as file:
@@ -90,6 +99,7 @@ test("fails on a script error that Godot itself exits 0 after, unless it is allo
 
   expect(run("run", "--allow", "null value", "--", "script-error").status).toBe(0);
   expect(run("run", "--expect", "all passed", "--allow", "null value", "--", "script-error").status).toBe(1);
+  expect(run("run", "--", "talks-about-errors").status).toBe(0);
 }, 30_000);
 
 test("stops a run that goes quiet after a script error, but not one that keeps printing or had another error", async () => {
@@ -117,6 +127,14 @@ test("stops a hang at the limit, with what it started", async () => {
   expect(stopped.verdict).toContain("still running after 2 s");
   expect(pids.filter(isAlive)).toEqual([]);
 }, 30_000);
+
+test("stops at the limit even if nobody reads the output", async () => {
+  // Nothing reads this pipe, so it fills up.
+  const child = spawn(command, ["run", "--limit", "2", "--", "noisy-hang"], { cwd: folder, env, stdio: ["ignore", "pipe", "ignore"] });
+  const [status] = await once(child, "exit");
+  child.stdout.destroy();
+  expect(status).toBe(124);
+}, 20_000);
 
 test("stops Godot and frees its place when the command itself is killed", async () => {
   const killed = start("run", "--", "hang");
@@ -153,10 +171,11 @@ sys.exit(command.main())`;
 test("runs that share one place take turns, and waiting doesn't count towards the limit", async () => {
   // Each takes a second, so the last one is only done after more than its limit.
   const runs = Array.from({ length: 3 }, () => start("run", "--limit", "2.5", "--", "turn"));
+  runs.push(start("run", "--limit", "2.5", "--", "--export-debug", "turn"));
   const codes = await Promise.all(runs.map(async child => (await once(child, "exit"))[0]));
 
-  expect(codes).toEqual([0, 0, 0]);
-  expect(readFileSync(path.join(folder, "turns"), "utf8")).toBe("in\nout\n".repeat(3));
+  expect(codes).toEqual([0, 0, 0, 0]);
+  expect(readFileSync(path.join(folder, "turns"), "utf8")).toBe("in\nout\n".repeat(4));
 }, 30_000);
 
 test.skipIf(!hasFfmpeg)("films with contact sheets and warnings, and hides what the films are from blind viewers", () => {
@@ -188,4 +207,13 @@ test.skipIf(!hasFfmpeg)("films with contact sheets and warnings, and hides what 
   expect(blind.stderr).not.toContain("is black");
   expect(viewers).not.toContain("secret-move");
   expect(readFileSync(key, "utf8")).toContain("secret-move.mp4");
+  expect(run("blind", "--to", "0", film).status).toBe(1);
+
+  const whole = readFileSync(film);
+  writeFileSync(film, whole.subarray(0, whole.length / 2));
+  const rounds = readdirSync(env.GAME_DEV_SHARED);
+  expect(run("film", film).verdict).toMatch(/FAIL.*ffmpeg failed/u);
+  expect(run("blind", film).verdict).toMatch(/FAIL.*ffmpeg failed/u);
+  expect(readFileSync(path.join(folder, "secret-move-sheet-01.jpg")).equals(fullSheet)).toBe(true);
+  expect(readdirSync(env.GAME_DEV_SHARED)).toEqual(rounds);
 }, 60_000);

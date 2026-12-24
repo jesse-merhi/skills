@@ -5,6 +5,8 @@ description: 'Use when building, animating, testing, filming or reviewing a game
 
 # Game development
 
+When you're only reviewing or advising, report what this skill would change instead of changing it.
+
 ## Keep the owner's decisions
 
 Each game keeps one short file of its owner's decisions, in their own words and dated. The owner is usually the user. It's `docs/CONSTITUTION.md` unless the game already keeps them somewhere else. Start one if it's missing, give it to every worker and reviewer, and add each new decision when it's given. If only the owner may edit it, use the game's notes from the owner instead. Mark a decision that a newer one replaces.
@@ -77,10 +79,10 @@ game-dev run --expect "all passed" -- --headless --path game --script res://test
 ```
 
 - Use it inside the game's own check scripts too. Never start a long-running bare `godot`.
-- Commit `worker_pool/max_threads.editor=2` under `[threading]` in `project.godot`. Otherwise every Godot process starts a thread for each processor core.
+- When you work on a game, set `worker_pool/max_threads.editor=2` under `[threading]` in its `project.godot`. Otherwise every Godot process starts a thread for each processor core.
 - Look at every error before you ignore it. Many games print a harmless "resources still in use at exit" when they quit, which fails the run. Once you know it's harmless in this game, pass `--allow "resources still in use at exit"`.
 - Stop only processes you started. Never stop Godot by name.
-- If the command isn't installed, run `scripts/game-dev` from this skill's folder.
+- If the command isn't installed, run `scripts/game-dev` from this skill's folder. See `game-dev --help` for the rest.
 
 Read [Godot traps](references/godot.md) before writing checks, benchmarks, captures, exports, multiplayer tests or playtests.
 
