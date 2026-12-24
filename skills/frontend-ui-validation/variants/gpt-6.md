@@ -11,11 +11,11 @@ Identify what the user does, what should change and what should stay visible. Ch
 
 Use the repository's normal launch workflow and the session's approved browser tools.
 
-Check relevant loading, empty, error, keyboard, scrolling, and narrow-screen states. Inspect screenshots and console output for clipping, overlap, focus, and unreachable controls; compare composition, spacing, type, and colour with supplied references. Repair source when authorized, not the temporary DOM. For validation-only work, report evidence and recommended repairs without editing.
+Check relevant loading, empty, error, keyboard, scrolling, and narrow-screen states, the console and any supplied design references. Repair source when authorized, not the temporary DOM. For validation-only work, report evidence and recommended repairs without editing.
 
 ## Transitions and intermediate frames
 
-Inspect the time between the action and the settled view. A final screenshot can miss a brief failure. Exercise real button presses, view switches, active typing or filtering, and warm revisits under realistic network latency. Record video or frame strips for changed transitions and inspect the intermediate frames for layout jumps when controls appear or resize, blank flashes between chained loading phases, empty outer frames around delayed skeletons, collapsing search pickers, and cold-remount flickers. Report the flashes, jumps and delays you find. [Design](../design/SKILL.md) covers how to fix them.
+A final screenshot can miss a brief failure. Exercise real button presses, view switches, active typing or filtering, and warm revisits under realistic network latency. Record video or frame strips for changed transitions and inspect the intermediate frames for layout jumps when controls appear or resize, blank flashes between chained loading phases, empty outer frames around delayed skeletons, collapsing search pickers, and cold-remount flickers. [Design](../design/SKILL.md) covers how to fix them.
 
 For repeatable URL-state captures, use the Playwright helper only if the project already has Playwright and the harness permits it:
 
@@ -23,7 +23,7 @@ For repeatable URL-state captures, use the Playwright helper only if the project
 skill-audit-layout <URL> --state <name>=<URL> --viewport 390x844 --wait-for <ready-selector> --output-dir <new-directory>
 ```
 
-Use `--help` for controls. Exercise menus, dialogs, forms, and transitions through real interactions.
+Exercise menus, dialogs, forms, and transitions through real interactions.
 
 ## Native
 
@@ -31,7 +31,7 @@ Follow [Native checks](references/native-expo.md) for the changed native flow.
 
 ## Keep evidence useful
 
-Record build or revision, local changes, environment, viewport or device, interaction, expected and observed results, and capture paths. Include failures and unavailable checks. Screenshots show appearance; recordings help show motion and interaction. When a visual change is subtle, add an annotated before/after image that marks each changed region with a short label. Layout warnings and tests do not prove visual quality. When reporting, embed the screenshots that show the change, paired before and after for changed UI, rather than only listing their paths.
+Record build or revision, local changes, environment, viewport or device, interaction, expected and observed results, and capture paths. Include failures and unavailable checks. When a visual change is subtle, add an annotated before/after image that marks each changed region with a short label. Layout warnings and tests do not prove visual quality. When reporting, embed the screenshots that show the change, paired before and after for changed UI, rather than only listing their paths.
 
 Reuse those evidence paths and coverage notes in downstream tickets, reviews, and proof-pack work.
 

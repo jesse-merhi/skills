@@ -23,7 +23,7 @@ Choose evidence with [Proof selection](references/proof-selection.md) and handle
 
 ## 3. Update
 
-Use [PR writing](references/pr-writing.md) for a reviewer who missed the development conversation. Explain the effect on users, how to verify it and any rollout limits. Keep private notes and internal deliberations out of the PR.
+Use [PR writing](references/pr-writing.md) for a reviewer who missed the development conversation. Keep private notes and internal deliberations out of the PR.
 
 Verify the signed-in account belongs to the user and they authored the PR. Update the title, description or proof attachments only when the user's request or an authorized workflow covers publishing. Otherwise deliver the draft and media locally and skip publication. For another author's PR, prepare the proposed changes, then ask before editing. Limit changes to the proof pack; put evidence in the body, not comments.
 
@@ -31,6 +31,6 @@ Before publishing, recheck the PR's base, head, title and body. Reconcile newer 
 
 ## 4. Verify
 
-Verify publication using the provider guide, and inspect the finished media using [Media](references/media.md).
+Verify publication using the provider guide, and inspect the finished media using [Media](references/media.md). Report the PR link, what changed and anything unfinished.
 
-For an update request, complete all four stages. Tell the user what changed, link the PR, and explain anything unfinished.
+For an update request, complete all four stages.

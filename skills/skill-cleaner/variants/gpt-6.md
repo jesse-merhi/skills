@@ -24,15 +24,15 @@ Resolve routine inventory questions from available configuration and logs withou
 
 ## Interpret the evidence
 
-- Separate the live model-visible inventory from filesystem fallback. `--no-live` forces fallback; `--root <path> --root-only` limits the scan to supplied roots. For another harness, supply its roots and use its local usage evidence.
-- Read budget pressure with roots, enabled state, description candidates, duplicates and unused candidates. Estimates use Codex's 2% allocation and `ceil(utf8_bytes / 4)`; check the model and context source, or use `--context-tokens` for an exact override.
-- Before recommending removal, compare bodies and ownership. Two names may resolve to the same file, and two files with the same name may serve different workflows. The inventory deduplicates symlinked roots and file reads by real path.
+- Separate the live model-visible inventory from filesystem fallback. For another harness, supply its roots and use its local usage evidence.
+- Budget estimates use Codex's 2% allocation and four bytes per token; check the model and context source the report used.
+- Before recommending removal, compare bodies and ownership. Two names may resolve to the same file, and two files with the same name may serve different workflows.
 - Missing recent usage is not proof of disuse. Default logs cover recent Codex history and sessions, not archives unless `--deep-logs` is used. Evidence comes from user messages and tool-call arguments, not developer catalogs.
 
 ## Apply only requested cleanup
 
 Verify the kept duplicate exists and is loaded. Prefer the harness-provided copy when it covers the same behavior, but retain repository skills that encode project policy or live operations. Do not delete ignored or untracked directories without naming the destination or confirming they are disposable.
 
-Preserve description trigger nouns—product, tool, action, object—and exclusions. Generated shorter descriptions remain manual rewrite candidates until independent agent exercises establish equivalent triggering. Group authorized changes by descriptions, deletions, or configuration; commit only when separately authorized.
+Preserve description trigger nouns—product, tool, action, object—and exclusions. Generated shorter descriptions remain manual rewrite candidates until independent agent exercises establish equivalent triggering. Commit only when separately authorized.
 
 Validate changed selection or cleanup behavior without expanding into unrelated rewrites. Report the useful inventory, supporting evidence, limits, and proposed decisions.

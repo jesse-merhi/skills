@@ -25,23 +25,15 @@ Verify against the same paths and identifiers. Report what you removed, what you
 
 ## Artifact discovery
 
-Inspect only categories the task used.
+Inspect only categories the task used. The inventory covers Git, ignored files, processes whose working directory is the checkout, and the named Compose project. Check other processes, watchers, mobile devices, browser profiles and other services separately.
 
-| Area | Useful evidence and commands |
-| --- | --- |
-| Git | `git status --short --branch`, `git worktree list --porcelain`, `git stash list`, current PR merge state, and branch ancestry |
-| Generated files | Repository clean targets and `git clean -ndX` for a preview; inspect ignored files before deletion |
-| Processes | `ps -axo pid=,ppid=,command=`, `lsof -nP -iTCP -sTCP:LISTEN`, and `lsof -a -p <pid> -d cwd -Fn` |
-| Compose | Project/config labels on containers, networks, and volumes; use the exact project and config for teardown |
-| Watchers | Registered roots; use `watchman watch-del <path>` for the owned root |
-| Mobile/browser | Bundle/package IDs, device IDs, profile directories, and task-created processes |
-| Other services | Repository pidfiles, manifests, lease records, logs, and native status/stop commands |
+- Inspect ignored files before deletion.
+- Use the exact Compose project and config for teardown.
+- Use `watchman watch-del <path>` for the owned root only.
 
 Use current authoritative state, not a stale remote-tracking ref, as merge proof. Linked worktrees, unique commits, untracked files, and stashes may contain user work.
 
-Use native scoped teardown and verify the same paths, PIDs, ports, refs, or IDs are absent. Inspect volume contents and purpose before `--volumes`. Keep shared devices, caches, databases, profiles, and infrastructure. Avoid machine-wide pruning.
-
-If an artifact returns, find its owner process rather than repeatedly deleting it.
+Use native scoped teardown and verify the same paths, PIDs, ports, refs, or IDs are absent. If an artifact returns, find its owner process rather than repeatedly deleting it. Inspect volume contents and purpose before `--volumes`. Keep shared devices, caches, databases, profiles, and infrastructure. Avoid machine-wide pruning.
 
 ## Archive the session
 

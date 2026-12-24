@@ -9,7 +9,7 @@ Deliver an edited video, built from real application or terminal recordings, tha
 
 ## When to use it
 
-Use video proactively when seeing a UI interaction, API exchange or CLI flow would make an implemented change or review fix easier to assess. Plan it while choosing proof so you can record a baseline before editing. Skip it for text-only requests and changes with no caller-visible difference. If capture isn't possible, deliver screenshots or request/response evidence and state the limit; an explicit video request still needs a video or a clear blocker.
+Use video proactively when seeing a UI interaction, API exchange or CLI flow would make an implemented change or review fix easier to assess. Skip it for text-only requests and changes with no caller-visible difference. If capture isn't possible, deliver screenshots or request/response evidence and state the limit; an explicit video request still needs a video or a clear blocker.
 
 ## Get a real baseline
 
@@ -19,7 +19,7 @@ If no baseline is available, or a proactive demo would need substantial setup to
 
 ## Record
 
-Exercise the real controls and show their effect. For backend or CLI work, record a real request, command or operator flow and its output; logs support UI proof but don't replace it. For API changes, show the method, route, safe inputs, status and changed fields, and include sanitized request/response text alongside the video. Run mutations only in a local or test environment, never as production writes. Note action and result timestamps for alignment.
+Exercise the real controls and show their effect. For backend or CLI work, record a real request, command or operator flow and its output; logs support UI proof but don't replace it. For API changes, show the method, route, safe inputs, status and changed fields, and include sanitized request/response text alongside the video. Run mutations only in a local or test environment, never as production writes.
 
 ## Edit
 
@@ -27,7 +27,7 @@ For a change to existing behaviour, default to a simultaneous side-by-side: **A 
 
 Open with a short title and the user outcome, caption each difference as it happens, and end on the result. Aim for 30–60 seconds for a small change, silent with captions unless narration is requested.
 
-Keep delays and intermediate states that explain the result. For motion, check what moves and what stays anchored throughout the transition. Count steps from the actual actions. Disclose pauses, cuts or speed changes that affect the comparison, for example "Pauses added to align actions." An edited video is not a benchmark: claims like "faster" need separate unedited measurements under comparable conditions.
+Keep delays and intermediate states that explain the result. For motion, check what moves and what stays anchored throughout the transition. Disclose pauses, cuts or speed changes that affect the comparison, for example "Pauses added to align actions." An edited video is not a benchmark: claims like "faster" need separate unedited measurements under comparable conditions.
 
 Use the media guidance and `proof-media inspect` and `proof-media cut` commands in [pr-proof-pack](../pr-proof-pack/SKILL.md) when available, with an installed editor or FFmpeg for composition. For a silent demo, cut with `--drop-audio`. Export H.264 MP4 in yuv420p with fast-start metadata, typically 30 fps at 1080p or higher.
 
@@ -35,4 +35,4 @@ Use the media guidance and `proof-media inspect` and `proof-media cut` commands 
 
 Inspect the final export, not just its sources: check every comparison beat at viewing size for readability, clipping, matched states and correct labels. Watch playback where possible; otherwise inspect frames at key timestamps and report that playback wasn't checked. Decode the whole file to catch broken frames or truncation; `proof-media inspect` reports duration, dimensions and codec but only samples frames. For a silent demo, confirm it reports `hasAudio: false` on the final export.
 
-Show the video in the host's viewer with a direct file link. Where the host supports Markdown video embeds, also embed the absolute MP4 path using image syntax. For a PR, upload the media through [pr-proof-pack](../pr-proof-pack/SKILL.md) when the request or an authorized workflow covers publishing. Otherwise deliver it locally. Local paths only work in the host viewer. State what the clip shows and any material limit, without claiming playback, device coverage, speedups or uploads you didn't verify.
+Show the video in the host's viewer with a direct file link. Where the host supports Markdown video embeds, also embed the absolute MP4 path using image syntax. For a PR, upload the media through [pr-proof-pack](../pr-proof-pack/SKILL.md) when the request or an authorized workflow covers publishing. Otherwise deliver it locally. Local paths only work in the host viewer. State what the clip shows and any material limit.

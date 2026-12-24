@@ -25,7 +25,7 @@ A single paragraph is enough when it records the decision and why.
 
 ## Optional sections
 
-Only include these when they add genuine value. Most ADRs will not need them.
+Most ADRs will not need these.
 
 - Status frontmatter: `proposed`, `accepted`, `deprecated`, or `superseded by ADR-NNNN`.
 - Considered Options: only when rejected alternatives are worth remembering.
@@ -42,15 +42,3 @@ All three of these must be true:
 1. The decision is hard to reverse.
 2. A future reader would be surprised without the context.
 3. The decision came from a real trade-off.
-
-If a decision is easy to reverse, skip it. If it is obvious, skip it. If there was no real alternative, skip it.
-
-Examples that often qualify:
-
-- Architectural shape, such as monorepo layout or event sourcing.
-- Integration patterns between contexts.
-- Technology choices with meaningful lock-in.
-- Boundary and scope decisions.
-- Deliberate deviations from the obvious path.
-- Constraints not visible in the code.
-- Rejected alternatives when the rejection is worth remembering.

@@ -110,11 +110,9 @@ evidence and the steps for reviewing those choices when a new model releases.
 
 Claude Code uses its normal main session with no advisor. The launch command
 and optional [named workers](claude/README.md) preserve explicit user choices
-within the effort caps. Claude and Gemini
-[delegate edits](skills/code-review/references/codex-implementation.md).
-Coordinators apply small review fixes directly with disclosure only when the host
-forbids delegation. Codex normally edits directly, except for parallel parts and
-work routed to Claude.
+within the effort caps. Coordinators make small edits themselves and
+[delegate](skills/code-review/references/codex-implementation.md) long, hard or
+parallel work.
 The coordinator settles low-risk doubts with a stated assumption. When a consequential decision is still unresolved, it [asks the council](AGENTS.md#when-unsure) to challenge the proposal and compare alternatives, including doing nothing. The coordinator checks the evidence and decides.
 
 Use `wait-efficiently` for commands, CI and agents, and `handoff` to transfer work to a fresh session.
@@ -203,7 +201,7 @@ Every skill in the repo, once each.
 
 ### Review and PR delivery
 
-Codex normally simplifies its own change. Claude and Gemini coordinators delegate edits. Independent reviewers assess the result without inheriting implementation rationale. The coordinator resolves findings and verifies repairs.
+Independent reviewers assess the result without inheriting implementation rationale. The coordinator resolves findings and verifies repairs.
 
 | Skill | What it does |
 | --- | --- |

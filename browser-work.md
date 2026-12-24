@@ -6,7 +6,7 @@ Read this before using Dia, or before browser work in Claude Code outside T3 Cod
 
 Prefer the active provider's browser extension when its tools are available in this session. If it isn't available, use the `dia` MCP tools.
 
-Open a new Dia tab and leave the user's other tabs alone. If no route works, report what failed and why. Keep the task in Dia and that profile.
+Open a new Dia tab and leave the user's other tabs alone. Keep the task in Dia and that profile.
 
 ### Claude
 

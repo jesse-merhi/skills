@@ -1,6 +1,6 @@
 # Choose the adoption
 
-Start from each standard's `principle`, the target's code and conventions, and what the user wants enforced. The catalog's implementation columns are useful starting points, not language-independent guarantees. Inspect the actual tool behavior before claiming that a mapping covers a principle.
+The catalog's implementation columns are useful starting points, not language-independent guarantees. Inspect the actual tool behavior before claiming that a mapping covers a principle.
 
 A standard without `enforcement` still needs a disposition. Keep judgment-dependent requirements as guidance; missing bundled tooling neither exempts the principle nor requires building a checker.
 
@@ -16,18 +16,11 @@ A standard without `enforcement` still needs a disposition. Keep judgment-depend
 
 An exception is an explicit user choice recorded alongside the disposition, not a claim that the rule is enforced. Preserve its scope and reason. Do not invent an exception on the user's behalf or silently re-enable one during sync.
 
-Prefer tools already owned by the repository, then installed dependencies, then a proposed native tool with permission to install it. Consult the exact installed version's source or primary documentation. Avoid adding a second linter when the existing one can express the selected check. Bundled assets are optional implementations, not a default extra toolchain.
+Prefer tools already owned by the repository, then installed dependencies, then a proposed native tool with permission to install it. Avoid adding a second linter when the existing one can express the selected check. Bundled assets are optional implementations, not a default extra toolchain.
 
-Examples of the distinction:
+For example, a native ban on explicit `any` enforces that typing rule but does not prove every boundary validates its inputs.
 
-- A native prohibition on explicit `any` can enforce that particular typing rule. It does not prove every boundary validates its inputs.
-- "Avoid pointless wrappers" becomes guidance to keep a wrapper only when it names a useful concept, enforces an invariant, or marks a boundary. Matching a forwarding function's syntax does not decide those questions.
-- Pytest-style checks can provide partial test hygiene. Do not infer that they prevent skipped tests or establish that assertions prove useful behavior.
-- An unavailable linter is an uncovered requirement, not evidence that its underlying standard is irrelevant to the language.
-
-The Node implementations show concrete enforcement intent for other stacks. During apply, if existing tools cannot express a selected mechanical check, implement a small equivalent in the target repository using its established extension or scripting approach. Explain why native options are insufficient, keep the check's scope explicit, and verify actual passing and failing cases. Ask before dependency changes. Do not mechanically port AST code, approximate judgment with syntax bans, or create a shared language package. If reliable enforcement needs a larger project, propose it and record the gap rather than expanding adoption. Keep existing checks unless the user decides otherwise.
-
-Done when every relevant principle has a defensible disposition and no coverage claim depends only on a similarly named rule or a green command.
+During apply, if existing tools cannot express a selected mechanical check, implement a small equivalent in the target repository using its established extension or scripting approach. Explain why native options are insufficient, keep the check's scope explicit, and verify actual passing and failing cases. Ask before dependency changes. Do not mechanically port AST code, approximate judgment with syntax bans, or create a shared language package. If reliable enforcement needs a larger project, propose it and record the gap rather than expanding adoption. Keep existing checks unless the user decides otherwise.
 
 ## Leave guidance and an adoption record
 
@@ -40,11 +33,9 @@ Keep one target-owned record at `lint/standards/ADOPTION.md`. Update it in place
 
 Each active-check entry names its rule or option, config location, tool version, source scope, and runnable command. Native configurations and locally translated files belong to the target, not to the catalog's vendored-file hash table.
 
-Add a short pointer in the target's existing scoped agent instructions to read the record's Agent guidance when implementing or reviewing code. Preserve the rest of those instructions. If none exist, create a minimal `AGENTS.md` with that pointer. Link existing equivalent guidance instead of copying it into a second authority. Respect a user request not to write agent instructions and report the missing discovery path.
+Add a short pointer in the target's existing scoped agent instructions to read the record's Agent guidance when implementing or reviewing code. If none exist, create a minimal `AGENTS.md` with that pointer. Link existing equivalent guidance instead of copying it into a second authority. Respect a user request not to write agent instructions and report the missing discovery path.
 
-Keep `manifest.json` for provenance of actual catalog copies, using the schema below. The adoption record holds project decisions and active coverage; hashes alone cannot represent those. Even an adoption that vendors no files can record `files: {}` and empty bundled-preset lists.
-
-Done when future agents can find the short guidance, maintainers can tell which checks actually run, and neither prose guidance nor inactive files are counted as mechanical enforcement.
+Keep `manifest.json` for provenance of actual catalog copies, using the schema below. Even an adoption that vendors no files can record `files: {}` and empty bundled-preset lists.
 
 ## Provenance manifest
 

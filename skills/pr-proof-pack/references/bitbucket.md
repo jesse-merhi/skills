@@ -6,8 +6,6 @@ Resolve the workspace, repository, and PR number from its URL, then read the ful
 twg bb pull-requests get <PR-ID> --full --workspace <WORKSPACE> --repo <REPO> -o json
 ```
 
-Use its author and source/destination commits for ownership and diff checks.
-
 ## Upload
 
 Write the description to a Markdown file. Bitbucket shows `<details>` and `<summary>` as literal text. Place `{{image}}`, `{{image:2}}`, and so on where each image belongs, then pass images in that order:
@@ -21,7 +19,7 @@ twg bb pull-requests update --pull-request <PR-ID> \
 
 Repeat each image/name pair for more images; add `--title` if needed. A placeholder is replaced only when it is alone on its line, so for a comparison table, upload with each placeholder on its own line under the table, then read the PR again, move its hosted image references into the cells with a text-only update, and verify that final description. Use unique names: Bitbucket Downloads replaces an existing artifact with the same name. For text-only changes, omit the images and placeholders.
 
-This upload path supports PNG, JPEG, GIF, and WebP, not video. If motion is essential, explain the unsupported format rather than treating stills as equivalent proof. If a command fails, inspect its error and current `--help` before retrying.
+This upload path supports PNG, JPEG, GIF, and WebP, not video. If motion is essential, explain the unsupported format rather than treating stills as equivalent proof.
 
 ## Verify
 

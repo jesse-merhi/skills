@@ -18,18 +18,18 @@ Remove repeated permutations, incidental assertions, source or constant mirrors 
 
 When choosing or proposing a test boundary, explain in one line which failure the test would expose and which outcome still needs other evidence.
 
-Trace real callers and supported inputs through the changed contract. Inspect nearby tests and all working changes, including deletions. Name the failure, independent expected result and gap in existing proof. Invented rejection inputs prove nothing. Build small fixtures from application definitions; do not alter production behavior to fit them or add test-only seams.
+Trace real callers and supported inputs through the changed contract. Inspect nearby tests and all working changes, including deletions. Invented rejection inputs prove nothing. Build small fixtures from application definitions; do not alter production behavior to fit them or add test-only seams.
 
-Prefer integration through existing interfaces with real first-party collaborators and relevant stores. Use E2E for complete journeys and UI/native binding. For backend boundaries, apply [Backend](#backend). Unit tests are exceptional: require the value case, an independently specified result and cases integration cannot reasonably exercise. Purity or a dense matrix alone is insufficient.
+Prefer integration through existing interfaces with real first-party collaborators and relevant stores. Use E2E for complete journeys and UI/native binding. Unit tests are exceptional: require the value case, an independently specified result and cases integration cannot reasonably exercise. Purity or a dense matrix alone is insufficient.
 
-Use temporary scripts, scratch tests and manual checks for investigation. Keep results with the task; remove temporary checks before delivery. Useful development proof need not become a permanent test. Validate stable setup with its parser/linter and a smoke check. Follow repository policy for instruction exercises and linter validation; do not test skill prose or linter internals.
+Use temporary scripts, scratch tests and manual checks for investigation. Keep results with the task; remove temporary checks before delivery. Validate stable setup with its parser/linter and a smoke check. Follow repository policy for instruction exercises and linter validation; do not test skill prose or linter internals.
 
 ## Assert behavior
 
 - Prove caller-visible values, persisted state, permissions or navigation. Status or render alone may miss the result. For denials, assert rejection and absence of forbidden effects.
 - Substitute external/native/environment boundaries through existing interfaces with realistic results. Mocked first-party services or stores cannot prove their integration or persistence; report that limit.
 - Keep expectations independent. Delete tautologies, subject-derived expected values, mock-supplied behavior, unreachable states, broad snapshots outside deliberate serializer coverage and branch-history assertions. Exact text, timing or geometry needs a real product, accessibility, safety or protocol contract and the value case.
-- Investigate consequential denial, privacy, safety, accessibility, expiry, concurrency, offline, migration and external-failure gaps; categories do not mandate tests. Group equivalent cases only when setup and assertions remain clear.
+- Investigate consequential denial, privacy, safety, accessibility, expiry, concurrency, offline, migration and external-failure gaps; categories do not mandate tests.
 
 Limit cleanup to affected behavior. Rewrite weak tests only where protection matters. Preserve a failing test's expected result unless authorized behavior changed or evidence disproves it; record why. Do not weaken assertions to match a bug.
 
@@ -37,7 +37,7 @@ A regression test must fail against unfixed code for the intended reason and pas
 
 ## Backend
 
-Exercise the entry point the claim needs: a service test cannot prove route authentication, serialization or middleware. Reuse the project's integration harness.
+Exercise the entry point the claim needs: a service test cannot prove route authentication, serialization or middleware.
 
 - **Stores:** use isolated, disposable stores that match the production engine; an in-memory substitute cannot prove constraints or transactions. Use Testcontainers where the repository already does. Keep Redis or a broker real when its atomicity, persistence or delivery is the contract. Never use customer or production data. Assert stored state with an independent read after the action, not emitted SQL.
 - **Isolation:** use real identities and scoped records through production authorization; response filtering does not prove row or tenant isolation.

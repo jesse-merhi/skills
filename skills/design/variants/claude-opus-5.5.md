@@ -19,17 +19,13 @@ metadata:
 
 # Design
 
-Start with the user's task and real content. Read existing screens, components, tokens, and any anti-references the brief or spec names; preserve the existing visual language unless the brief asks for a new direction, and avoid the anti-references.
-
-Make the primary content and action easy to find. Take cues for type, spacing and colour from the product or brief. For motion, describe what moves and what stays anchored, then inspect the rendered sequence between states.
+Preserve the product's visual language unless the brief asks for a new direction, and avoid any anti-references the brief or spec names.
 
 When neither the product nor the brief sets a visual direction, avoid these stock defaults: a cream or off-white background, italic accent words in headlines, numbered "01/02/03" section labels, monospace labels, and pill-shaped buttons. When implementing, check the first render: list your other style choices and where each came from, and replace any that are stock rather than drawn from the product or its subject.
 
-For implementation, build a working slice with realistic content and relevant empty, loading, error, and narrow-screen states. Keep transitions calm without adding avoidable latency: reserve space for dynamic controls and chrome, keep previous valid content or options visible under subtle progress while refreshing or loading lazy views, and share one delay timer across chained loading steps so actions do not make the screen jump or flash blank. Warm a likely next view on intent only when you observe a loading problem there. Inspect and refine it.
+Build with realistic content and the relevant empty, loading, error, and narrow-screen states. Keep transitions calm without adding avoidable latency: reserve space for dynamic controls and chrome, keep previous valid content or options visible under subtle progress while refreshing or loading lazy views, and share one delay timer across chained loading steps so actions do not make the screen jump or flash blank. Warm a likely next view on intent only when you observe a loading problem there.
 
-A review reports observed problems and suggestions, not edits. For implementation, use `frontend-ui-validation` or project-native UI checks; reuse applicable evidence.
-
-Show the actual interface and briefly explain consequential choices.
+Reviews and requests for suggestions are read-only: report observed problems and ideas, not edits. For implementation, use `frontend-ui-validation` or project-native UI checks.
 
 ## References
 

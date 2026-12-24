@@ -17,31 +17,19 @@ metadata:
 - When positional arguments are easy to swap, use named fields. Keep branches easy to trace from input to result.
 - Narrow with runtime checks, not wishful `as` casts. Replace non-null assertions with guards or corrected upstream types; justify necessary assertions.
 - Avoid `any` and suppressions such as `@ts-ignore` or `@ts-expect-error`; if one seems unavoidable, check in with the reason before adding it. Stricter repository bans still apply.
-- Use `satisfies` to check a contract without discarding useful inference and `as const` for literal inference. Neither validates runtime input. Use `readonly` for non-mutating inputs; it does not freeze values at runtime.
-- Infer obvious local returns; declare public/exported returns. Use type-only imports where expected. Handle nullable/indexed values and exhaust meaningful unions.
+- Use `satisfies` to check a contract without discarding useful inference and `as const` for literal inference. Use `readonly` for non-mutating inputs.
+- Infer obvious local returns; declare public/exported returns. Exhaust meaningful unions.
 - Await promises. For background work, use project task/lifecycle patterns for completion, failure and shutdown. Catch errors where callers can retry, return an error or report failure; never silently succeed.
 - Check the installed library version and its matching source or official documentation before using unfamiliar APIs.
-- Use repository scripts for typecheck, lint, tests and builds. Check monorepo project-reference prerequisites before running a package in isolation. Keep compiler, lint and formatting settings unchanged unless that is the task.
+- Keep compiler, lint and formatting settings unchanged unless that is the task.
 
 ## React prop contracts
 
 When simplifying a component's props, establish what its callers need before narrowing types.
 
-- Find component and prop-type usages through imports, re-exports, wrappers and dynamic registrations. Read consuming apps/packages and documented contracts. Separate application callers from stories, fixtures and mocks. Local usage alone cannot prove an exported public prop is unused externally.
+- Count application callers, including those in consuming packages and behind re-exports, wrappers and dynamic registrations. Do not count stories, fixtures or mocks. Local usage alone cannot prove an exported public prop is unused externally.
 - Require an internal prop when supported callers guarantee it. Keep omission for supported defaults, loading, permission or read-only states. A supplied nullable value differs from an omitted prop; preserve empty arrays and other valid values.
 - If an enabled control needs a callback to act, its contract must supply one. A read-only variant may instead hide or disable that action. Do not require every callback merely because all inspected callers currently pass it.
 - Keep parent and child contracts consistent. Remove optional calls and fallbacks only after proving their states unsupported. Preserve public contracts unless their change is authorized; report consumers you could not inspect.
 - Make stories, mocks and fixtures satisfy the supported contract; keep convenience defaults in support code. Preserve coverage of supported states. A simpler fixture is no reason to weaken production types.
-- Run existing typechecks for the changed package and consuming apps/packages. Check affected interactions and supported states with relevant coverage; types alone cannot prove controls act correctly. Report unchecked consumers and behavior.
-
-For example, if internal callers always supply items, selection and a handler:
-
-```ts
-type Props = {
-  items: readonly Item[];
-  selectedId: Item["id"] | null;
-  onSelect: (id: Item["id"]) => void;
-};
-```
-
-Missing data or a handler is then a type error. An empty list and no selection are still valid. Use `onSelect(id)` for the enabled action; stories supply a handler too.
+- Typecheck consuming apps and packages too. Types alone cannot prove controls act correctly.

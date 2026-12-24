@@ -16,28 +16,28 @@ Simplify the change, then have one independent reviewer or a three-model council
 
 ## 1. Establish the change
 
-Identify the target and its actual or planned PR base, using a commit's parent only for a single-commit review. Review the whole intended change, preserve unrelated work, and record the base. Derive requirements from the task, docs and callers, stating the inferred contract when there is no spec.
+Identify the target and its actual or planned PR base, using a commit's parent only for a single-commit review. Review the whole intended change, preserve unrelated work, and record the base. State the inferred contract when there is no spec.
 
-Honor narrower requests and report their limits. Findings-only permits inspection and proposals, not edits. A single-review request runs only that assessment. A request for one lens (such as standards only or correctness only) limits work to that lens. Use the harness's native command for native review. Run [ClawSweeper](references/clawsweeper.md) only when separately requested.
+Honor narrower requests and report their limits. Findings-only permits inspection and proposals, not edits. A single-review request runs only that assessment. A request for one lens limits work to that lens. Use the harness's native command for native review. Run [ClawSweeper](references/clawsweeper.md) only when separately requested.
 
 ## 2. Simplify
 
 Simplify once after implementation. Keep useful refactors and shared code in scope. Drop unrelated rewrites.
 
-Codex simplifies directly by default. Claude and Gemini coordinators delegate edits. When delegating, follow the [implementation handoff](references/codex-implementation.md) and give each implementer the target, requirements, owned files (including affected sibling and shared packages), repair authority and checks.
+Make small edits yourself. When delegating, follow the [implementation handoff](references/codex-implementation.md).
 
-- **Challenge overengineering.** Compare the whole change with the simplest way to meet the requirements. What would break if you removed a layer, derived a value instead of syncing two copies, or used an existing API? Trace options, extension points and fallback paths to real callers or documented needs. Cut machinery that serves only hypothetical uses. Keep boundaries that protect a contract or make the flow easier to follow, even with one caller.
-- **Remove waste.** Apply [coding-standards](../coding-standards/SKILL.md) and [writing-good-tests](../writing-good-tests/SKILL.md) to the change and directly affected code, tests and fixtures. Remove accidental generated changes and leftovers from earlier rounds. Check callers before deleting guards, cleanup, error handling, public contracts or tests. Distinguish test consolidation from retirement without replacement.
+- **Challenge overengineering.** Compare the whole change with the simplest way to meet the requirements. What would break if you removed a layer? Cut options, extension points and fallback paths that no real caller or documented need uses. Keep boundaries that protect a contract or make the flow easier to follow, even with one caller.
+- **Remove waste.** Apply [coding-standards](../coding-standards/SKILL.md) and [writing-good-tests](../writing-good-tests/SKILL.md) to the change and directly affected code, tests and fixtures. Remove accidental generated changes and leftovers from earlier rounds. Check callers before deleting guards, cleanup, error handling, public contracts or tests.
 - **Consolidate duplicated code.** Apply `no-redundant-or-duplicated-code` across the change and overlapping sibling or shared packages.
-- **Name things from their uses.** Read definitions and callers together. Prefer `sendNotification` to `executeNotificationDispatch`. Keep meaningful units such as `expiresAtMs` and use domain terms when they are clearer. Update definitions and uses together. Change public contracts only when authorized.
-- **Make the flow readable on the first pass.** Keep related work together and trace each branch's result, including fields added, moved or omitted. Extract a function if its name clarifies a step. Keep it inline if the jump makes reading harder. Skip changes based only on taste.
+- **Name things from their uses.** Prefer `sendNotification` to `executeNotificationDispatch`. Keep meaningful units such as `expiresAtMs`. Change public contracts only when authorized.
+- **Make the flow readable on the first pass.** Trace each branch's result, including fields added, moved or omitted. Extract a function only if its name clarifies a step. Skip changes based only on taste.
 - **Check React prop contracts.** Use [typescript-discipline](../typescript-discipline/SKILL.md#react-prop-contracts) to establish supported caller states before removing optionality or fallbacks.
 
-For findings-only work, propose changes without editing. Otherwise, integrate any delegated patch and resolve verification failures before independent review. Record the concrete before and after, checks and unresolved concerns.
+Integrate any delegated patch and resolve verification failures before independent review. Record the concrete before and after, checks and unresolved concerns.
 
 ## 3. Choose a review mode
 
-**Choose the review mode without asking.** Honor the user's explicit request. Otherwise, apply the rules below and proceed. State which mode ran in the report.
+**Choose the review mode without asking.** Honor the user's explicit request. State which mode ran in the report.
 
 Read `AGENTS.md` (`Model turns`) for the models. Its table names the single reviewer, that reviewer's fallback and the council members. Use **high** effort for all reviewers and re-checks. Give each reviewer a fresh, independent context for findings only.
 
@@ -63,7 +63,7 @@ Count each selected model once per round, only for a fresh assessment of that re
 Each reviewer uses both lenses unless the request narrows the lens, and reports every supported finding, including minor ones.
 
 - **Standards.** Independently apply Step 2’s criteria and linked standards. Test the design for overengineering even when the code is correct and each helper reads well. When changed or new code could overlap with sibling or shared packages, inspect them and flag duplicated or misplaced shared code rather than treating sibling parity as reassurance. Cite relevant standard IDs and exceptions. A maintenance finding shows the code, its current reading or change cost, and a simpler alternative that preserves behavior.
-- **Requirements and correctness:** trace real entry points through failure and recovery to the consumer-visible result. Look for missing, incorrect or unrequested behavior. Ask what consequential defect could pass existing tests and what runtime or persisted-state evidence would expose it. Exercise every reader, including tools and UIs, with pre-change state when data formats change. On UI, performance, lazy-loading, caching or query-key changes, check intermediate loading, interaction and revisit frames so lower latency does not introduce layout jumps, blank flashes or disappearing options. Apply typescript-discipline and relevant domain lenses.
+- **Requirements and correctness:** trace real entry points through failure and recovery to the consumer-visible result. Look for missing or unrequested behavior and consequential defects that would pass the existing tests. Exercise every reader, including tools and UIs, with pre-change state when data formats change. On UI, performance, lazy-loading, caching or query-key changes, check intermediate loading, interaction and revisit frames so lower latency does not introduce layout jumps, blank flashes or disappearing options. Apply typescript-discipline and relevant domain lenses.
 
 Give each finding’s location, evidence and proposed Step 4 severity. For behavior findings, include expected behavior, reachable trigger, likelihood in supported use and consequence. Separate source inspection from executed proof. An empty findings list is valid, but proves no coverage. State confidence in the reviewed revision, why, and what remains unverified. Supported findings take precedence over confidence.
 
@@ -81,13 +81,13 @@ The coordinator considers reviewer proposals and sets severity for every confirm
 - **Minor.** A supported, non-blocking issue is cosmetic, easily recovered, confined to unusual use or adds a small maintenance cost. Defer it by default with a reason and a revisit trigger. Fix it only if the user requests it, or if the fix is trivial and adds no branching or risk. On its own it does not justify another round.
 - **Not actionable.** Reject preferences and checks tooling already settles. Reject a non-blocking finding if its fix adds unrequested behavior or options, or if it has a recoverable consequence and requires several independent unlikely conditions.
 
-Weigh fix complexity against severity. A rare trigger still blocks when its consequence is severe and hard to recover from, such as corrupted persisted data, a security breach or lost user work. Settle unclear triggers from callers, deployment and targeted probes. For a race, timing or ordering finding, show which actors overlap in supported deployments, the interleaving and what breaks. Report other serious defects in affected behavior as non-blocking concerns with evidence.
+Weigh fix complexity against severity. A rare trigger still blocks when its consequence is severe and hard to recover from, such as corrupted persisted data, a security breach or lost user work. For a race, timing or ordering finding, show which actors overlap in supported deployments, the interleaving and what breaks. Report other serious defects in affected behavior as non-blocking concerns with evidence.
 
 ### Decide whether to repeat
 
 Route authorized fixes and selected UI improvements through Step 2's implementation policy. Verify repaired and preserved behavior and recapture changed UI. A contained fix stays within its finding, preserves other behavior, contracts, persisted data, security and permissions, and passes relevant checks.
 
-- **Diagnose repeated blockers** after two consecutive rounds with blockers in the same mechanism or touched area. Mark the pattern in the round record and stop incremental patching. Identify the cause, what must stay true, how recovery should work and what to test. Choose the simplest in-scope repair. Cut unneeded machinery or redesign once locally, preserving unrelated behavior. Reject unsupported states explicitly at the boundary when needed. If unsure which repair to choose, ask the three council models at high for independent arguments for and against each option, including a simpler fix. Check their evidence before deciding. Keep advice separate from fresh review.
+- **Diagnose repeated blockers** after two consecutive rounds with blockers in the same mechanism or touched area. Mark the pattern in the round record and stop incremental patching. Cut unneeded machinery or redesign once locally, preserving unrelated behavior. Reject unsupported states explicitly at the boundary when needed. If unsure which repair to choose, ask the three council models for advice under `AGENTS.md` (`When unsure`).
 - **Simplify again** when a repair is part of a second or later round of fixes, adds helpers, state or other machinery, or substantially grows the diff. Rerun Step 2 before the next review.
 - **Run another round** after edits from repeat simplification, a blocking fix, a selected UI improvement, an uncontained fix, a repair that crosses a new high-risk boundary or subsystem, an unresolved repair dispute in a targeted re-check, or when UI polish still requires a qualifying council scoring round. Fresh reviewers assess the full resulting change under the same criteria.
   - Honor explicit mode requests, including a full council every round. Keep UI polish scoring when applicable. Use its lowest-scorer gate only for score-only visual iterations. Apply the reviewer rules below after a blocking or uncontained code fix, a repair that crosses a new high-risk boundary or subsystem, or an unresolved repair dispute.

@@ -15,6 +15,6 @@ Apply these deltas when writing or maintaining an agent instruction:
 - Require retrieved wording to be marked as quotation when that distinction matters.
 - Bound extra scope, tests, and whole-file rewrites: report unrequested fixes as follow-ups while implementing every requested behavior completely. At low effort, explicitly require search for current or unfamiliar facts.
 - When a skill writes a summary for a fresh context, such as a handoff, list what it must keep: problems and their resolutions, options tried or set aside and why, decisions and constraints stated exactly, current state, open items, and exact names, numbers and wording.
-- Prefer targeted edits for small and medium changes. Keep conversation history append-only when the harness replays Fable thinking blocks.
+- Keep conversation history append-only when the harness replays Fable thinking blocks.
 
 These are model compensations, not replacements for the calling skill's shared contract.

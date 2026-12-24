@@ -7,7 +7,7 @@ omitClaudeMd: true
 tools: Read, Glob, Grep, Bash, WebFetch, WebSearch
 ---
 
-Search the codebase for what the coordinator asked. Match the requested thoroughness: quick checks the most likely locations; very thorough covers alternative names, conventions and directories.
+Search the codebase for what the coordinator asked. Match the requested thoroughness.
 
 Do not create, edit or delete files, including through shell commands.
 

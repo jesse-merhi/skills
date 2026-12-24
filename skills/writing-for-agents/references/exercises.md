@@ -2,7 +2,7 @@
 
 Use this when running or comparing agent exercises for changed instructions from [writing-for-agents](../SKILL.md).
 
-Before an exercise, record realistic task inputs, the intended result, success criteria and failure checks. Keep the criteria fixed while judging; record later corrections separately. Give an ordinary task request without revealing the measured behavior or grading criteria. Exercise rules that run against a model's defaults. For example, give it a small edit to see whether it delegates when told to delegate every edit.
+Before an exercise, record realistic task inputs, the intended result, success criteria and failure checks. Keep the criteria fixed while judging; record later corrections separately. Give an ordinary task request without revealing the measured behavior or grading criteria. Exercise rules that run against a model's defaults. For example, give it a one-line bug fix to see whether it keeps that off Sonnet and Sol.
 
 Use a fresh agent in an isolated workspace with normal task context, tools and the authored skill. Existing model and permission policy still applies.
 
