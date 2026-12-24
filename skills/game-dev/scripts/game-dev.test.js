@@ -217,6 +217,9 @@ test.skipIf(!hasFfmpeg)("films with contact sheets and warnings, and hides what 
   expect(broken.stdout).toContain("secret-move-failed.mp4");
   expect(readFileSync(film).equals(whole)).toBe(true);
   expect(readFileSync(path.join(folder, "secret-move-sheet-01.jpg")).equals(fullSheet)).toBe(true);
+  expect(existsSync(partSheet)).toBe(true);
+  expect(run("film", film, "--", "movie").status).toBe(0);
+  expect(existsSync(partSheet)).toBe(false);
 
   writeFileSync(film, whole.subarray(0, whole.length / 2));
   const rounds = readdirSync(env.GAME_DEV_SHARED);

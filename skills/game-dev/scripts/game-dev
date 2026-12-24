@@ -78,8 +78,8 @@ def survivors(marker, groups):
             held = True
     if held:
         lsof = shutil.which("lsof") or "/usr/sbin/lsof"
-        with suppress(OSError):
-            listed = subprocess.run([lsof, "-F", "pa", str(marker)], capture_output=True, text=True).stdout
+        with suppress(OSError, subprocess.TimeoutExpired):
+            listed = subprocess.run([lsof, "-F", "pa", str(marker)], capture_output=True, text=True, timeout=10).stdout
             # Only what the run started has the file open for writing. Anyone else may be reading it.
             found.update(int(pid) for pid, access in re.findall(r"^p(\d+)\n((?:[^p].*\n)*)", listed, re.M) if re.search("^a[wu]", access, re.M))
         for pid in found:
@@ -98,7 +98,11 @@ def end_all(marker, process=None):
     """Stops everything the run started, and returns whether that worked."""
     groups = {process.pid} if process else set()
     for number in (signal.SIGTERM, signal.SIGKILL):
-        until, told = time.monotonic() + 3, set()
+        # Those already known first, because looking for the others can take a while on a busy computer.
+        until, told = time.monotonic() + 3, {-group for group in groups}
+        for target in told:
+            with suppress(OSError):
+                os.kill(target, number)
         while time.monotonic() < until:
             if process:
                 process.poll()
@@ -114,14 +118,18 @@ def end_all(marker, process=None):
     return False
 
 
+def write_out(data):
+    try:
+        while data:
+            data = data[os.write(1, data):]
+    except BrokenPipeError:  # such as `| head`, which shouldn't change the verdict
+        os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
+
+
 def pass_on(chunks):
     """Copies output to stdout until it gets an empty chunk."""
     while data := chunks.get():
-        try:
-            while data:
-                data = data[os.write(1, data):]
-        except BrokenPipeError:  # such as `| head`, which shouldn't change the verdict
-            os.dup2(os.open(os.devnull, os.O_WRONLY), 1)
+        write_out(data)
 
 
 def supervise(command, work, limit, hear, echo=False, env=None):
@@ -371,7 +379,9 @@ def write_sheets(work, film, wanted_rate=None, start=None, end=None, crop=None, 
             os.replace(shutil.move(new, Path(stage, "film")), film)
         for sheet, made in sheets.items():
             os.replace(made, sheet)
-    names = re.compile(re.escape(film.stem + part) + r"-sheet-\d+\.jpg")
+    # A new film makes sheets of parts of the old one wrong too.
+    parts = r"(-[\d.e-]+s-[\d.e-]+s)?(-\d+x\d+\+\d+\+\d+)?" if new else re.escape(part)
+    names = re.compile(re.escape(film.stem) + parts + r"-sheet-\d+\.jpg")
     for old in film.parent.iterdir():
         if names.fullmatch(old.name) and old not in sheets:
             old.unlink()
@@ -399,7 +409,7 @@ def film_command(options, arguments, work):
         if code:
             film = film.with_name(f"{film.stem}-failed.mp4")
     sheets = write_sheets(work, film, options.sheet_fps, options.start, options.end, options.crop, new)
-    print(film, *sheets, sep="\n", flush=True)
+    write_out("".join(f"{path}\n" for path in [film, *sheets]).encode())
     return code, problems
 
 
@@ -422,9 +432,9 @@ def blind_command(options, work):
     except BaseException:
         shutil.rmtree(folder)
         raise
-    print(f"For viewers, and nothing else: {folder}\nAnswer key, which no viewer may see: {key}\n\n"
+    write_out(f"For viewers, and nothing else: {folder}\nAnswer key, which no viewer may see: {key}\n\n"
           f"Ask first:\n{FIRST_QUESTION}\n\nAsk once the first answer is written down:\n{SECOND_QUESTION}\n\n"
-          f"To compare versions, ask this last, about a new round that holds all of them:\n{RANKING}", flush=True)
+          f"To compare versions, ask this last, about a new round that holds all of them:\n{RANKING}\n".encode())
     return 0, []
 
 
@@ -472,8 +482,7 @@ Runs godot with a throwaway HOME, so user:// starts empty, and passes its output
 SCRIPT ERROR, Parse Error or a line starting ERROR:, even if Godot itself exited with 0. Stops early, also with 1, if
 Godot prints nothing for 10 s after either of the first two. Exits with 124 at the limit,
 130 if interrupted, and otherwise with Godot's own code. The last line on stderr is the verdict. Exports keep the real
-HOME, for signing, and go one at a time. Scripts run with --script often end with an error about resources still in use,
-which is harmless: --allow "resources still in use at exit".
+HOME, for signing, and go one at a time. --allow ignores errors that you have checked are harmless in this game.
 
   game-dev run --expect "all passed" -- --headless --path game --script res://tests/all.gd""")
     film = command("film", "film a game, or make contact sheets of a film",
