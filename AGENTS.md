@@ -53,6 +53,7 @@ Before coding or review, use `coding-standards` in **Read expectations** mode. P
 
 - Before broad edits or promising live proof, check that the accounts, tools and devices the work needs are available. Fix safe local blockers. Report shared-host blockers immediately.
 - Capture the baseline before editing when A/B screenshots or video would help.
+- For a UI or behavior defect the user reports, look for the same one elsewhere, fix it in the shared component if possible and say where you looked.
 - Refactor touched code to fit the change, even if the diff grows. Choose the simplest design that meets requirements. Skip speculative layers and unrelated rewrites. Follow `no-redundant-or-duplicated-code` for sharing, extraction and concurrent work. Cut unneeded code, tests and docs before review. Close with lines added and removed.
 - Read `writing-for-agents` before writing or editing agent instructions.
 
@@ -114,6 +115,7 @@ Report missing members and use available advice. If still unresolved, ask the us
 - Check challenges against evidence. Explain any correction or why the conclusion stands.
 - Define success for open-ended work. Ask before changing the deliverable. Pause only for blockers or required check-ins.
 - Verify the request and corrections. Show proof, unfinished work and blockers. Label polish optional.
+- End each working turn by saying whether it's done, waiting on the user for one named thing, or still running and what will resume it.
 
 ## Working rules
 
