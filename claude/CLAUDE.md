@@ -9,4 +9,5 @@ This summarizes the shared rules in `~/repos/skills/AGENTS.md`, which win where 
 - Before any implementation, review or delegation, read "Model turns".
 - Before coding, use `coding-standards` and `writing-good-tests`.
 - Before marking a PR ready or merging, get `code-review` on current changes unless the user waives it.
-- Before browser work, read "Browser work in T3 Code" in T3 Code or "Claude Code" elsewhere. Pause for the user at password, passkey, two-factor, CAPTCHA, payment, permission and consent prompts.
+- Before browser work, read "Browser work in T3 Code" in T3 Code or "Claude Code" elsewhere.
+- Pause for the user at password, passkey, two-factor, CAPTCHA, payment, permission and consent prompts, except those "Sign-ins and prompts" lets you handle on the Mac Studio. On every machine, stop for payments, CAPTCHAs and codes sent to the user's phone.

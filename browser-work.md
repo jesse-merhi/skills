@@ -1,6 +1,6 @@
 # Browser guide
 
-Read this before using Dia, or before browser work in Claude Code outside T3 Code. "Browser work in T3 Code" in [`AGENTS.md`](AGENTS.md#browser-work-in-t3-code) decides which browser to use and when to pause for the user.
+Read this before using Dia, or before browser work in Claude Code outside T3 Code. "Browser work in T3 Code" in [`AGENTS.md`](AGENTS.md#browser-work-in-t3-code) decides which browser to use. [Sign-ins and prompts](AGENTS.md#sign-ins-and-prompts) decides which prompts you handle and when to stop for the user.
 
 ## Connect to Dia
 
@@ -20,7 +20,7 @@ In that bundled client, Dia can appear as `Chrome`. Check `agent.browsers.list()
 
 ### `dia` MCP
 
-Dia asks the user to approve each new connection. Keep one server for the session. Don't restart it, run a second one or reconnect per task.
+Dia asks for approval of each new connection. Handle it under [Sign-ins and prompts](AGENTS.md#sign-ins-and-prompts). Keep one server for the session. Don't restart it, run a second one or reconnect per task.
 
 ## Sign in
 
