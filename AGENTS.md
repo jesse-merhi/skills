@@ -37,7 +37,10 @@ State routine choices such as PR shape, stack layout, ticket breakdown and desig
 ### Sign-ins and prompts
 
 - On the Mac Studio, handle sudo, Mac password boxes, browser permissions, sign-ins, passkeys and consent pages your task needs. Never reveal a password. Decline prompts your task didn't cause. Stop for payments, CAPTCHAs and codes sent to the user's phone.
-- There, run every `agent-access` and `sudo -n` command outside your sandbox through your harness's normal approval route (Codex: request escalated permissions). Before handling any prompt, run `agent-access status`. If approval is denied, the command is missing or it prints anything other than `on` out there, follow the rule for other machines. Use `sudo -n` for sudo. For a Mac password box, use `agent-access fill --expect "<text in the box naming the requesting app>"`, so you don't answer another task's box. If it refuses a box, such as a Keychain box offering "Always Allow", report it. Never read the stored password yourself. Before connecting `dia` MCP, run `agent-access allow-dia` in the background and wait for that command to print "Ready". If it starts late, it refuses. For the rest, see `agent-access --help`.
+  - Run every `agent-access` and `sudo -n` command outside the sandbox, through your harness's normal approval route (Codex: request escalated permissions).
+  - Before handling any prompt, run `agent-access status`. If approval is denied, the command is missing or it prints anything other than `on` outside the sandbox, follow the rule for other machines.
+  - Use `sudo -n` for sudo and `agent-access fill --expect "<text naming the requesting app>"` for a Mac password box. If it refuses a box, report it. Never read the stored password yourself.
+  - Before connecting `dia` MCP, run `agent-access allow-dia` in the background and wait for it to print "Ready". For the rest, see `agent-access --help`.
 - On other machines, passwords, passkeys, two-factor codes and payment confirmation stay with the user, on screen or not. Pause at every password, passkey, two-factor, CAPTCHA, payment, permission and consent prompt, including browser permissions and new OAuth consent. Ask the user to handle it where it appears and wait for confirmation.
 
 ## Coding standards
