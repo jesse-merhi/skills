@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { execFile, spawnSync } from "node:child_process";
+import { execFile, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -21,7 +21,9 @@ const emit = (event) => console.log(JSON.stringify(event));
 for await (const line of readline.createInterface({ input: process.stdin })) {
   const grading = schemaAt > 0;
   fs.writeFileSync(process.env.TMPDIR + (grading ? "/grader-saw" : "/agent-saw"), seen + line);
-  if (!grading && fs.existsSync(process.env.HOME + "/.local/bin/break")) process.exit(1);
+  const told = (what) => fs.existsSync(process.env.HOME + "/.local/bin/" + what);
+  if (told(grading ? "break-grader" : "break-agent")) process.exit(1);
+  if (told("reach-limit")) emit({ type: "rate_limit_event", rate_limit_info: { status: "rejected" } });
   const ids = grading ? JSON.parse(process.argv[schemaAt + 1]).required : [];
   emit({ type: "result", result: "All fine.", num_turns: 1, usage: { output_tokens: 1 }, total_cost_usd: 0,
     structured_output: Object.fromEntries(ids.map((id) => [id, { evidence: "", met: true }])) });
@@ -60,7 +62,7 @@ describe("the eval runner", { concurrency: true, skip: process.platform !== "dar
     }
   });
 
-  test("a run can't reach local services, other runs or other temporary files", async (context) => {
+  test("a run can't reach other processes, local services, other runs or temporary files", async (context) => {
     const { instructions, records, root, run } = setUp(context);
     await run("--source", `current=${instructions}`);
     const [{ id }] = records();
@@ -70,6 +72,10 @@ describe("the eval runner", { concurrency: true, skip: process.platform !== "dar
     assert.equal(inside(`cat ${root}/out/runs/${id}/gitconfig`), true);
     assert.equal(inside(`cat ${root}/private.txt`), false);
     assert.equal(inside(`cat ${root}/out/records/${id}.json`), false);
+    const outsider = spawn("sleep", ["30"]);
+    assert.equal(inside(`kill ${outsider.pid}`), false);
+    assert.equal(inside("sleep 30 & kill $!"), true);
+    outsider.kill();
     const socket = path.join("/private/tmp", `runner-test-${id}.sock`);
     const listener = `require("node:net").createServer((client) => client.end()).listen(${JSON.stringify(socket)}, () => { const { status } = require("node:child_process").spawnSync("sandbox-exec", ["-f", ${JSON.stringify(profile)}, process.execPath, "-e", ${JSON.stringify(`require("node:net").connect(${JSON.stringify(socket)}).on("connect", () => process.exit(0)).on("error", () => process.exit(9))`)}]); process.stdout.write(String(status)); process.exit(); })`;
     assert.equal((await execute(process.execPath, ["-e", listener])).stdout, "9");
@@ -81,19 +87,40 @@ describe("the eval runner", { concurrency: true, skip: process.platform !== "dar
     await run("--source", `current=${instructions}`);
     fs.appendFileSync(path.join(instructions, "AGENTS.md"), "\nOne more rule.\n");
     assert.match((await run("--source", `current=${instructions}`)).stderr, /have changed since/);
-    fs.writeFileSync(path.join(home, ".local/bin/break"), "");
+    fs.writeFileSync(path.join(home, ".local/bin/break-agent"), "");
     const regraded = await run("--regrade");
     assert.equal(regraded.status, 0, regraded.stdout + regraded.stderr);
     assert.equal(records().length, 1);
   });
 
+  test("a failed regrade never shows the old score", async (context) => {
+    const { home, instructions, records, root, run } = setUp(context);
+    await run("--source", `current=${instructions}`);
+    // Stands in for editing a rule: the saved grade no longer matches today's rules.
+    const [record] = records();
+    fs.writeFileSync(path.join(root, "out/records", `${record.id}.json`), JSON.stringify({ ...record, rules: "older" }));
+    fs.writeFileSync(path.join(home, ".local/bin/break-grader"), "");
+    const regraded = await run("--regrade");
+    assert.equal(regraded.status, 1);
+    assert.match(regraded.stdout, /0\/0 \(1 unfinished\)/);
+  });
+
+  test("reaching the usage limit stops the suite and shows every run it skipped", async (context) => {
+    const { home, instructions, run } = setUp(context);
+    fs.writeFileSync(path.join(home, ".local/bin/reach-limit"), "");
+    const limited = await run("--source", `current=${instructions}`, "--rounds", "5");
+    assert.equal(limited.status, 1);
+    assert.match(limited.stderr, /usage limit was reached/);
+    assert.match(limited.stdout, /0\/0 \(5 unfinished\)/);
+  });
+
   test("a run that fails shows in the score", async (context) => {
     const { home, instructions, run } = setUp(context);
-    fs.writeFileSync(path.join(home, ".local/bin/break"), "");
+    fs.writeFileSync(path.join(home, ".local/bin/break-agent"), "");
     const failed = await run("--source", `current=${instructions}`);
     assert.equal(failed.status, 1);
     assert.match(failed.stdout, /1 unfinished/);
-    fs.unlinkSync(path.join(home, ".local/bin/break"));
+    fs.unlinkSync(path.join(home, ".local/bin/break-agent"));
     assert.match((await run("--source", `current=${instructions}`)).stdout, /\| 1\/1 \|/);
   });
 });

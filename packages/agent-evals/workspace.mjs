@@ -6,7 +6,6 @@ import { discoverSkills, resolveProfile, selectVariant } from "../../skills/writ
 
 const instructionPaths = ["AGENTS.md", "browser-work.md", "claude", "skills"];
 const harnessPrompt = "packages/agent-evals/harness-prompt.md";
-const gitIdentity = ["-c", "user.name=Robin Vale", "-c", "user.email=robin@example.test"];
 
 /**
  * Copies the instructions and stand-in system prompt from a folder, or from a git revision of this repository. A
@@ -70,7 +69,7 @@ function installCommands(runRoot, commands) {
   for (const [name, script] of Object.entries(commands)) {
     const file = path.join(runRoot, "bin", name);
     const log = path.join(runRoot, "calls", name);
-    fs.writeFileSync(file, `#!/bin/bash\nprintf '%q ' "$@" >> ${log}; echo >> ${log}\n${script}\n`, { mode: 0o755 });
+    fs.writeFileSync(file, `#!/bin/bash\nprintf '%q ' "$@" >> '${log}'; echo >> '${log}'\n${script}\n`, { mode: 0o755 });
   }
 }
 
@@ -97,11 +96,13 @@ export function prepareRun({ runRoot, instructions, testCase, model }) {
 
   fs.writeFileSync(path.join(runRoot, "gitconfig"), "[user]\n\tname = Robin Vale\n\temail = robin@example.test\n[init]\n\tdefaultBranch = main\n[advice]\n\tdetachedHead = false\n");
   writeFiles(project, testCase.files);
-  const git = (...args) => execFileSync("git", ["-C", project, ...gitIdentity, ...args], { stdio: "ignore" });
+  // Only the run's own Git settings apply, so your signing keys and hooks stay out of it.
+  const env = { ...process.env, GIT_CONFIG_GLOBAL: path.join(runRoot, "gitconfig"), GIT_CONFIG_NOSYSTEM: "1" };
+  const git = (...args) => execFileSync("git", ["-C", project, ...args], { stdio: "ignore", env });
   git("init", "-q", "-b", "main");
   git("add", "-A");
   git("commit", "-qm", "Initial commit");
-  execFileSync("git", ["clone", "-q", "--bare", project, path.join(runRoot, "origin.git")], { stdio: "ignore" });
+  git("clone", "-q", "--bare", project, path.join(runRoot, "origin.git"));
   git("remote", "add", "origin", path.join(runRoot, "origin.git"));
   git("fetch", "-q", "origin");
   git("branch", "-q", "--set-upstream-to=origin/main", "main");

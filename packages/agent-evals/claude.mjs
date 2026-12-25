@@ -62,6 +62,7 @@ export function runClaude({ turns, args, cwd, env, profile, timeoutMs }) {
         return;
       }
       events.push(event);
+      if (event.subtype === "init" && event.apiKeySource !== "none") stop(new Error("Claude Code is using an API key, which would be billed. Sign in with a subscription."));
       const limit = event.type === "rate_limit_event" ? event.rate_limit_info : undefined;
       if (limit?.status === "rejected") stop(new UsageLimitError("The subscription's usage limit was reached."));
       else if (limit?.isUsingOverage) stop(new UsageLimitError("The subscription's included usage has run out, and the next runs would cost extra."));

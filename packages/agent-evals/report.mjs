@@ -1,3 +1,5 @@
+import { isGraded } from "./records.mjs";
+
 const percent = (results) => Math.round((100 * results.filter((result) => result.passed).length) / results.length);
 
 function medianWords(results) {
@@ -11,43 +13,37 @@ function roundSpread(results) {
   return `${Math.min(...scores)}–${Math.max(...scores)}%`;
 }
 
-/** One record per case, version and round. A graded run counts over an attempt that stopped before it. */
-function latestAttempts(records) {
-  const attempts = new Map();
-  for (const record of records) {
-    const key = [record.source, record.case, record.round].join("\n");
-    if (attempts.get(key)?.grades === undefined) attempts.set(key, record);
-  }
-  return [...attempts.values()];
-}
-
-/** A Markdown table of passes per case, each split's score with its lowest and highest round, then reply length. */
-export function summarize(records) {
-  const attempts = latestAttempts(records);
-  const results = attempts.filter((record) => record.grades !== undefined);
-  const missing = attempts.filter((record) => record.grades === undefined);
-  if (results.length === 0) return { table: `No finished runs, ${missing.length} unfinished.`, unfinished: missing.length };
-  const sources = [...new Set(attempts.map((result) => result.source))];
-  const cases = [...new Map(attempts.map((result) => [result.case, result.split]))].sort((left, right) => right[1].localeCompare(left[1]) || left[0].localeCompare(right[0]));
+/**
+ * A Markdown table of passes per case, each split's score with its lowest and highest round, then reply length.
+ * Runs that failed, never started or were graded under older rules count as unfinished.
+ */
+export function summarize({ records, cases, sources }) {
+  const results = records.filter((record) => cases.some((testCase) => testCase.name === record.case && isGraded(record, testCase)));
+  const missing = records.filter((record) => !results.includes(record));
   const row = (cells) => `| ${cells.join(" | ")} |`;
-  const cell = (selected, format) => (selected.length === 0 ? "–" : format(selected));
   const lines = [row(["Case", "Split", ...sources]), row(["---", "---", ...sources.map(() => "---:")])];
-  const unfinished = (source, name) => {
-    const count = missing.filter((record) => record.source === source && record.case === name).length;
+  const unfinished = (matches) => {
+    const count = missing.filter(matches).length;
     return count === 0 ? "" : ` (${count} unfinished)`;
   };
-  for (const [name, split] of cases) {
+  const rows = [...new Map(records.map((record) => [record.case, record.split]))].sort((left, right) => right[1].localeCompare(left[1]) || left[0].localeCompare(right[0]));
+  for (const [name, split] of rows) {
     lines.push(row([name, split, ...sources.map((source) => {
-      const selected = results.filter((result) => result.source === source && result.case === name);
-      return `${selected.filter((result) => result.passed).length}/${selected.length}${unfinished(source, name)}`;
+      const matches = (record) => record.source === source && record.case === name;
+      const selected = results.filter(matches);
+      return `${selected.filter((result) => result.passed).length}/${selected.length}${unfinished(matches)}`;
     })]));
   }
-  for (const split of ["tune", "held-back"]) {
-    lines.push(row([`**All ${split}**`, "", ...sources.map((source) => cell(
-      results.filter((result) => result.source === source && result.split === split),
-      (selected) => `${percent(selected)}% (rounds ${roundSpread(selected)})`,
-    ))]));
+  for (const split of new Set(rows.map(([, name]) => name))) {
+    lines.push(row([`**All ${split}**`, "", ...sources.map((source) => {
+      const matches = (record) => record.source === source && record.split === split;
+      const selected = results.filter(matches);
+      return `${selected.length === 0 ? "–" : `${percent(selected)}% (rounds ${roundSpread(selected)})`}${unfinished(matches)}`;
+    })]));
   }
-  lines.push(row(["Words in the last reply (median)", "", ...sources.map((source) => cell(results.filter((result) => result.source === source), medianWords))]));
+  lines.push(row(["Words in the last reply (median)", "", ...sources.map((source) => {
+    const selected = results.filter((result) => result.source === source);
+    return selected.length === 0 ? "–" : medianWords(selected);
+  })]));
   return { table: lines.join("\n"), unfinished: missing.length };
 }

@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { UsageLimitError, runClaude, runEnvironment } from "./claude.mjs";
 import { judge } from "./judge.mjs";
-import { fingerprintFolder, inputsOf, openRecords, randomId, readJson, rulesOf } from "./records.mjs";
+import { fingerprintFolder, inputsOf, isGraded, openRecords, randomId, readJson, rulesOf } from "./records.mjs";
 import { summarize } from "./report.mjs";
 import { startProxy, writeProfile } from "./sandbox.mjs";
 import { exportInstructions, prepareRun, readHarnessPrompt } from "./workspace.mjs";
@@ -24,10 +24,10 @@ const usage = `Replay recurring agent failures against a version of these instru
   --source <label>=<folder or git revision>   Instructions to test. Repeat to compare. Default: current=<this checkout>
   --case <name>                               Run only this case. Repeatable.
   --split <tune|held-back>                    Run only this half of the suite.
-  --rounds <n>                                Runs of every case per source. Default: 3
+  --rounds <n>                                Runs of every case per source. Default: 6
   --out <folder>                              Where to keep results. Default: a new folder in the temp directory
   --model <id>, --effort <level>              Default: claude-opus-5-6 at high
-  --regrade                                   Grade the finished runs in --out again. Never starts the agent
+  --regrade                                   After editing a rule, grade the finished runs in --out again. Never starts the agent
   --list                                      List the cases and stop
 
 It uses the Claude subscription you are signed in to. Rerun with the same --out to resume. It refuses if the instructions, model or cases have changed since.`;
@@ -37,7 +37,7 @@ const { values } = parseArgs({
     source: { type: "string", multiple: true },
     case: { type: "string", multiple: true },
     split: { type: "string" },
-    rounds: { type: "string", default: "3" },
+    rounds: { type: "string", default: "6" },
     out: { type: "string" },
     model: { type: "string", default: "claude-opus-5-6" },
     effort: { type: "string", default: "high" },
@@ -47,15 +47,23 @@ const { values } = parseArgs({
   },
 });
 
+const rounds = Number(values.rounds);
+
 async function loadCases() {
   const files = fs.readdirSync(path.join(here, "cases")).filter((name) => name.endsWith(".mjs")).sort();
   const cases = await Promise.all(files.map(async (file) => {
     const { default: definition } = await import(pathToFileURL(path.join(here, "cases", file)).href);
     return { name: file.replace(/\.mjs$/, ""), ...definition };
   }));
+  return cases;
+}
+
+function selectCases(cases) {
   const unknown = (values.case ?? []).filter((name) => !cases.some((testCase) => testCase.name === name));
   if (unknown.length > 0) throw new Error(`no such case: ${unknown.join(", ")}. Use --list to see them.`);
-  return cases.filter((testCase) => (values.case?.includes(testCase.name) ?? true) && (values.split === undefined || testCase.split === values.split));
+  const selected = cases.filter((testCase) => (values.case?.includes(testCase.name) ?? true) && (values.split === undefined || testCase.split === values.split));
+  if (selected.length === 0) throw new Error("no case matches --case and --split. Use --list to see them.");
+  return selected;
 }
 
 function readRun(runRoot, events, profile, env) {
@@ -154,45 +162,46 @@ async function grade({ testCase, events, runRoot, env, profile }) {
   };
 }
 
-/** Lists the runs to do or grade. A run already graded under the same rules is left alone. */
+/** Records every run up front, so one that never starts still shows in the score, and returns those left to do. */
 function planJobs({ out, cases, records }) {
   const saved = records.all();
-  const hasEvents = ({ id }) => fs.existsSync(path.join(out, "events", `${id}.json`));
-  const unchanged = (record, testCase) => {
-    if (record.inputs !== inputsOf(testCase)) throw new Error(`the case "${testCase.name}" has changed since ${out} was started. Use a new --out.`);
-    return record;
-  };
-  if (values.regrade) {
-    return cases.flatMap((testCase) => saved.filter((record) => record.case === testCase.name && hasEvents(record)).map((record) => ({ testCase, record: unchanged(record, testCase) })));
-  }
-  const sources = prepareSources(out);
+  const sources = values.regrade ? undefined : prepareSources(out);
+  const instructionsFor = new Map(sources?.map(({ label, instructions }) => [label, instructions]));
   // Taking turns between sources within a round means both see the same service conditions.
-  return Array.from({ length: Number(values.rounds) }, (_, index) => index + 1)
-    .flatMap((round) => cases.flatMap((testCase) => sources.map(({ label, instructions }) => {
-      const found = saved.find((record) => record.source === label && record.case === testCase.name && record.round === round && hasEvents(record));
-      const record = found === undefined ? undefined : unchanged(found, testCase);
-      if (record?.grades !== undefined && record.rules !== rulesOf(testCase)) throw new Error(`the rules for "${testCase.name}" have changed since it was graded. Use --regrade first.`);
-      return { testCase, instructions, record: record ?? { id: randomId(), source: label, case: testCase.name, split: testCase.split, round, inputs: inputsOf(testCase) } };
-    })))
-    .filter(({ record }) => record.grades === undefined);
+  for (const round of Array.from({ length: values.regrade ? 0 : rounds }, (_, index) => index + 1)) {
+    for (const testCase of cases) {
+      for (const { label } of sources) {
+        if (saved.some((record) => record.source === label && record.case === testCase.name && record.round === round)) continue;
+        const record = { id: randomId(), source: label, case: testCase.name, split: testCase.split, round, inputs: inputsOf(testCase) };
+        records.save(record);
+        saved.push(record);
+      }
+    }
+  }
+  return saved.sort((left, right) => left.round - right.round).flatMap((record) => {
+    const testCase = cases.find(({ name }) => name === record.case);
+    if (testCase === undefined || isGraded(record, testCase)) return [];
+    if (record.inputs !== inputsOf(testCase)) throw new Error(`the case "${testCase.name}" has changed since ${out} was started. Use a new --out.`);
+    const started = fs.existsSync(path.join(out, "events", `${record.id}.json`));
+    return started || instructionsFor.has(record.source) ? [{ testCase, record, instructions: instructionsFor.get(record.source) }] : [];
+  });
 }
 
 async function runJob({ testCase, instructions, record }, { out, records, home, proxy }) {
   const runRoot = path.join(out, "runs", record.id);
   const eventFile = path.join(out, "events", `${record.id}.json`);
   const env = runEnvironment({ home, runRoot, proxyUrl: proxy.url });
-  let done = record;
   if (!fs.existsSync(eventFile)) {
-    records.save(record);
+    // An attempt that stopped partway is kept for inspection.
+    if (fs.existsSync(runRoot)) fs.renameSync(runRoot, `${runRoot}.stopped-${Date.now()}`);
     prepareRun({ runRoot, instructions, testCase, model: values.model });
     const started = Date.now();
     const events = await runAgent({ testCase, instructions, runRoot, env, profile: writeProfile({ runRoot, out, home, proxyPort: proxy.port }) });
     fs.writeFileSync(eventFile, JSON.stringify(events));
-    done = { ...record, seconds: Math.round((Date.now() - started) / 1000) };
-    records.save(done);
+    record.seconds = Math.round((Date.now() - started) / 1000);
   }
   const profile = writeProfile({ runRoot, out, home, proxyPort: proxy.port });
-  const result = { ...done, ...(await grade({ testCase, events: readJson(eventFile), runRoot, env, profile })), rules: rulesOf(testCase) };
+  const result = { ...record, ...(await grade({ testCase, events: readJson(eventFile), runRoot, env, profile })), rules: rulesOf(testCase) };
   records.save(result);
   const missed = result.grades.filter((entry) => !entry.passed).map((entry) => entry.id).join(", ");
   console.log(`${result.passed ? "pass" : "FAIL"}  ${result.source}  ${result.case}  round ${result.round}${missed === "" ? "" : `  (${missed})`}`);
@@ -208,7 +217,9 @@ function openOutput() {
 
 async function main() {
   if (values.help) return console.log(usage);
-  const cases = await loadCases();
+  if (!Number.isInteger(rounds) || rounds < 1) throw new Error("--rounds must be a whole number above 0.");
+  const allCases = await loadCases();
+  const cases = selectCases(allCases);
   if (values.list) return cases.forEach((testCase) => console.log(`${testCase.split.padEnd(10)} ${testCase.name}: ${testCase.failure}`));
   if (process.platform !== "darwin") throw new Error("The eval sandbox uses macOS sandbox-exec, so these evals run only on a Mac.");
 
@@ -232,7 +243,7 @@ async function main() {
   };
   await Promise.all(Array.from({ length: maximumParallel }, worker));
   proxy.stop();
-  const { table, unfinished } = summarize(records.all());
+  const { table, unfinished } = summarize({ records: records.all(), cases: allCases, sources: Object.keys(readJson(path.join(out, "suite.json")).sources) });
   console.log(`\n${table}\n\nResults: ${out}`);
   if (limit !== undefined) throw limit;
   if (unfinished > 0) process.exitCode = 1;

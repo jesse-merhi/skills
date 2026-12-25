@@ -3,6 +3,8 @@ import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 
+import { grader } from "./judge.mjs";
+
 const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Any));
 
 export const readJson = (file) => decodeJson(fs.readFileSync(file, "utf8"));
@@ -35,8 +37,11 @@ export const fingerprint = (value) => crypto.createHash("sha256")
 /** What the agent is given. A saved run can't stand in for a case whose inputs have changed since. */
 export const inputsOf = ({ files, commands, turns }) => fingerprint({ files, commands, turns });
 
-/** What the run is graded on. After a change here, saved runs need `--regrade`. */
-export const rulesOf = ({ checks, judge, facts, lastReplyOnly }) => fingerprint({ checks, judge, facts, lastReplyOnly });
+/** What the run is graded on, including the grader itself. */
+export const rulesOf = ({ checks, judge, facts, lastReplyOnly }) => fingerprint({ checks, judge, facts, lastReplyOnly, grader });
+
+/** A grade counts only under today's rules. After a rule changes, old grades show as unfinished until they are redone. */
+export const isGraded = (record, testCase) => record.grades !== undefined && record.rules === rulesOf(testCase);
 
 export function fingerprintFolder(folder) {
   const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())
