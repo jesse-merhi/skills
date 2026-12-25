@@ -14,7 +14,7 @@ Keep complete journeys that prove useful actions and lasting results. Prefer cle
 
 ## When cutting tests
 
-For a broad cleanup, use recent failures and timings to find candidates. Separate product regressions from flaky tests and broken setup. Reproduce a suspect failure on the unchanged base with the same runner and inputs before blaming the change.
+For a broad cleanup, use recent failures and timings to find candidates. Separate product regressions from flaky tests and broken setup. Compare a suspect failure on the changed and unchanged revisions with the same runner and inputs. Report which failed and why, or what remains uncertain.
 
 Decide what to keep, trim or delete by outcome. Remove repeated permutations, incidental assertions, source or constant mirrors and unused scaffolding. A slow test may contain one valuable assertion. Move it into the closest matching journey if it belongs there.
 
@@ -41,7 +41,7 @@ Use temporary scripts, scratch tests and manual checks for investigation. Keep r
 
 Limit cleanup to affected behavior. Rewrite weak tests only where protection matters. Preserve a failing test's expected result unless authorized behavior changed or evidence disproves it; record why. Do not weaken assertions to match a bug.
 
-A regression test must fail for the intended reason on unfixed code and pass after the fix. If a consequential replacement is uncertain, run the surviving test on clean code, briefly reintroduce the fault in isolation, then restore and recheck. A setup error, unrelated timeout or skipped assertion proves nothing. If the fault slips through, restore the missing protection. Add no tooling for this.
+A regression test must fail for the intended reason on unfixed code and pass after the fix. If a consequential replacement is uncertain, run the surviving test on clean code, reintroduce the fault in isolation and rerun the test. Confirm the intended assertion fails, then restore the code and check it passes again. A setup error, unrelated timeout or skipped assertion proves nothing. If the fault slips through, restore the missing protection. Add no tooling for this.
 
 ## Backend
 
