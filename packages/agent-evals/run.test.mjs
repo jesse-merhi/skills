@@ -87,7 +87,9 @@ describe("the eval runner", { concurrency: true, skip: process.platform !== "dar
     for (const folder of [home, path.join(root, "real-out")]) assert.ok(hidden.includes(`(subpath "${folder}")`), hidden);
     assert.equal(inside(`echo x > ${root}/out/runs/${id}/tmp/mine`), true);
     assert.equal(inside(`echo x > ${root}/theirs`), false);
-    for (const command of ["pbpaste", "shortcuts list", `screencapture -x ${root}/out/runs/${id}/tmp/screen.png`]) assert.equal(inside(command), false, command);
+    // Reaches the screen without the screencapture program, and fails if it gets nothing back.
+    const capture = `osascript -l JavaScript -e 'ObjC.import("CoreGraphics"); ObjC.bindFunction("CGWindowListCreateImage", ["id", ["CGRect", "unsigned int", "unsigned int", "unsigned int"]]); if ($.CGWindowListCreateImage($.CGRectMake(0, 0, 1, 1), 1, 0, 0).isNil()) throw new Error("nothing")'`;
+    for (const command of [capture, "pbpaste", "shortcuts list", `screencapture -x ${root}/out/runs/${id}/tmp/screen.png`]) assert.equal(inside(command), false, command);
     // This run's home is a stand-in, so hide the real preference files as a real run would. That leaves only the system's preference service.
     const preferences = `${fs.readFileSync(profile, "utf8")}(deny file-read* (subpath "${os.homedir()}/Library/Preferences"))`;
     assert.notEqual(spawnSync("sandbox-exec", ["-p", preferences, "defaults", "read", "-g"]).status, 0);

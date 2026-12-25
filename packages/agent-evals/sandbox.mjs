@@ -70,7 +70,7 @@ export function writeProfile({ runRoot, out, home, proxyPort }) {
 (deny lsopen)
 (deny appleevent-send)
 (deny user-preference-read user-preference-write)
-(deny mach-lookup (global-name "com.apple.pasteboard.1"))
+(deny mach-lookup (global-name "com.apple.pasteboard.1") (global-name-regex #"^com\\.apple\\.windowserver"))
 `;
   const file = path.join(runRoot, "sandbox.sb");
   fs.writeFileSync(file, profile);
