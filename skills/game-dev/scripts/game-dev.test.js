@@ -123,7 +123,7 @@ test("stops a run that goes quiet after a script error, but not one that keeps p
   }));
 
   expect(stuck.status).toBe(1);
-  expect(stuck.stderr).toMatch(/FAIL.*went quiet.*script error/u);
+  expect(stuck.stderr).toMatch(/FAIL.*went quiet for 5 s.*script error/u);
   for (const finished of [slowSuite, plainError]) {
     expect(finished.status).toBe(1);
     expect(finished.stdout).toContain("test 2");
