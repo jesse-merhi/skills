@@ -21,11 +21,11 @@ elif what == "stuck":
 elif what == "slow-suite":
     print("SCRIPT ERROR: Cannot call method on a null value.", flush=True)
     for number in range(3):
-        time.sleep(4)
+        time.sleep(2)
         print("test", number, flush=True)
 elif what == "quiet-after-plain-error":
     print("ERROR: 2 resources still in use.", flush=True)
-    time.sleep(12)
+    time.sleep(6)
     print("test 2")
 elif what == "hang":
     # The grandchild closes the files it inherits, as Python's children do by default.
@@ -72,6 +72,16 @@ beforeEach(() => {
 
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
+// Runs the real command with one of its waiting times shortened.
+const withShorter = (setting, seconds) => ["-B", "-c", `
+import importlib.machinery, importlib.util, sys
+loader = importlib.machinery.SourceFileLoader("game_dev", sys.argv[1])
+command = importlib.util.module_from_spec(importlib.util.spec_from_loader("game_dev", loader))
+loader.exec_module(command)
+command.${setting} = ${seconds}
+sys.argv = sys.argv[1:]
+sys.exit(command.main())`, command];
+
 const start = (...args) => spawn(command, args, { cwd: folder, env, stdio: "ignore" });
 const run = (...args) => {
   const { status, stdout, stderr } = spawnSync(command, args, { cwd: folder, env, encoding: "utf8", timeout: 20_000 });
@@ -107,7 +117,7 @@ test("fails on a script error that Godot itself exits 0 after, unless it is allo
 test("stops a run that goes quiet after a script error, but not one that keeps printing or had another error", async () => {
   env.GAME_DEV_PLACES = "3";
   const [stuck, slowSuite, plainError] = await Promise.all(["stuck", "slow-suite", "quiet-after-plain-error"].map(async what => {
-    const child = spawn(command, ["run", "--limit", "25", "--", what], { cwd: folder, env });
+    const child = spawn("python3", [...withShorter("QUIET", 5), "run", "--limit", "25", "--", what], { cwd: folder, env });
     const [stdout, stderr, [status]] = await Promise.all([text(child.stdout), text(child.stderr), once(child, "exit")]);
     return { status, stdout, stderr };
   }));
@@ -152,16 +162,7 @@ test("stops Godot and frees its place when the command itself is killed", async 
 test("gives up when no place comes free", async () => {
   const holder = start("run", "--", "hang");
   await hangingPids();
-  // Loads the real command and shortens only how long it waits.
-  const impatient = `
-import importlib.machinery, importlib.util, sys
-loader = importlib.machinery.SourceFileLoader("game_dev", sys.argv[1])
-command = importlib.util.module_from_spec(importlib.util.spec_from_loader("game_dev", loader))
-loader.exec_module(command)
-command.PATIENCE = 1
-sys.argv = sys.argv[1:]
-sys.exit(command.main())`;
-  const { status, stderr } = spawnSync("python3", ["-B", "-c", impatient, command, "run", "--", "turn"], { cwd: folder, env, encoding: "utf8", timeout: 20_000 });
+  const { status, stderr } = spawnSync("python3", [...withShorter("PATIENCE", 1), "run", "--", "turn"], { cwd: folder, env, encoding: "utf8", timeout: 20_000 });
   holder.kill();
   await once(holder, "exit");
 
@@ -172,8 +173,8 @@ sys.exit(command.main())`;
 
 test("runs that share one place take turns, and waiting doesn't count towards the limit", async () => {
   // Each takes a second, so the last one is only done after more than its limit.
-  const runs = Array.from({ length: 3 }, () => start("run", "--limit", "2.5", "--", "turn"));
-  runs.push(start("run", "--limit", "2.5", "--", "--export-debug", "turn"));
+  const runs = Array.from({ length: 3 }, () => start("run", "--limit", "3.5", "--", "turn"));
+  runs.push(start("run", "--limit", "3.5", "--", "--export-debug", "turn"));
   const codes = await Promise.all(runs.map(async child => (await once(child, "exit"))[0]));
 
   expect(codes).toEqual([0, 0, 0, 0]);

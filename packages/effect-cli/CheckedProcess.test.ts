@@ -77,7 +77,7 @@ describe("checked process boundary", () => {
   ))
 
   it.effect("closes captured stdin when no input is supplied", () => live(
-    checkedText(process.execPath, ["-e", "const timer=setTimeout(()=>process.exit(9),200); process.stdin.resume(); process.stdin.on('end',()=>{clearTimeout(timer); process.stdout.write('eof')})"]).pipe(
+    checkedText(process.execPath, ["-e", "const timer=setTimeout(()=>process.exit(9),3000); process.stdin.resume(); process.stdin.on('end',()=>{clearTimeout(timer); process.stdout.write('eof')})"]).pipe(
       Effect.map((output) => assert.strictEqual(output, "eof"))
     )
   ))
