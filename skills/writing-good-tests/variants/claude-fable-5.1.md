@@ -47,6 +47,12 @@ Exercise the entry point the claim needs: a service test cannot prove route auth
 - **Migrations:** carry representative prior data through the affected production path and check old and new readers and writers; an empty-database migration or schema snapshot cannot prove compatibility.
 - **Providers:** a mock proves application handling, not the provider; use an authorized smoke check or report the gap.
 
+## Keep feedback fast
+
+When choosing or changing a test command, use the smallest check that catches the failure during edits and keep all required checks for handoff. Prefer running independent work in parallel within the machine’s shared limits. Keep jobs that write the same files or depend on shared setup in order unless isolated.
+
+If the same check keeps holding up edits, report the delay and a safe next step as described in [wait-efficiently](../wait-efficiently/SKILL.md). If one group keeps running long after the other workers finish, see [Expensive suites](references/expensive-suites.md) before adding workers.
+
 ## Execute and finish
 
 When coordinating, run prepared check batches through `Agent` with `subagent_type: "test-executor"`; keep small checks local. If it is unavailable, run suitable checks locally and report the limit. An assigned executor or implementer runs its batch directly. The executor checks its inputs, stops at the first failure, timeout, changed input or ambiguity, and returns the command, status, relevant output and unrun checks. It does not retry, diagnose, repair, install or start external or paid jobs; the coordinator diagnoses. Record the command, revision including dirty changes, environment, outcome and log path; reused evidence keeps its original record.

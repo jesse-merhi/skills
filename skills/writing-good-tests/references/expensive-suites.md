@@ -21,6 +21,8 @@ The longest shard is not automatically the workflow's total time. Counts and del
 
 Prefer the repository's runner, selector, timing source, and CI orchestration. An unsharded suite alone does not justify adding shards or runner cost.
 
+Separate queueing, repeated setup, active work and waits for other processes. Share clean setup where safe. If one large class outlasts the other workers, split independent cases by measured duration and keep shared fixtures together. Compare elapsed time and total CPU time across workers. Stop adding workers when contention erases the gain.
+
 Compare portfolio changes with the same planner and shard count. Compare scheduling changes with the same test set. If both change, show separate comparisons so their effects remain attributable.
 
 ## Validate within authority
@@ -31,6 +33,6 @@ After authorized edits, validate discovery/configuration, changed selectors and 
 
 For portfolio reduction, stop when every remaining scoped test has a justified value decision and no further deletion or consolidation is warranted.
 
-For scheduling changes, require complete assignment, passing planner/configuration checks, and a comparable distribution measurement. Do not invent a percentage target; remaining runtime alone is not evidence of waste.
+For scheduling changes, reconcile the selected test IDs with all worker results, including skips and retries. Check that an early worker exit or a known failure still fails the run. Require passing planner/configuration checks and a comparable distribution measurement. Do not invent a percentage target. Remaining runtime alone is not evidence of waste.
 
 Return raw before/after values, deltas, timing sources, and observed versus modeled labels. Use percentages only for comparable measures. Include total work and critical-path change when supported; state measurement limits and separate out-of-scope infrastructure or testability costs.
