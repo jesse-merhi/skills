@@ -21,7 +21,7 @@ The longest shard is not automatically the workflow's total time. Counts and del
 
 When a machine is overloaded, measure CPU time across child processes, peak memory and elapsed time separately. A worker limit can save memory while delaying the last result. Moving rendering to a GPU can free CPU without reducing total energy use.
 
-- **Repeated checks.** Compare a cold run, an unchanged repeat and a realistic edit. Check that projects sharing an output directory keep distinct cache files. Introduce a real error, then undo it. Cached and clean checks should agree both times.
+- **Repeated checks.** Compare a cold run, an unchanged repeat and a realistic edit. Verify that projects sharing an output directory cannot overwrite or reuse incompatible results. Introduce a real error, then undo it. Cached and clean checks should agree both times.
 - **Concurrent setup.** If several callers rebuild the same inputs, try sharing the result. Start callers together after an edit and verify they all see the new output. A failed build must leave the next caller able to retry.
 - **Repeated launches.** If startup dominates, try batching. Compare individual outputs with fresh runs, including after a change of scene, focus or settings. Isolate cases that depend on a fresh process. Close test windows and servers you started.
 
