@@ -29,6 +29,12 @@ Cut steps the agent would choose anyway, instructions the host or command help a
 
 For example, "Delegate every edit, including one-word typos" becomes "Delegate long or parallel work. Make small edits yourself."
 
+## Avoid overfitting to one incident
+
+Before turning a fix into a shared rule, name the decision the agent got wrong and the evidence that should change its choice. Where else would the same reasoning help? When would repeating the fix cause harm?
+
+Keep the rule where its assumptions hold. A project convention belongs with that project. A shared skill should explain how to choose between valid approaches. If only the original example needs the correction, keep it as a regression case. Preserve explicit requirements and safety boundaries even when they come from one incident.
+
 ## Write plainly
 
 Use ordinary words and concrete actions. Introduce unfamiliar steps before referring to them.
