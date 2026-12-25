@@ -38,7 +38,8 @@ export async function startProxy() {
  * Writes a macOS sandbox profile. A run can write only inside its own folder. It can't read the real home folder,
  * other temporary files or other runs, apart from the Claude program, its sign-in and Node. The proxy is the only
  * thing it can connect to, so local services such as Docker are out of reach, as are servers a case might start.
- * It also can't open apps, which would run outside the sandbox, or stop processes it didn't start.
+ * It also can't open apps, which would run outside the sandbox, stop processes it didn't start, or list them, which
+ * would show the version labels on the runner's own command line.
  */
 export function writeProfile({ runRoot, out, home, proxyPort }) {
   const quote = (value) => `"${value}"`;
@@ -64,6 +65,7 @@ export function writeProfile({ runRoot, out, home, proxyPort }) {
 (allow network-outbound (remote ip "localhost:${proxyPort}"))
 (deny signal)
 (allow signal (target same-sandbox))
+(deny process-exec (literal "/usr/bin/pgrep") (literal "/usr/sbin/lsof"))
 (deny lsopen)
 (deny appleevent-send)
 (deny user-preference-write)

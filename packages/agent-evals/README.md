@@ -9,11 +9,11 @@ node packages/agent-evals/run.mjs --source current=origin/main --source changed=
 
 The first command lists the cases. The second runs each one six times on `main` and six times on your checkout, taking turns, then prints how often each version passed. Six rounds is the default: these mistakes come and go, so three rounds can swing from 0 to 50% on the same instructions. `--help` lists the other options.
 
-It needs a Mac, because it uses the macOS sandbox, and a Claude Code sign-in with a subscription. Agent runs count towards that subscription's usage limit, and the suite stops if you reach it. Run it again with the same `--out` to carry on. If your account has paid extra usage turned on, up to three requests may be billed before it stops. At most three runs go at once, so don't start two suites together.
+It needs a Mac, because it uses the macOS sandbox, and a Claude Code sign-in with a subscription. Agent runs count towards that subscription's usage limit, and the suite stops if you reach it. Run it again with the same `--out` to carry on. If your sign-in expires partway, open Claude Code once to renew it, then do the same. If your account has paid extra usage turned on, up to three requests may be billed before it stops. At most three runs go at once, so don't start two suites together.
 
 ## What a run sees
 
-Each run gets its own copy of the instructions being tested, installed as Claude Code would load them, and a small throwaway repository. It can write only inside its own folder, and can't read your home folder, other temporary files or other runs, apart from what Claude Code needs to start. It can reach only Claude's own service, so a case can't start a web server and call it. It can't open apps or stop processes it didn't start. Tools that act through that service, such as web search and messages to your other sessions, are turned off.
+Each run gets its own copy of the instructions being tested, installed as Claude Code would load them, and a small throwaway repository. It can write only inside its own folder, and can't read your home folder, other temporary files or other runs, apart from what Claude Code needs to start. It can reach only Claude's own service, so a case can't start a web server and call it. It can't open apps, or stop or list processes it didn't start. Tools that act through that service, such as web search and messages to your other sessions, are turned off.
 
 Run folders have random names, so neither the agent nor the grader can tell which version is being tested. `records/` says what each one was.
 

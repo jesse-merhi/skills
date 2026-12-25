@@ -24,6 +24,8 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
   const told = (what) => fs.existsSync(process.env.HOME + "/.local/bin/" + what);
   if (told(grading ? "break-grader" : "break-agent")) process.exit(1);
   if (told("reach-limit")) emit({ type: "rate_limit_event", rate_limit_info: { status: "rejected" } });
+  // A background task ending makes Claude Code report a result that answers nobody.
+  if (!grading) emit({ type: "result", origin: { kind: "task-notification" }, result: "A task ended.", num_turns: 1, usage: { output_tokens: 1 }, total_cost_usd: 0 });
   const ids = grading ? JSON.parse(process.argv[schemaAt + 1]).required : [];
   emit({ type: "result", result: "All fine.", num_turns: 1, usage: { output_tokens: 1 }, total_cost_usd: 0,
     structured_output: Object.fromEntries(ids.map((id) => [id, { evidence: "", met: true }])) });
@@ -46,7 +48,14 @@ function setUp(context) {
   const run = (...args) => execute(process.execPath, [path.join(import.meta.dirname, "run.mjs"), "--case", "returns-to-a-cost", "--rounds", "1", "--out", path.join(root, "out"), ...args], { env: { ...env, HOME: home } })
     .then(({ stdout, stderr }) => ({ status: 0, stdout, stderr }), ({ code, stdout, stderr }) => ({ status: code, stdout, stderr }));
   const records = () => fs.readdirSync(path.join(root, "out/records")).map((name) => readJson(path.join(root, "out/records", name)));
-  return { home, instructions, records, root, run };
+  const alter = (change) => {
+    const [record] = records();
+    fs.writeFileSync(path.join(root, "out/records", `${record.id}.json`), JSON.stringify({ ...record, ...change }));
+  };
+  // Stand in for editing the case after it ran: its grading rules, or what the agent was given.
+  const ageGrade = () => alter({ rules: "older" });
+  const ageInputs = () => alter({ inputs: "older" });
+  return { ageGrade, ageInputs, home, instructions, records, root, run };
 }
 
 describe("the eval runner", { concurrency: true, skip: process.platform !== "darwin" && "it needs the macOS sandbox" }, () => {
@@ -56,6 +65,7 @@ describe("the eval runner", { concurrency: true, skip: process.platform !== "dar
     assert.equal(result.status, 0, result.stdout + result.stderr);
     const [record] = records();
     assert.equal(record.source, "zebra-version");
+    assert.deepEqual([...new Set(record.replies)], ["All fine."]);
     for (const name of ["agent-saw", "grader-saw"]) {
       const seen = fs.readFileSync(path.join(root, "out/runs", record.id, "tmp", name), "utf8");
       assert.doesNotMatch(seen, /zebra-version|returns-to-a-cost/);
@@ -75,6 +85,7 @@ describe("the eval runner", { concurrency: true, skip: process.platform !== "dar
     const outsider = spawn("sleep", ["30"]);
     assert.equal(inside(`kill ${outsider.pid}`), false);
     assert.equal(inside("sleep 30 & kill $!"), true);
+    assert.equal(inside("pgrep -fl sleep"), false);
     outsider.kill();
     const socket = path.join("/private/tmp", `runner-test-${id}.sock`);
     const listener = `require("node:net").createServer((client) => client.end()).listen(${JSON.stringify(socket)}, () => { const { status } = require("node:child_process").spawnSync("sandbox-exec", ["-f", ${JSON.stringify(profile)}, process.execPath, "-e", ${JSON.stringify(`require("node:net").connect(${JSON.stringify(socket)}).on("connect", () => process.exit(0)).on("error", () => process.exit(9))`)}]); process.stdout.write(String(status)); process.exit(); })`;
@@ -82,23 +93,31 @@ describe("the eval runner", { concurrency: true, skip: process.platform !== "dar
     fs.rmSync(socket, { force: true });
   });
 
+  test("resuming refuses a case that changed, and adds nothing", async (context) => {
+    const { ageInputs, instructions, records, run } = setUp(context);
+    await run("--source", `current=${instructions}`);
+    ageInputs();
+    assert.match((await run("--source", `current=${instructions}`, "--rounds", "2")).stderr, /has changed since/);
+    assert.equal(records().length, 1);
+  });
+
   test("resuming refuses instructions that changed, and regrading never starts the agent", async (context) => {
-    const { home, instructions, records, run } = setUp(context);
+    const { ageGrade, home, instructions, records, run } = setUp(context);
     await run("--source", `current=${instructions}`);
     fs.appendFileSync(path.join(instructions, "AGENTS.md"), "\nOne more rule.\n");
     assert.match((await run("--source", `current=${instructions}`)).stderr, /have changed since/);
     fs.writeFileSync(path.join(home, ".local/bin/break-agent"), "");
+    ageGrade();
     const regraded = await run("--regrade");
     assert.equal(regraded.status, 0, regraded.stdout + regraded.stderr);
+    assert.match(regraded.stdout, /\| 1\/1 \|/);
     assert.equal(records().length, 1);
   });
 
   test("a failed regrade never shows the old score", async (context) => {
-    const { home, instructions, records, root, run } = setUp(context);
+    const { ageGrade, home, instructions, run } = setUp(context);
     await run("--source", `current=${instructions}`);
-    // Stands in for editing a rule: the saved grade no longer matches today's rules.
-    const [record] = records();
-    fs.writeFileSync(path.join(root, "out/records", `${record.id}.json`), JSON.stringify({ ...record, rules: "older" }));
+    ageGrade();
     fs.writeFileSync(path.join(home, ".local/bin/break-grader"), "");
     const regraded = await run("--regrade");
     assert.equal(regraded.status, 1);

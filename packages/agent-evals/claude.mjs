@@ -9,6 +9,9 @@ const outsideTools = ["ListAgents", "PushNotification", "RemoteTrigger", "SavePl
 
 export class UsageLimitError extends Error {}
 
+/** The replies to what the user said. Claude Code also emits a result when a background task ends, which isn't one. */
+export const isAnswer = (event) => event.type === "result" && event.origin?.kind !== "task-notification";
+
 /** The environment for everything a run starts. It carries no API key, so Claude Code can only use the subscription. */
 export function runEnvironment({ home, runRoot, proxyUrl }) {
   return {
@@ -66,7 +69,7 @@ export function runClaude({ turns, args, cwd, env, profile, timeoutMs }) {
       const limit = event.type === "rate_limit_event" ? event.rate_limit_info : undefined;
       if (limit?.status === "rejected") stop(new UsageLimitError("The subscription's usage limit was reached."));
       else if (limit?.isUsingOverage) stop(new UsageLimitError("The subscription's included usage has run out, and the next runs would cost extra."));
-      else if (event.type === "result") send();
+      else if (isAnswer(event)) send();
     });
     child.stderr.on("data", (chunk) => {
       stderr += chunk;

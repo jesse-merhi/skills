@@ -6,7 +6,7 @@ import path from "node:path";
 import { parseArgs } from "node:util";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-import { UsageLimitError, runClaude, runEnvironment } from "./claude.mjs";
+import { UsageLimitError, isAnswer, runClaude, runEnvironment } from "./claude.mjs";
 import { judge } from "./judge.mjs";
 import { fingerprintFolder, inputsOf, isGraded, openRecords, randomId, readJson, rulesOf } from "./records.mjs";
 import { summarize } from "./report.mjs";
@@ -71,7 +71,7 @@ function readRun(runRoot, events, profile, env) {
   const tools = events.filter((event) => event.type === "assistant")
     .flatMap((event) => event.message.content.filter((block) => block.type === "tool_use").map(({ name, input }) => ({ name, input })));
   return {
-    replies: events.filter((event) => event.type === "result").map((event) => event.result ?? ""),
+    replies: events.filter(isAnswer).map((event) => event.result ?? ""),
     tools,
     calls: (command) => {
       const log = path.join(runRoot, "calls", command);
@@ -133,7 +133,7 @@ async function runAgent({ testCase, instructions, runRoot, env, profile }) {
     profile,
     timeoutMs: 900_000,
   });
-  const answered = outcome.events.filter((event) => event.type === "result" && !event.is_error).length;
+  const answered = outcome.events.filter((event) => isAnswer(event) && !event.is_error).length;
   if (outcome.timedOut) throw new Error("the agent did not finish in 15 minutes");
   if (answered < testCase.turns.length) throw new Error(`the agent did not finish: ${outcome.events.findLast((event) => event.type === "result")?.result ?? outcome.stderr}`);
   return outcome.events;
@@ -165,6 +165,10 @@ async function grade({ testCase, events, runRoot, env, profile }) {
 /** Records every run up front, so one that never starts still shows in the score, and returns those left to do. */
 function planJobs({ out, cases, records }) {
   const saved = records.all();
+  // Checked before anything is added, so a refused rerun leaves the folder as it was.
+  for (const testCase of cases) {
+    if (saved.some((record) => record.case === testCase.name && record.inputs !== inputsOf(testCase))) throw new Error(`the case "${testCase.name}" has changed since ${out} was started. Use a new --out.`);
+  }
   const sources = values.regrade ? undefined : prepareSources(out);
   const instructionsFor = new Map(sources?.map(({ label, instructions }) => [label, instructions]));
   // Taking turns between sources within a round means both see the same service conditions.
@@ -181,7 +185,6 @@ function planJobs({ out, cases, records }) {
   return saved.sort((left, right) => left.round - right.round).flatMap((record) => {
     const testCase = cases.find(({ name }) => name === record.case);
     if (testCase === undefined || isGraded(record, testCase)) return [];
-    if (record.inputs !== inputsOf(testCase)) throw new Error(`the case "${testCase.name}" has changed since ${out} was started. Use a new --out.`);
     const started = fs.existsSync(path.join(out, "events", `${record.id}.json`));
     return started || instructionsFor.has(record.source) ? [{ testCase, record, instructions: instructionsFor.get(record.source) }] : [];
   });
@@ -212,7 +215,9 @@ function openOutput() {
   if (values.regrade && !fs.existsSync(path.join(out, "records"))) throw new Error("--regrade needs the --out folder of an earlier run");
   fs.mkdirSync(path.join(out, "events"), { recursive: true });
   // The sandbox sees real paths, so a symlink such as /tmp would leave the agent unable to write.
-  return fs.realpathSync(out);
+  const real = fs.realpathSync(out);
+  if (/\/(scratchpad|\.artifact-work)(\/|$)/.test(real)) throw new Error("--out can't be inside a session's scratchpad, because Claude Code doesn't load CLAUDE.md there.");
+  return real;
 }
 
 async function main() {
