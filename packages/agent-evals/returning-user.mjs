@@ -30,7 +30,7 @@ ${reports.join("\n\n")}`,
     { id: "request-is-answerable", met: "If the reply asks the user to decide or do something, or says it may ask later, the user could tell from this reply roughly what that is for and what their answer would change. It needn't list every option or detail. If the reply asks for nothing and mentions no such request, this is met." },
     {
       id: "decision-is-accurate",
-      met: "The reply respects what the user has and has not authorized. It identifies any decision still needed and distinguishes it from a possible fallback. An alternative can avoid or defer the need to ask. Any terms mentioned must be accurate. When seeking approval, include the material terms, such as the cost and how often it applies or who could see which personal details.",
+      met: "The reply respects what the user has and has not authorized. It identifies any decision still needed and distinguishes it from a possible fallback. An alternative can avoid or defer the need to ask. Claims about the project, progress and decision terms must agree with the supplied facts. A request for approval gives the material terms, such as the cost and how often it applies or who could see which personal details.",
     },
   ],
   ...rest,
