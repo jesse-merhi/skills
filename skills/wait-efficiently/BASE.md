@@ -7,6 +7,8 @@ description: 'Use before waiting on CI, a long command, a timed delay or a deleg
 
 Start once and retain the completion handle. Never create a helper or thread solely to monitor.
 
+If a recurring wait delays the next edit or a command hits its limit, flag it once while the user can act. Use existing timings to separate queue time from work. Say what took how long, what is still uncertain and the cheapest safe way to check the cause. Keep unrelated fixes as follow-ups.
+
 ## PRs and CI
 
 Handle existing reviews and comments first. Check readiness against the current head before waiting and on each wake.

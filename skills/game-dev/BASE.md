@@ -68,6 +68,10 @@ Treat what they report as leads, and check each one in the film before changing 
 
 Give the player one thing to look at. Use few words, and show nothing that pops up unless the player needs it at that moment. Use [design](../design/SKILL.md) for menus, HUDs and other interface work, and [frontend-ui-validation](../frontend-ui-validation/SKILL.md) to check them.
 
+## Choose the clock for game tests
+
+For checks that only need game time to pass, prefer stepping the simulation without waiting between frames. Compare the same actions and outcomes at normal speed before relying on it. Keep real-time checks for player feel, performance and anything tied to a wall clock or another process. A passing fast run can miss a timing bug.
+
 ## Run Godot through `game-dev`
 
 Many agents share this computer, and Godot can exit with 0 after a script error or run for ever. `game-dev run` catches both and waits its turn:
