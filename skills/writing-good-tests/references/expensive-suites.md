@@ -21,7 +21,7 @@ The longest shard is not automatically the workflow's total time. Counts and del
 
 Prefer the repository's runner, selector, timing source, and CI orchestration. An unsharded suite alone does not justify adding shards or runner cost.
 
-Separate queueing, repeated setup, active work and waits for other processes. Share clean setup where safe. If one large class outlasts the other workers, split independent cases by measured duration and keep shared fixtures together. Compare elapsed time and total CPU time across workers. Stop adding workers when contention erases the gain.
+If one worker keeps running long after the rest finish, look for a single slow test or a large class. Split independent cases by measured duration and keep shared fixtures together. Compare elapsed time and total CPU time across workers. Stop adding workers when contention erases the gain.
 
 Compare portfolio changes with the same planner and shard count. Compare scheduling changes with the same test set. If both change, show separate comparisons so their effects remain attributable.
 
