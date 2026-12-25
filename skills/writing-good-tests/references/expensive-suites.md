@@ -17,6 +17,12 @@ Report the metrics the evidence supports:
 
 The longest shard is not automatically the workflow's total time. Counts and deleted lines do not prove a speedup.
 
+## Check what reuse would change
+
+Measure where time goes before sharing work. Separate elapsed time, total CPU across processes and peak memory when they could move in different directions. Fewer launches alone tell you little about the saving.
+
+If you reuse results or processes, check which inputs and state must stay independent. Compare with a fresh run after a change, a failure and recovery. Concurrent callers must never see partial results. Preserve each check’s failure conditions and time limits.
+
 ## Balance only when scheduling is in scope
 
 Prefer the repository's runner, selector, timing source, and CI orchestration. An unsharded suite alone does not justify adding shards or runner cost.
