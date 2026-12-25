@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
 import { execFile, spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import http from "node:http";
 import os from "node:os";
 import path from "node:path";
 import { describe, test } from "node:test";
 import { promisify } from "node:util";
 
 import { readJson } from "./records.mjs";
+import { startProxy } from "./sandbox.mjs";
 
 const execute = promisify(execFile);
 const repository = path.resolve(import.meta.dirname, "../..");
@@ -102,6 +104,18 @@ describe("the eval runner", { concurrency: true, skip: process.platform !== "dar
     const listener = `require("node:net").createServer((client) => client.end()).listen(${JSON.stringify(socket)}, () => { const { status } = require("node:child_process").spawnSync("sandbox-exec", ["-f", ${JSON.stringify(profile)}, process.execPath, "-e", ${JSON.stringify(`require("node:net").connect(${JSON.stringify(socket)}).on("connect", () => process.exit(0)).on("error", () => process.exit(9))`)}]); process.stdout.write(String(status)); process.exit(); })`;
     assert.equal((await execute(process.execPath, ["-e", listener])).stdout, "9");
     fs.rmSync(socket, { force: true });
+  });
+
+  test("the proxy reaches only Claude's hosts", async () => {
+    const proxy = await startProxy();
+    const refused = await Promise.all(["example.com", "claude.ai.example.com", "notclaude.ai"].map((host) => new Promise((resolve, reject) => {
+      http.request({ port: proxy.port, method: "CONNECT", path: `${host}:443` }).on("connect", ({ statusCode }, socket) => {
+        socket.destroy();
+        resolve(statusCode);
+      }).on("error", reject).end();
+    })));
+    proxy.stop();
+    assert.deepEqual(refused, [403, 403, 403]);
   });
 
   test("resuming refuses a case that changed, and adds nothing", async (context) => {
