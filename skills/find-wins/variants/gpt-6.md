@@ -19,11 +19,15 @@ Default to the current machine and the last 90 days. Respect work and personal b
 
 Combine the user's commits and reviews with session activity by week and recent local changes. Include busy local folders without Git or a remote. Group clones and worktrees by project while retaining distinct unpublished work. Look back beyond the latest burst for complaints, unfinished changes and later corrections. Report missing sources. Use session-recall only when it can respect the exclusions before indexing or searching. Otherwise use a project-scoped source or report the gap.
 
-Check active threads, open changes, previous findings and registered sweeps. Reuse matching evidence, revisit changed inputs and identify the owner of any gaps. Leave contact with other teams to the user. On repeat runs identify what is new, fixed, regressed or still unverified. Reuse registered results or isolate a safe measurement in private scratch space. Leave the sweep workflow and its tracked records for a separate request.
+## Assign only uncovered work
 
-## Divide the audit
+For each requested project and topic, check active threads, open changes, earlier findings and registered measurements. Keep one private assignment list with scope, owner, revision, run ID and result. Reuse it across retries and check for other runs before launching.
 
-Investigate only the requested topics. When in scope, start with tool calls and compute so the other investigations can reuse their results. Run independent topics in parallel within local capacity. With an explicit request for new T3 threads, use `t3_thread_launch` in small batches with a stable request ID per run and topic. Otherwise use permitted workers. If an explicitly requested launcher or model is unavailable, say so and leave that part pending. For a solo run, work through the topics here.
+- **Owned or in progress.** Leave it with its owner even if no result is available. Report it as pending. Leave contact with other teams to the user.
+- **Already measured.** Reuse matching evidence. Revisit only changed inputs or gaps. Isolate any fresh measurement in private scratch space. Leave the sweep workflow and its tracked records for a separate request.
+- **Uncovered.** Assign each remaining question once. Skip topics with no uncovered work. Prioritize tool calls and compute when in scope.
+
+For requested new T3 threads, use `t3_thread_launch` in small parallel batches with a stable request ID per run and topic. Otherwise use permitted workers or work here for a solo run. If a requested launcher or model is unavailable, report that part as pending.
 
 Give each worker its topic below, approved project paths, exclusions, time window, evidence rules, current owners and its own place for results. Separate projects with isolation requirements. No recursive launches. Use only authorized accounts and models, no paid API credits. Coordinate heavy jobs so they do not distort one another. Stop only processes this run started and still owns.
 
@@ -44,6 +48,6 @@ Audit only. Permit private scratch output and safe local measurements. No projec
 
 ## Return one shortlist
 
-Save a private checkpoint with scope, owner, run IDs, revisions, evidence and gaps. Resume unfinished work from it. Collect each result and verify the leading claims against the underlying evidence. For noisy comparisons use repeated matched runs and show the spread. Check that a faster shortcut completes equivalent work before calling the difference savings. Reject a speedup that skips work, weakens checks or mishandles failures.
+Collect each result in the assignment list. On repeat runs identify what is new, fixed, regressed or still unverified. Verify the leading claims against the underlying evidence. For noisy comparisons use repeated matched runs and show the spread. Check that a faster shortcut completes equivalent work before calling the difference savings. Reject a speedup that skips work, weakens checks or mishandles failures.
 
 Lead with the best three supported opportunities or fewer. Rank by recurring impact, downside, confidence and effort. Count a shared cause once. Show who waits or what breaks, frequency, measured baseline, potential gain, risk, smallest next step and how to prevent recurrence. Label estimates, local results and shipped changes separately. Link proof and summarize covered, skipped and blocked projects and topics. If nothing holds up, say so.
