@@ -15,18 +15,19 @@ function roundSpread(results) {
 
 /**
  * A Markdown table of passes per case, each split's score with its lowest and highest round, then reply length.
- * Runs that failed, never started or were graded under older rules count as unfinished.
+ * Runs that failed, never started or were graded before the case changed count as unfinished.
  */
 export function summarize({ records, cases, sources }) {
   const results = records.filter((record) => cases.some((testCase) => testCase.name === record.case && isGraded(record, testCase)));
   const missing = records.filter((record) => !results.includes(record));
+  const splitOf = (record) => cases.find((testCase) => testCase.name === record.case)?.split ?? record.split;
   const row = (cells) => `| ${cells.join(" | ")} |`;
   const lines = [row(["Case", "Split", ...sources]), row(["---", "---", ...sources.map(() => "---:")])];
   const unfinished = (matches) => {
     const count = missing.filter(matches).length;
     return count === 0 ? "" : ` (${count} unfinished)`;
   };
-  const rows = [...new Map(records.map((record) => [record.case, record.split]))].sort((left, right) => right[1].localeCompare(left[1]) || left[0].localeCompare(right[0]));
+  const rows = [...new Map(records.map((record) => [record.case, splitOf(record)]))].sort((left, right) => right[1].localeCompare(left[1]) || left[0].localeCompare(right[0]));
   for (const [name, split] of rows) {
     lines.push(row([name, split, ...sources.map((source) => {
       const matches = (record) => record.source === source && record.case === name;
@@ -36,7 +37,7 @@ export function summarize({ records, cases, sources }) {
   }
   for (const split of new Set(rows.map(([, name]) => name))) {
     lines.push(row([`**All ${split}**`, "", ...sources.map((source) => {
-      const matches = (record) => record.source === source && record.split === split;
+      const matches = (record) => record.source === source && splitOf(record) === split;
       const selected = results.filter(matches);
       return `${selected.length === 0 ? "–" : `${percent(selected)}% (rounds ${roundSpread(selected)})`}${unfinished(matches)}`;
     })]));

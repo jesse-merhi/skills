@@ -9,6 +9,12 @@ const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Any));
 
 export const readJson = (file) => decodeJson(fs.readFileSync(file, "utf8"));
 
+/** Writes beside the file, then renames, so a runner stopped partway never leaves half a file. */
+export function writeJson(file, value) {
+  fs.writeFileSync(`${file}.partial`, JSON.stringify(value, null, 2));
+  fs.renameSync(`${file}.partial`, file);
+}
+
 /**
  * What each run was, kept outside the run's own folder so neither the agent nor the grader can learn which version
  * is being tested. Runs live in `runs/<random id>`, their records in `records/<random id>.json`.
@@ -16,14 +22,9 @@ export const readJson = (file) => decodeJson(fs.readFileSync(file, "utf8"));
 export function openRecords(out) {
   const folder = path.join(out, "records");
   fs.mkdirSync(folder, { recursive: true });
-  const fileFor = (id) => path.join(folder, `${id}.json`);
   return {
     all: () => fs.readdirSync(folder).filter((name) => name.endsWith(".json")).map((name) => readJson(path.join(folder, name))),
-    save(record) {
-      const file = fileFor(record.id);
-      fs.writeFileSync(`${file}.partial`, JSON.stringify(record, null, 2));
-      fs.renameSync(`${file}.partial`, file);
-    },
+    save: (record) => writeJson(path.join(folder, `${record.id}.json`), record),
   };
 }
 
@@ -40,8 +41,8 @@ export const inputsOf = ({ files, commands, turns }) => fingerprint({ files, com
 /** What the run is graded on, including the grader itself. */
 export const rulesOf = ({ checks, judge, facts, lastReplyOnly }) => fingerprint({ checks, judge, facts, lastReplyOnly, grader });
 
-/** A grade counts only under today's rules. After a rule changes, old grades show as unfinished until they are redone. */
-export const isGraded = (record, testCase) => record.grades !== undefined && record.rules === rulesOf(testCase);
+/** A grade counts only for today's inputs and rules. After either changes, old grades show as unfinished. */
+export const isGraded = (record, testCase) => record.grades !== undefined && record.inputs === inputsOf(testCase) && record.rules === rulesOf(testCase);
 
 export function fingerprintFolder(folder) {
   const files = fs.readdirSync(folder, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile())

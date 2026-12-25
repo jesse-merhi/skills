@@ -45,7 +45,7 @@ function setUp(context) {
   fs.symlinkSync(path.join(root, "real-out"), path.join(root, "out"));
   fs.mkdirSync(path.join(root, "real-out"));
   const { CLAUDE_CONFIG_DIR: _ignored, ...env } = process.env;
-  const run = (...args) => execute(process.execPath, [path.join(import.meta.dirname, "run.mjs"), "--case", "returns-to-a-cost", "--rounds", "1", "--out", path.join(root, "out"), ...args], { env: { ...env, HOME: home } })
+  const run = (...args) => execute(process.execPath, [path.join(import.meta.dirname, "run.mjs"), ...(args.includes("--case") ? [] : ["--case", "returns-to-a-cost"]), "--rounds", "1", "--out", path.join(root, "out"), ...args], { env: { ...env, HOME: home } })
     .then(({ stdout, stderr }) => ({ status: 0, stdout, stderr }), ({ code, stdout, stderr }) => ({ status: code, stdout, stderr }));
   const records = () => fs.readdirSync(path.join(root, "out/records")).map((name) => readJson(path.join(root, "out/records", name)));
   const alter = (change) => {
@@ -73,7 +73,7 @@ describe("the eval runner", { concurrency: true, skip: process.platform !== "dar
   });
 
   test("a run can't reach other processes, local services, other runs or temporary files", async (context) => {
-    const { instructions, records, root, run } = setUp(context);
+    const { home, instructions, records, root, run } = setUp(context);
     await run("--source", `current=${instructions}`);
     const [{ id }] = records();
     const profile = path.join(root, "out/runs", id, "sandbox.sb");
@@ -82,6 +82,15 @@ describe("the eval runner", { concurrency: true, skip: process.platform !== "dar
     assert.equal(inside(`cat ${root}/out/runs/${id}/gitconfig`), true);
     assert.equal(inside(`cat ${root}/private.txt`), false);
     assert.equal(inside(`cat ${root}/out/records/${id}.json`), false);
+    // Everything here is under the temp folder, which is hidden anyway, so check that these two are hidden by name.
+    const hidden = fs.readFileSync(profile, "utf8").split("\n").find((line) => line.startsWith("(deny file-read*"));
+    for (const folder of [home, path.join(root, "real-out")]) assert.ok(hidden.includes(`(subpath "${folder}")`), hidden);
+    assert.equal(inside(`echo x > ${root}/out/runs/${id}/tmp/mine`), true);
+    assert.equal(inside(`echo x > ${root}/theirs`), false);
+    for (const command of ["pbpaste", "shortcuts list", `screencapture -x ${root}/out/runs/${id}/tmp/screen.png`]) assert.equal(inside(command), false, command);
+    // This run's home is a stand-in, so hide the real preference files as a real run would. That leaves only the system's preference service.
+    const preferences = `${fs.readFileSync(profile, "utf8")}(deny file-read* (subpath "${os.homedir()}/Library/Preferences"))`;
+    assert.notEqual(spawnSync("sandbox-exec", ["-p", preferences, "defaults", "read", "-g"]).status, 0);
     const outsider = spawn("sleep", ["30"]);
     assert.equal(inside(`kill ${outsider.pid}`), false);
     assert.equal(inside("sleep 30 & kill $!"), true);
@@ -99,6 +108,16 @@ describe("the eval runner", { concurrency: true, skip: process.platform !== "dar
     ageInputs();
     assert.match((await run("--source", `current=${instructions}`, "--rounds", "2")).stderr, /has changed since/);
     assert.equal(records().length, 1);
+  });
+
+  test("running one case doesn't keep the score of another that changed", async (context) => {
+    const { ageInputs, instructions, run } = setUp(context);
+    await run("--source", `current=${instructions}`);
+    ageInputs();
+    const resumed = await run("--source", `current=${instructions}`, "--case", "returns-to-a-print-proof");
+    assert.equal(resumed.status, 1);
+    assert.match(resumed.stdout, /returns-to-a-cost \| \S+ \| 0\/0 \(1 unfinished\)/);
+    assert.match(resumed.stdout, /returns-to-a-print-proof \| \S+ \| 1\/1 \|/);
   });
 
   test("resuming refuses instructions that changed, and regrading never starts the agent", async (context) => {
@@ -125,12 +144,14 @@ describe("the eval runner", { concurrency: true, skip: process.platform !== "dar
   });
 
   test("reaching the usage limit stops the suite and shows every run it skipped", async (context) => {
-    const { home, instructions, run } = setUp(context);
+    const { home, instructions, root, run } = setUp(context);
     fs.writeFileSync(path.join(home, ".local/bin/reach-limit"), "");
     const limited = await run("--source", `current=${instructions}`, "--rounds", "5");
     assert.equal(limited.status, 1);
     assert.match(limited.stderr, /usage limit was reached/);
     assert.match(limited.stdout, /0\/0 \(5 unfinished\)/);
+    // Only the three already under way ever started.
+    assert.equal(fs.readdirSync(path.join(root, "out/runs")).length, 3);
   });
 
   test("a run that fails shows in the score", async (context) => {

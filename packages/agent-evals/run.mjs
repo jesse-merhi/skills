@@ -8,7 +8,7 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { UsageLimitError, isAnswer, runClaude, runEnvironment } from "./claude.mjs";
 import { judge } from "./judge.mjs";
-import { fingerprintFolder, inputsOf, isGraded, openRecords, randomId, readJson, rulesOf } from "./records.mjs";
+import { fingerprintFolder, inputsOf, isGraded, openRecords, randomId, readJson, rulesOf, writeJson } from "./records.mjs";
 import { summarize } from "./report.mjs";
 import { startProxy, writeProfile } from "./sandbox.mjs";
 import { exportInstructions, prepareRun, readHarnessPrompt } from "./workspace.mjs";
@@ -113,7 +113,7 @@ function prepareSources(out) {
     const known = suite.sources[label];
     if (known === undefined) {
       suite.sources[label] = { id, from, contents };
-      fs.writeFileSync(file, JSON.stringify(suite, null, 2));
+      writeJson(file, suite);
       continue;
     }
     fs.rmSync(folder, { recursive: true });
@@ -200,7 +200,7 @@ async function runJob({ testCase, instructions, record }, { out, records, home, 
     prepareRun({ runRoot, instructions, testCase, model: values.model });
     const started = Date.now();
     const events = await runAgent({ testCase, instructions, runRoot, env, profile: writeProfile({ runRoot, out, home, proxyPort: proxy.port }) });
-    fs.writeFileSync(eventFile, JSON.stringify(events));
+    writeJson(eventFile, events);
     record.seconds = Math.round((Date.now() - started) / 1000);
   }
   const profile = writeProfile({ runRoot, out, home, proxyPort: proxy.port });
