@@ -25,6 +25,8 @@ on the right side of that.
 
 When editing this repository, consult [MAINTENANCE.md](MAINTENANCE.md) for due upstream checks. These checks are for repository contributors, not installation or ordinary skill use.
 
+To check whether an instruction change fixes a recurring agent mistake, use the [agent evals](packages/agent-evals/README.md).
+
 ## Quick start
 
 For a local, disk-backed skill-editing workspace, run `bun run review:skills`.
