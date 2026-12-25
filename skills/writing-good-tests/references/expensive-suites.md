@@ -17,15 +17,11 @@ Report the metrics the evidence supports:
 
 The longest shard is not automatically the workflow's total time. Counts and deleted lines do not prove a speedup.
 
-## Find repeated work
+## Check what reuse would change
 
-When a machine is overloaded, measure CPU time across child processes, peak memory and elapsed time separately. A worker limit can save memory while delaying the last result. Moving rendering to a GPU can free CPU without reducing total energy use.
+Measure where time goes before sharing work. Separate elapsed time, total CPU across processes and peak memory when they could move in different directions. Fewer launches alone tell you little about the saving.
 
-- **Repeated checks.** Compare a cold run, an unchanged repeat and a realistic edit. Verify that projects sharing an output directory cannot overwrite or reuse incompatible results. Introduce a real error, then undo it. Cached and clean checks should agree both times.
-- **Concurrent setup.** If several callers rebuild the same inputs, try sharing the result. Start callers together after an edit and verify they all see the new output. A failed build must leave the next caller able to retry.
-- **Repeated launches.** If startup dominates, try batching. Compare individual outputs with fresh runs, including after a change of scene, focus or settings. Isolate cases that depend on a fresh process. Close test windows and servers you started.
-
-Keep the behavior under test intact. A faster simulation can hide timing failures, and an offscreen animation can still affect collisions. When changing renderers, check the actual frames and exercise the fallback on a supported machine.
+If you reuse results or processes, check which inputs and state must stay independent. Compare with a fresh run after a change, a failure and recovery. Concurrent callers must never see partial results. Preserve each check’s failure conditions and time limits.
 
 ## Balance only when scheduling is in scope
 
