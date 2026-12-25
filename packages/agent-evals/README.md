@@ -17,13 +17,15 @@ Each run gets its own copy of the instructions being tested, installed as Claude
 
 Run folders have random names, so neither the agent nor the grader can tell which version is being tested. `records/` says what each one was.
 
+After a grading rule changes, use `node packages/agent-evals/run.mjs --regrade --out path/to/earlier-run` to have Claude grade saved replies again. This uses the subscription for grading only. If the task itself changed, start a new run.
+
 `harness-prompt.md` stands in for the app's system prompt. Each version is tested with its own copy, so edit it to test that too.
 
 ## Add or change a case
 
 Each file in `cases/` is one mistake: the starting files, any fake commands, what the user says, and what a good result looks like. `judge` holds rules in plain words, graded by a separate Claude that isn't told which version it is grading. `checks` holds rules to test with code, such as which tools the agent used or what it left in a file.
 
-The cases built with `returning-user.mjs` check whether someone coming back to a conversation can tell what happened and what they need to decide. The grader sees the helpers’ reports so it can spot an invented approval or a monthly charge described as a one-off fee. The user has seen none of those reports, so the final answer still has to stand on its own. After a grading rule changes, use `node packages/agent-evals/run.mjs --regrade --out <earlier-run-folder>` to have Claude grade saved replies again without rerunning the tasks.
+The cases built with `returning-user.mjs` check whether someone coming back to a conversation can tell what happened and what they need to decide. The grader sees the helpers’ reports so it can spot an invented approval or a monthly charge described as a one-off fee. The user has seen none of those reports, so the final answer still has to stand on its own.
 
 - Start from something an agent got wrong more than once. Rebuild it with an invented project and names. This repository is public.
 - Run it on `main` before changing any instructions, and read the failing replies yourself. Drop the case if it always passes or the judge is being unfair.
