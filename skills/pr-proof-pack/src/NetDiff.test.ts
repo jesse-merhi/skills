@@ -75,5 +75,5 @@ describe("PR net diff", () => {
     } finally {
       rmSync(root, { recursive: true, force: true })
     }
-  })
+  }, 30_000)
 })

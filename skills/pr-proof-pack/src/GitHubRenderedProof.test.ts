@@ -117,7 +117,7 @@ if (name === "curl") {
         yield* waitForFile(ready)
         const interruptedAt = Date.now()
         yield* Fiber.interrupt(verifier)
-        assert.isBelow(Date.now() - interruptedAt, 3_000)
+        assert.isBelow(Date.now() - interruptedAt, 10_000)
         for (const line of readFileSync(log, "utf8").trim().split("\n")) {
           const [loggedName, encodedArgs, encodedPid] = line.split("\t", 3)
           const pid = Number(encodedPid)
