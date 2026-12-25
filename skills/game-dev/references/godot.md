@@ -5,7 +5,7 @@ Each of these has cost a real game time. Read the section for what you're about 
 ## Checks
 
 - **Import once before checks that share a project.** Use the project's preparation step or `game-dev run -- --headless --path game --import`. Only reuse a clean import when the runner verifies the same engine, unchanged inputs and intact outputs. If in doubt, import again. Treat any error it prints as a failure, even if Godot exits with 0.
-- **For frame-driven checks**, try `--fixed-fps 60` for a game that steps at 60 Hz. Every frame advances game time by 1/60 second. `--max-fps` only caps the rate. Check for real deadlines such as `Time.get_ticks_msec()` even when the test mostly waits for animation.
+- **For frame-driven checks**, try `--fixed-fps 60` for a game that steps at 60 Hz. At normal time scale, each unpaused frame advances game time by 1/60 second. `--max-fps` only caps the rate. Check for real deadlines such as `Time.get_ticks_msec()` even when the test mostly waits for animation.
 - **`--check-only` can't see autoloads**, so it reports errors in good scripts. Load every script in one process inside the project instead.
 - **A `--script` file loads before autoloads exist.** Don't name an autoload, or a class that needs one, in that file. `load()` what you need once the game is running.
 - **Input needs a full frame.** After sending input, wait for a whole game frame before checking the result. Never depend on something happening in one exact frame.
@@ -31,7 +31,7 @@ Each of these has cost a real game time. Read the section for what you're about 
 
 ## Multiplayer and servers
 
-- When a player stalls, measure game time advanced, elapsed time and both players' CPU time separately during play and while waiting. A paused world can still poll every frame. Check that both players completed their actions before comparing speeds.
+- When a player stalls, measure game time advanced, elapsed time and each player's CPU time separately during play and while waiting. A paused world can still poll every frame. Check that all players completed their actions before comparing speeds.
 
 - Start all the players a check needs from one Godot run, with `OS.create_process("godot", args)`. They then take one place and stop together. Separate `game-dev run`s in one check can hold up other checks.
 - Don't start them with `OS.get_executable_path()`. That skips the `godot` launcher that keeps windows behind others.
