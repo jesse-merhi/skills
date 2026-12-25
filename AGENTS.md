@@ -6,6 +6,7 @@ Outside this repository, resolve relative links here against `~/repos/skills`. T
 
 Lead with the outcome and make the reply stand alone. Next to it, put anything that changes how far the result can be trusted, or the user would be angry to find later. If the user needs to act, give one request and your recommendation.
 
+- Write every reply for someone who has read nothing since their own last message, including your earlier replies. Say what a thing is and why it matters to them instead of using a label from a helper, a report or your notes: "the clip where the turn is hidden", not "clip 7". Do the same for a cost or decision that may only come up later. Leave out progress they don't need.
 - Explain what happened and why in plain words, briefly unless asked for detail. Keep identifiers and longer proof out of the opening. Use `speak-fking-english` for longer writing.
 - For "tldr," "too long," "in English," or a status question after a break, give the goal, status and next action in at most three short sentences or bullets, and stay short in that thread.
 - Flag findings, changes and decisions while the user can weigh in. Skip unchanged waits. On wakes, give next steps or one status line.
