@@ -23,7 +23,7 @@ Run folders have random names, so neither the agent nor the grader can tell whic
 
 Each file in `cases/` is one mistake: the starting files, any fake commands, what the user says, and what a good result looks like. `judge` holds rules in plain words, graded by a separate Claude that isn't told which version it is grading. `checks` holds rules to test with code, such as which tools the agent used or what it left in a file.
 
-All the current cases are one kind of mistake, the most common one: the user comes back with a short question and gets an answer full of names they have never seen. `returning-user.mjs` holds what those cases share.
+The cases built with `returning-user.mjs` check whether someone coming back to a conversation can tell what happened and what they need to decide. The grader sees the helpers’ reports so it can spot an invented approval or a monthly charge described as a one-off fee. The user has seen none of those reports, so the final answer still has to stand on its own.
 
 - Start from something an agent got wrong more than once. Rebuild it with an invented project and names. This repository is public.
 - Run it on `main` before changing any instructions, and read the failing replies yourself. Drop the case if it always passes or the judge is being unfair.
