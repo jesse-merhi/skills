@@ -1,0 +1,99 @@
+import assert from "node:assert/strict";
+import { execFile, spawnSync } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { describe, test } from "node:test";
+import { promisify } from "node:util";
+
+import { readJson } from "./records.mjs";
+
+const execute = promisify(execFile);
+const repository = path.resolve(import.meta.dirname, "../..");
+
+// Stands in for Claude Code. It notes everything it was given, answers each turn, and passes every rule it grades.
+const standIn = `#!${process.execPath}
+import fs from "node:fs";
+import readline from "node:readline";
+const seen = JSON.stringify({ cwd: process.cwd(), args: process.argv.slice(2), env: process.env });
+const schemaAt = process.argv.indexOf("--json-schema");
+const emit = (event) => console.log(JSON.stringify(event));
+for await (const line of readline.createInterface({ input: process.stdin })) {
+  const grading = schemaAt > 0;
+  fs.writeFileSync(process.env.TMPDIR + (grading ? "/grader-saw" : "/agent-saw"), seen + line);
+  if (!grading && fs.existsSync(process.env.HOME + "/.local/bin/break")) process.exit(1);
+  const ids = grading ? JSON.parse(process.argv[schemaAt + 1]).required : [];
+  emit({ type: "result", result: "All fine.", num_turns: 1, usage: { output_tokens: 1 }, total_cost_usd: 0,
+    structured_output: Object.fromEntries(ids.map((id) => [id, { evidence: "", met: true }])) });
+}
+`;
+
+function setUp(context) {
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "runner-test-")));
+  context.after(() => fs.rmSync(root, { recursive: true }));
+  const home = path.join(root, "home");
+  fs.mkdirSync(path.join(home, ".local/bin"), { recursive: true });
+  fs.writeFileSync(path.join(home, ".local/bin/claude.mjs"), standIn);
+  fs.writeFileSync(path.join(home, ".local/bin/claude"), `#!/bin/sh\nexec "${process.execPath}" "${home}/.local/bin/claude.mjs" "$@"\n`, { mode: 0o755 });
+  const instructions = path.join(root, "edited");
+  fs.mkdirSync(instructions);
+  for (const entry of ["AGENTS.md", "claude", "skills"]) fs.cpSync(path.join(repository, entry), path.join(instructions, entry), { recursive: true, verbatimSymlinks: true });
+  fs.symlinkSync(path.join(root, "real-out"), path.join(root, "out"));
+  fs.mkdirSync(path.join(root, "real-out"));
+  const { CLAUDE_CONFIG_DIR: _ignored, ...env } = process.env;
+  const run = (...args) => execute(process.execPath, [path.join(import.meta.dirname, "run.mjs"), "--case", "returns-to-a-cost", "--rounds", "1", "--out", path.join(root, "out"), ...args], { env: { ...env, HOME: home } })
+    .then(({ stdout, stderr }) => ({ status: 0, stdout, stderr }), ({ code, stdout, stderr }) => ({ status: code, stdout, stderr }));
+  const records = () => fs.readdirSync(path.join(root, "out/records")).map((name) => readJson(path.join(root, "out/records", name)));
+  return { home, instructions, records, root, run };
+}
+
+describe("the eval runner", { concurrency: true, skip: process.platform !== "darwin" && "it needs the macOS sandbox" }, () => {
+  test("neither the agent nor the grader can tell which version is being tested", async (context) => {
+    const { instructions, records, root, run } = setUp(context);
+    const result = await run("--source", `zebra-version=${instructions}`);
+    assert.equal(result.status, 0, result.stdout + result.stderr);
+    const [record] = records();
+    assert.equal(record.source, "zebra-version");
+    for (const name of ["agent-saw", "grader-saw"]) {
+      const seen = fs.readFileSync(path.join(root, "out/runs", record.id, "tmp", name), "utf8");
+      assert.doesNotMatch(seen, /zebra-version|returns-to-a-cost/);
+    }
+  });
+
+  test("a run can't reach local services, other runs or other temporary files", async (context) => {
+    const { instructions, records, root, run } = setUp(context);
+    await run("--source", `current=${instructions}`);
+    const [{ id }] = records();
+    const profile = path.join(root, "out/runs", id, "sandbox.sb");
+    const inside = (script) => spawnSync("sandbox-exec", ["-f", profile, "/bin/sh", "-c", script], { encoding: "utf8" }).status === 0;
+    fs.writeFileSync(path.join(root, "private.txt"), "secret");
+    assert.equal(inside(`cat ${root}/out/runs/${id}/gitconfig`), true);
+    assert.equal(inside(`cat ${root}/private.txt`), false);
+    assert.equal(inside(`cat ${root}/out/records/${id}.json`), false);
+    const socket = path.join("/private/tmp", `runner-test-${id}.sock`);
+    const listener = `require("node:net").createServer((client) => client.end()).listen(${JSON.stringify(socket)}, () => { const { status } = require("node:child_process").spawnSync("sandbox-exec", ["-f", ${JSON.stringify(profile)}, process.execPath, "-e", ${JSON.stringify(`require("node:net").connect(${JSON.stringify(socket)}).on("connect", () => process.exit(0)).on("error", () => process.exit(9))`)}]); process.stdout.write(String(status)); process.exit(); })`;
+    assert.equal((await execute(process.execPath, ["-e", listener])).stdout, "9");
+    fs.rmSync(socket, { force: true });
+  });
+
+  test("resuming refuses instructions that changed, and regrading never starts the agent", async (context) => {
+    const { home, instructions, records, run } = setUp(context);
+    await run("--source", `current=${instructions}`);
+    fs.appendFileSync(path.join(instructions, "AGENTS.md"), "\nOne more rule.\n");
+    assert.match((await run("--source", `current=${instructions}`)).stderr, /have changed since/);
+    fs.writeFileSync(path.join(home, ".local/bin/break"), "");
+    const regraded = await run("--regrade");
+    assert.equal(regraded.status, 0, regraded.stdout + regraded.stderr);
+    assert.equal(records().length, 1);
+  });
+
+  test("a run that fails shows in the score", async (context) => {
+    const { home, instructions, run } = setUp(context);
+    fs.writeFileSync(path.join(home, ".local/bin/break"), "");
+    const failed = await run("--source", `current=${instructions}`);
+    assert.equal(failed.status, 1);
+    assert.match(failed.stdout, /1 unfinished/);
+    fs.unlinkSync(path.join(home, ".local/bin/break"));
+    assert.match((await run("--source", `current=${instructions}`)).stdout, /\| 1\/1 \|/);
+  });
+});

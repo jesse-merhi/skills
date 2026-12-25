@@ -13,7 +13,11 @@ It needs a Mac, because it uses the macOS sandbox, and a Claude Code sign-in wit
 
 ## What a run sees
 
-Each run gets its own copy of the instructions being tested, installed as Claude Code would load them, and a small throwaway repository. It can write only inside its own folder, can't read your home folder apart from what Claude Code needs to start, and can reach only Claude's own service. `harness-prompt.md` stands in for the app's system prompt, so edit it to test that too.
+Each run gets its own copy of the instructions being tested, installed as Claude Code would load them, and a small throwaway repository. It can write only inside its own folder, and can't read your home folder, other temporary files or other runs, apart from what Claude Code needs to start. It can reach only Claude's own service, so a case can't start a web server and call it. Tools that act through that service, such as web search and messages to your other sessions, are turned off.
+
+Run folders have random names, so neither the agent nor the grader can tell which version is being tested. `records/` says what each one was.
+
+`harness-prompt.md` stands in for the app's system prompt. Each version is tested with its own copy, so edit it to test that too.
 
 ## Add or change a case
 

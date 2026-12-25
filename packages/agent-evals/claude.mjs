@@ -2,12 +2,15 @@ import * as Schema from "effect/Schema";
 import { spawn } from "node:child_process";
 import readline from "node:readline";
 
-const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Unknown));
+const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Any));
+
+/** Tools that work through Claude's own service, so the sandbox can't stop them reaching the internet or real sessions. */
+const outsideTools = ["ListAgents", "PushNotification", "RemoteTrigger", "SavePlugin", "SendMessage", "WebSearch"];
 
 export class UsageLimitError extends Error {}
 
 /** The environment for everything a run starts. It carries no API key, so Claude Code can only use the subscription. */
-export function runEnvironment({ home, configRoot, runRoot, proxyUrl }) {
+export function runEnvironment({ home, runRoot, proxyUrl }) {
   return {
     HOME: home,
     USER: process.env.USER,
@@ -17,7 +20,8 @@ export function runEnvironment({ home, configRoot, runRoot, proxyUrl }) {
     LANG: "en_US.UTF-8",
     TMPDIR: `${runRoot}/tmp`,
     CLAUDE_CODE_TMPDIR: `${runRoot}/tmp`,
-    CLAUDE_CONFIG_DIR: configRoot,
+    // Claude Code looks for a different sign-in when this is set, even to its default.
+    ...(process.env.CLAUDE_CONFIG_DIR === undefined ? {} : { CLAUDE_CONFIG_DIR: process.env.CLAUDE_CONFIG_DIR }),
     GIT_CONFIG_GLOBAL: `${runRoot}/gitconfig`,
     HTTPS_PROXY: proxyUrl,
     HTTP_PROXY: proxyUrl,
@@ -29,12 +33,16 @@ export function runEnvironment({ home, configRoot, runRoot, proxyUrl }) {
 export function runClaude({ turns, args, cwd, env, profile, timeoutMs }) {
   return new Promise((resolve, reject) => {
     const command = ["-f", profile, "claude", "-p", "--input-format", "stream-json", "--output-format", "stream-json", "--verbose",
-      "--setting-sources", "project", "--strict-mcp-config", "--no-session-persistence", "--no-chrome", ...args];
+      "--setting-sources", "project", "--strict-mcp-config", "--no-session-persistence", "--no-chrome", "--disallowedTools", outsideTools.join(","), ...args];
     const child = spawn("sandbox-exec", command, { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     const events = [];
     const pending = [...turns];
     let stderr = "";
     let timedOut = false;
+    const stop = (error) => {
+      child.kill("SIGTERM");
+      reject(error);
+    };
     const send = () => {
       const text = pending.shift();
       if (text === undefined) child.stdin.end();
@@ -46,19 +54,27 @@ export function runClaude({ turns, args, cwd, env, profile, timeoutMs }) {
     }, timeoutMs);
     readline.createInterface({ input: child.stdout }).on("line", (line) => {
       if (!line.startsWith("{")) return;
-      const event = decodeJson(line);
+      let event;
+      try {
+        event = decodeJson(line);
+      } catch {
+        stop(new Error("Claude Code printed an event that isn't valid JSON"));
+        return;
+      }
       events.push(event);
-      if (event.type === "result") send();
+      const limit = event.type === "rate_limit_event" ? event.rate_limit_info : undefined;
+      if (limit?.status === "rejected") stop(new UsageLimitError("The subscription's usage limit was reached."));
+      else if (limit?.isUsingOverage) stop(new UsageLimitError("The subscription's included usage has run out, and the next runs would cost extra."));
+      else if (event.type === "result") send();
     });
     child.stderr.on("data", (chunk) => {
       stderr += chunk;
     });
+    child.stdin.on("error", () => stop(new Error(`Claude Code stopped reading: ${stderr.trim()}`)));
     child.on("error", reject);
     child.on("close", () => {
       clearTimeout(timer);
-      const limited = events.some((event) => event.type === "rate_limit_event" && event.rate_limit_info?.status === "rejected");
-      if (limited) reject(new UsageLimitError("The subscription's usage limit was reached."));
-      else resolve({ events, stderr, timedOut });
+      resolve({ events, stderr, timedOut });
     });
     send();
   });

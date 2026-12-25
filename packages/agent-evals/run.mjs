@@ -1,5 +1,4 @@
 #!/usr/bin/env node
-import * as Schema from "effect/Schema";
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -9,9 +8,10 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { UsageLimitError, runClaude, runEnvironment } from "./claude.mjs";
 import { judge } from "./judge.mjs";
+import { fingerprintFolder, inputsOf, openRecords, randomId, readJson, rulesOf } from "./records.mjs";
 import { summarize } from "./report.mjs";
 import { startProxy, writeProfile } from "./sandbox.mjs";
-import { exportInstructions, prepareRun } from "./workspace.mjs";
+import { exportInstructions, prepareRun, readHarnessPrompt } from "./workspace.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const repository = path.resolve(here, "../..");
@@ -27,10 +27,10 @@ const usage = `Replay recurring agent failures against a version of these instru
   --rounds <n>                                Runs of every case per source. Default: 3
   --out <folder>                              Where to keep results. Default: a new folder in the temp directory
   --model <id>, --effort <level>              Default: claude-opus-5-6 at high
-  --regrade                                   Grade the runs already in --out again, without rerunning the agent
+  --regrade                                   Grade the finished runs in --out again. Never starts the agent
   --list                                      List the cases and stop
 
-It uses the Claude subscription you are signed in to. Rerun with the same --out to resume.`;
+It uses the Claude subscription you are signed in to. Rerun with the same --out to resume. It refuses if the instructions, model or cases have changed since.`;
 
 const { values } = parseArgs({
   options: {
@@ -80,37 +80,59 @@ function readRun(runRoot, events, profile, env) {
   };
 }
 
-async function runOne({ job, instructions, proxyUrl, home, configRoot }) {
-  const { testCase, folder } = job;
-  const resultFile = path.join(folder, "result.json");
-  const eventFile = path.join(folder, "events.json");
-  if (fs.existsSync(resultFile) && !values.regrade) return;
-  // A stopped run leaves a folder without events. Keep it for inspection and start again beside it.
-  if (fs.existsSync(folder) && !fs.existsSync(eventFile)) fs.renameSync(folder, `${folder}.stopped-${Date.now()}`);
-  const replaying = fs.existsSync(eventFile);
-  if (!replaying) prepareRun({ runRoot: folder, instructions, testCase, model: values.model });
-  const profile = writeProfile(folder, home, configRoot);
-  const env = runEnvironment({ home, configRoot, runRoot: folder, proxyUrl });
-  const started = Date.now();
-  let events;
-  if (replaying) {
-    events = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Any))(fs.readFileSync(eventFile, "utf8"));
-  } else {
-    const outcome = await runClaude({
-      turns: testCase.turns,
-      args: ["--model", values.model, "--effort", values.effort, "--permission-mode", "bypassPermissions",
-        "--append-system-prompt", fs.readFileSync(path.join(here, "harness-prompt.md"), "utf8"), "--add-dir", path.join(folder, "home")],
-      cwd: path.join(folder, "home/project"),
-      env,
-      profile,
-      timeoutMs: 900_000,
-    });
-    events = outcome.events;
-    const failed = outcome.timedOut || events.filter((event) => event.type === "result" && !event.is_error).length < testCase.turns.length;
-    if (failed) throw new Error(`the agent did not finish${outcome.timedOut ? " in 15 minutes" : ""}: ${events.findLast((event) => event.type === "result")?.result ?? outcome.stderr}`);
-    fs.writeFileSync(eventFile, JSON.stringify(events));
+function parseSources() {
+  const sources = (values.source ?? [`current=${repository}`]).map((entry) => {
+    const [label, ...rest] = entry.split("=");
+    return { label, from: rest.join("=") };
+  });
+  for (const { label, from } of sources) if (!/^[\w.-]+$/.test(label) || from === "") throw new Error("--source needs a label and a folder or revision, such as changed=.");
+  if (new Set(sources.map(({ label }) => label)).size < sources.length) throw new Error("each --source needs its own label");
+  return sources;
+}
+
+/** Copies each version's instructions into --out once. On a resume it checks that nothing has changed since. */
+function prepareSources(out) {
+  const file = path.join(out, "suite.json");
+  const settings = { model: values.model, effort: values.effort };
+  const suite = fs.existsSync(file) ? readJson(file) : { ...settings, sources: {} };
+  if (suite.model !== settings.model || suite.effort !== settings.effort) throw new Error(`${out} was started with ${suite.model} at ${suite.effort}. Use a new --out.`);
+  const sources = parseSources();
+  for (const { label, from } of sources) {
+    const id = randomId();
+    const folder = path.join(out, "sources", id);
+    exportInstructions(from, repository, folder);
+    const contents = fingerprintFolder(folder);
+    const known = suite.sources[label];
+    if (known === undefined) {
+      suite.sources[label] = { id, from, contents };
+      fs.writeFileSync(file, JSON.stringify(suite, null, 2));
+      continue;
+    }
+    fs.rmSync(folder, { recursive: true });
+    if (known.contents !== contents) throw new Error(`the instructions for "${label}" have changed since ${out} was started. Use a new --out.`);
   }
-  const run = readRun(folder, events, profile, env);
+  return sources.map(({ label }) => ({ label, instructions: path.join(out, "sources", suite.sources[label].id) }));
+}
+
+/** Runs the agent and returns its events, or throws if it didn't answer every turn. */
+async function runAgent({ testCase, instructions, runRoot, env, profile }) {
+  const outcome = await runClaude({
+    turns: testCase.turns,
+    args: ["--model", values.model, "--effort", values.effort, "--permission-mode", "bypassPermissions",
+      "--append-system-prompt", readHarnessPrompt(instructions), "--add-dir", path.join(runRoot, "home")],
+    cwd: path.join(runRoot, "home/project"),
+    env,
+    profile,
+    timeoutMs: 900_000,
+  });
+  const answered = outcome.events.filter((event) => event.type === "result" && !event.is_error).length;
+  if (outcome.timedOut) throw new Error("the agent did not finish in 15 minutes");
+  if (answered < testCase.turns.length) throw new Error(`the agent did not finish: ${outcome.events.findLast((event) => event.type === "result")?.result ?? outcome.stderr}`);
+  return outcome.events;
+}
+
+async function grade({ testCase, events, runRoot, env, profile }) {
+  const run = readRun(runRoot, events, profile, env);
   const checks = (testCase.checks ?? []).map(({ id, passed }) => ({ id, passed: Boolean(passed(run)) }));
   const verdicts = testCase.judge === undefined ? [] : await judge({
     criteria: testCase.judge,
@@ -118,23 +140,70 @@ async function runOne({ job, instructions, proxyUrl, home, configRoot }) {
     turns: testCase.turns,
     replies: run.replies,
     lastReplyOnly: testCase.lastReplyOnly ?? false,
-    session: { cwd: path.join(folder, "judge"), env, profile },
+    session: { cwd: path.join(runRoot, "judge"), env, profile },
   });
   const grades = [...checks, ...verdicts];
   const results = events.filter((event) => event.type === "result");
   const usageEvent = events.findLast((event) => event.type === "rate_limit_event");
-  const result = {
-    case: testCase.name, split: testCase.split, source: job.source, round: job.round,
-    passed: grades.every((grade) => grade.passed), grades, replies: run.replies,
+  return {
+    passed: grades.every((entry) => entry.passed), grades, replies: run.replies,
     turns: results.reduce((total, event) => total + event.num_turns, 0),
     outputTokens: results.reduce((total, event) => total + event.usage.output_tokens, 0),
     listPriceUsd: results.at(-1).total_cost_usd,
-    seconds: replaying ? undefined : Math.round((Date.now() - started) / 1000),
     weeklyUsage: usageEvent?.rate_limit_info?.unifiedWindows?.seven_day?.utilization,
   };
-  fs.writeFileSync(resultFile, JSON.stringify(result, null, 2));
-  const missed = grades.filter((grade) => !grade.passed).map((grade) => grade.id).join(", ");
-  console.log(`${result.passed ? "pass" : "FAIL"}  ${job.source}  ${testCase.name}  round ${job.round}${missed === "" ? "" : `  (${missed})`}`);
+}
+
+/** Lists the runs to do or grade. A run already graded under the same rules is left alone. */
+function planJobs({ out, cases, records }) {
+  const saved = records.all();
+  const hasEvents = ({ id }) => fs.existsSync(path.join(out, "events", `${id}.json`));
+  const unchanged = (record, testCase) => {
+    if (record.inputs !== inputsOf(testCase)) throw new Error(`the case "${testCase.name}" has changed since ${out} was started. Use a new --out.`);
+    return record;
+  };
+  if (values.regrade) {
+    return cases.flatMap((testCase) => saved.filter((record) => record.case === testCase.name && hasEvents(record)).map((record) => ({ testCase, record: unchanged(record, testCase) })));
+  }
+  const sources = prepareSources(out);
+  // Taking turns between sources within a round means both see the same service conditions.
+  return Array.from({ length: Number(values.rounds) }, (_, index) => index + 1)
+    .flatMap((round) => cases.flatMap((testCase) => sources.map(({ label, instructions }) => {
+      const found = saved.find((record) => record.source === label && record.case === testCase.name && record.round === round && hasEvents(record));
+      const record = found === undefined ? undefined : unchanged(found, testCase);
+      if (record?.grades !== undefined && record.rules !== rulesOf(testCase)) throw new Error(`the rules for "${testCase.name}" have changed since it was graded. Use --regrade first.`);
+      return { testCase, instructions, record: record ?? { id: randomId(), source: label, case: testCase.name, split: testCase.split, round, inputs: inputsOf(testCase) } };
+    })))
+    .filter(({ record }) => record.grades === undefined);
+}
+
+async function runJob({ testCase, instructions, record }, { out, records, home, proxy }) {
+  const runRoot = path.join(out, "runs", record.id);
+  const eventFile = path.join(out, "events", `${record.id}.json`);
+  const env = runEnvironment({ home, runRoot, proxyUrl: proxy.url });
+  let done = record;
+  if (!fs.existsSync(eventFile)) {
+    records.save(record);
+    prepareRun({ runRoot, instructions, testCase, model: values.model });
+    const started = Date.now();
+    const events = await runAgent({ testCase, instructions, runRoot, env, profile: writeProfile({ runRoot, out, home, proxyPort: proxy.port }) });
+    fs.writeFileSync(eventFile, JSON.stringify(events));
+    done = { ...record, seconds: Math.round((Date.now() - started) / 1000) };
+    records.save(done);
+  }
+  const profile = writeProfile({ runRoot, out, home, proxyPort: proxy.port });
+  const result = { ...done, ...(await grade({ testCase, events: readJson(eventFile), runRoot, env, profile })), rules: rulesOf(testCase) };
+  records.save(result);
+  const missed = result.grades.filter((entry) => !entry.passed).map((entry) => entry.id).join(", ");
+  console.log(`${result.passed ? "pass" : "FAIL"}  ${result.source}  ${result.case}  round ${result.round}${missed === "" ? "" : `  (${missed})`}`);
+}
+
+function openOutput() {
+  const out = path.resolve(values.out ?? fs.mkdtempSync(path.join(os.tmpdir(), "session-")));
+  if (values.regrade && !fs.existsSync(path.join(out, "records"))) throw new Error("--regrade needs the --out folder of an earlier run");
+  fs.mkdirSync(path.join(out, "events"), { recursive: true });
+  // The sandbox sees real paths, so a symlink such as /tmp would leave the agent unable to write.
+  return fs.realpathSync(out);
 }
 
 async function main() {
@@ -143,39 +212,30 @@ async function main() {
   if (values.list) return cases.forEach((testCase) => console.log(`${testCase.split.padEnd(10)} ${testCase.name}: ${testCase.failure}`));
   if (process.platform !== "darwin") throw new Error("The eval sandbox uses macOS sandbox-exec, so these evals run only on a Mac.");
 
-  const out = path.resolve(values.out ?? fs.mkdtempSync(path.join(fs.realpathSync(os.tmpdir()), "agent-evals-")));
-  if (out.startsWith(`${os.homedir()}/`)) throw new Error("--out must be outside your home folder, because the sandbox hides everything inside it from the agent.");
-  const sources = (values.source ?? [`current=${repository}`]).map((entry) => {
-    const [label, ...rest] = entry.split("=");
-    return { label, from: rest.join("=") };
-  });
-  for (const { label, from } of sources) {
-    const instructions = path.join(out, label, "instructions");
-    if (!fs.existsSync(instructions)) exportInstructions(from, repository, instructions);
-  }
-  // Interleaving sources within a round means both see the same service conditions.
-  const jobs = Array.from({ length: Number(values.rounds) }, (_, index) => index + 1)
-    .flatMap((round) => cases.flatMap((testCase) => sources.map(({ label }) => ({ round, testCase, source: label, folder: path.join(out, label, testCase.name, `round-${round}`) }))));
-  const proxy = await startProxy();
   const home = os.homedir();
-  const configRoot = process.env.CLAUDE_CONFIG_DIR ?? path.join(home, ".claude");
-  const queue = [...jobs];
+  const out = openOutput();
+  if (`${out}/`.startsWith(`${home}/`)) throw new Error("--out must be outside your home folder, because the sandbox hides everything inside it from the agent.");
+  const records = openRecords(out);
+  const queue = planJobs({ out, cases, records });
+  const proxy = await startProxy();
   let limit;
   const worker = async () => {
     while (queue.length > 0 && limit === undefined) {
       const job = queue.shift();
       try {
-        await runOne({ job, instructions: path.join(out, job.source, "instructions"), proxyUrl: proxy.url, home, configRoot });
+        await runJob(job, { out, records, home, proxy });
       } catch (error) {
         if (error instanceof UsageLimitError) limit = error;
-        else console.log(`ERROR ${job.source}  ${job.testCase.name}  round ${job.round}: ${error.message}`);
+        else console.log(`ERROR ${job.record.source}  ${job.record.case}  round ${job.record.round}: ${error.message}`);
       }
     }
   };
   await Promise.all(Array.from({ length: maximumParallel }, worker));
   proxy.stop();
-  console.log(`\n${summarize(out)}\n\nResults: ${out}`);
+  const { table, unfinished } = summarize(records.all());
+  console.log(`\n${table}\n\nResults: ${out}`);
   if (limit !== undefined) throw limit;
+  if (unfinished > 0) process.exitCode = 1;
 }
 
 await main();

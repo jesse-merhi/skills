@@ -1,18 +1,3 @@
-import * as Schema from "effect/Schema";
-import fs from "node:fs";
-import path from "node:path";
-
-const decodeResult = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({
-  case: Schema.String, split: Schema.String, source: Schema.String, round: Schema.Number, passed: Schema.Boolean,
-  replies: Schema.Array(Schema.String),
-})));
-
-function readResults(out) {
-  return fs.readdirSync(out, { recursive: true })
-    .filter((file) => /round-\d+\/result\.json$/.test(file))
-    .map((file) => decodeResult(fs.readFileSync(path.join(out, file), "utf8")));
-}
-
 const percent = (results) => Math.round((100 * results.filter((result) => result.passed).length) / results.length);
 
 function medianWords(results) {
@@ -26,20 +11,36 @@ function roundSpread(results) {
   return `${Math.min(...scores)}–${Math.max(...scores)}%`;
 }
 
+/** One record per case, version and round. A graded run counts over an attempt that stopped before it. */
+function latestAttempts(records) {
+  const attempts = new Map();
+  for (const record of records) {
+    const key = [record.source, record.case, record.round].join("\n");
+    if (attempts.get(key)?.grades === undefined) attempts.set(key, record);
+  }
+  return [...attempts.values()];
+}
+
 /** A Markdown table of passes per case, each split's score with its lowest and highest round, then reply length. */
-export function summarize(out) {
-  const results = readResults(out);
-  if (results.length === 0) return "No finished runs.";
-  const sources = [...new Set(results.map((result) => result.source))];
-  const cases = [...new Map(results.map((result) => [result.case, result.split]))].sort((left, right) => right[1].localeCompare(left[1]) || left[0].localeCompare(right[0]));
+export function summarize(records) {
+  const attempts = latestAttempts(records);
+  const results = attempts.filter((record) => record.grades !== undefined);
+  const missing = attempts.filter((record) => record.grades === undefined);
+  if (results.length === 0) return { table: `No finished runs, ${missing.length} unfinished.`, unfinished: missing.length };
+  const sources = [...new Set(attempts.map((result) => result.source))];
+  const cases = [...new Map(attempts.map((result) => [result.case, result.split]))].sort((left, right) => right[1].localeCompare(left[1]) || left[0].localeCompare(right[0]));
   const row = (cells) => `| ${cells.join(" | ")} |`;
   const cell = (selected, format) => (selected.length === 0 ? "–" : format(selected));
   const lines = [row(["Case", "Split", ...sources]), row(["---", "---", ...sources.map(() => "---:")])];
+  const unfinished = (source, name) => {
+    const count = missing.filter((record) => record.source === source && record.case === name).length;
+    return count === 0 ? "" : ` (${count} unfinished)`;
+  };
   for (const [name, split] of cases) {
-    lines.push(row([name, split, ...sources.map((source) => cell(
-      results.filter((result) => result.source === source && result.case === name),
-      (selected) => `${selected.filter((result) => result.passed).length}/${selected.length}`,
-    ))]));
+    lines.push(row([name, split, ...sources.map((source) => {
+      const selected = results.filter((result) => result.source === source && result.case === name);
+      return `${selected.filter((result) => result.passed).length}/${selected.length}${unfinished(source, name)}`;
+    })]));
   }
   for (const split of ["tune", "held-back"]) {
     lines.push(row([`**All ${split}**`, "", ...sources.map((source) => cell(
@@ -47,6 +48,6 @@ export function summarize(out) {
       (selected) => `${percent(selected)}% (rounds ${roundSpread(selected)})`,
     ))]));
   }
-  lines.push(row(["Words in the last reply (median)", "", ...sources.map((source) => medianWords(results.filter((result) => result.source === source)))]));
-  return lines.join("\n");
+  lines.push(row(["Words in the last reply (median)", "", ...sources.map((source) => cell(results.filter((result) => result.source === source), medianWords))]));
+  return { table: lines.join("\n"), unfinished: missing.length };
 }

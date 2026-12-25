@@ -5,18 +5,36 @@ import path from "node:path";
 import { discoverSkills, resolveProfile, selectVariant } from "../../skills/writing-for-agents/scripts/materialize-skill-variants.mjs";
 
 const instructionPaths = ["AGENTS.md", "browser-work.md", "claude", "skills"];
+const harnessPrompt = "packages/agent-evals/harness-prompt.md";
 const gitIdentity = ["-c", "user.name=Robin Vale", "-c", "user.email=robin@example.test"];
 
-/** Copies the instructions from a folder, or from a git revision of this repository. */
+/**
+ * Copies the instructions and stand-in system prompt from a folder, or from a git revision of this repository. A
+ * revision without its own prompt gets the runner's. The copy appears under `destination` only once it is complete.
+ */
 export function exportInstructions(source, repository, destination) {
-  fs.mkdirSync(destination, { recursive: true });
+  const partial = `${destination}.partial`;
+  fs.rmSync(partial, { recursive: true, force: true });
+  fs.mkdirSync(partial, { recursive: true });
+  const wanted = [...instructionPaths, harnessPrompt];
   if (fs.existsSync(source)) {
-    for (const entry of instructionPaths) fs.cpSync(path.join(source, entry), path.join(destination, entry), { recursive: true, verbatimSymlinks: true });
-    return;
+    for (const entry of wanted.filter((name) => fs.existsSync(path.join(source, name)))) {
+      fs.cpSync(path.join(source, entry), path.join(partial, entry), { recursive: true, verbatimSymlinks: true });
+    }
+  } else {
+    const git = (...args) => execFileSync("git", ["-C", repository, ...args], { maxBuffer: 256 * 1024 * 1024 });
+    const present = git("ls-tree", "--name-only", source, "--", ...wanted).toString().split("\n").filter(Boolean);
+    execFileSync("tar", ["-x", "-C", partial], { input: git("archive", source, ...present) });
   }
-  const archive = execFileSync("git", ["-C", repository, "archive", source, ...instructionPaths], { maxBuffer: 256 * 1024 * 1024 });
-  execFileSync("tar", ["-x", "-C", destination], { input: archive });
+  if (!fs.existsSync(path.join(partial, "AGENTS.md"))) throw new Error(`${source} has no AGENTS.md to test`);
+  if (!fs.existsSync(path.join(partial, harnessPrompt))) {
+    fs.mkdirSync(path.dirname(path.join(partial, harnessPrompt)), { recursive: true });
+    fs.copyFileSync(path.join(import.meta.dirname, "harness-prompt.md"), path.join(partial, harnessPrompt));
+  }
+  fs.renameSync(partial, destination);
 }
+
+export const readHarnessPrompt = (instructions) => fs.readFileSync(path.join(instructions, harnessPrompt), "utf8");
 
 function pointAtCopy(directory, copy) {
   for (const entry of fs.readdirSync(directory, { recursive: true, withFileTypes: true })) {
@@ -70,10 +88,11 @@ export function prepareRun({ runRoot, instructions, testCase, model }) {
   for (const directory of ["tmp", "bin", "calls", "judge", "home/.claude/skills", "home/project"]) {
     fs.mkdirSync(path.join(runRoot, directory), { recursive: true });
   }
-  fs.cpSync(instructions, copy, { recursive: true, verbatimSymlinks: true });
+  fs.cpSync(instructions, copy, { recursive: true, verbatimSymlinks: true, filter: (file) => path.relative(instructions, file) !== "packages" });
   pointAtCopy(copy, copy);
-  fs.copyFileSync(path.join(copy, "claude/CLAUDE.md"), path.join(home, "CLAUDE.md"));
-  fs.cpSync(path.join(copy, "claude/agents"), path.join(home, ".claude/agents"), { recursive: true });
+  for (const [from, to] of [["claude/CLAUDE.md", "CLAUDE.md"], ["claude/agents", ".claude/agents"]]) {
+    if (fs.existsSync(path.join(copy, from))) fs.cpSync(path.join(copy, from), path.join(home, to), { recursive: true });
+  }
   installSkills(path.join(copy, "skills"), path.join(home, ".claude/skills"), model);
 
   fs.writeFileSync(path.join(runRoot, "gitconfig"), "[user]\n\tname = Robin Vale\n\temail = robin@example.test\n[init]\n\tdefaultBranch = main\n[advice]\n\tdetachedHead = false\n");
