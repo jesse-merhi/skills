@@ -64,10 +64,10 @@ game-dev blind --from 0.5 build/jump.mp4
 ```
 
 - Film with any label or icon that gives the answer away turned off. Set `--from` to cut off a title screen, and check the first stills.
-- The command prints a neutral folder and the questions to ask, in order. Ask each one only once the last is answered, because the first impression can't be had twice.
-- Start each viewer as a fresh session with only that folder. One started in the game's project isn't blind, because it can see the name and commit titles. If you can't start sessions, pass on the folder and questions.
+- Start each viewer in a fresh session with only the neutral folder for that round. One started in the game's project isn't blind, because it can see the name and commit titles. If you can't start sessions, pass on the folder and questions.
+- If players need advance warning, first make a separate `game-dev blind` round with `--to` set before contact. Share only that folder and record what viewers predict will happen and to whom. Save the printed questions for the full action.
+- For the full action, ask the printed questions in order, waiting for each answer. Check weight and rhythm too. A longer windup can make a clear strike feel stiff.
 - To compare versions, show each viewer only one of them first. Then give the same viewers a new round that holds every version and ask for the ranking. Don't tell them how any was made.
-- If players need advance warning, stop before contact and ask what will happen and to whom. Then show the whole action and check its weight and rhythm. A longer windup can make a clear strike feel stiff.
 - If viewers can't say who did what to whom, change the action itself. Don't add a label to explain it.
 
 Treat what they report as leads, and check each one in the film before changing anything.
@@ -87,7 +87,7 @@ Read the game's copy guide (often `docs/COPY.md`) and the owner's latest correct
 
 ## Test what the player can do
 
-For automated playtests, read the findings even if the process exits successfully. Check the result of each required action, such as opening a saved picture. A bot that finishes a match can still skip a broken step or pass a guide that teaches the wrong rule.
+For automated playtests, read the findings even if the process exits successfully. Check the result of each required action, such as opening a saved picture. When testing what the game teaches, compare the displayed instructions with the actual rules. A bot can open a guide that teaches the wrong way to win.
 
 For checks that only need game time to pass, prefer stepping the simulation without waiting between frames. Compare the same actions and outcomes at normal speed before relying on it. Keep real-time checks for player feel, performance and anything tied to a wall clock or another process. A passing fast run can miss a timing bug.
 
