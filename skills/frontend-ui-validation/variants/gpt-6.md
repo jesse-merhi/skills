@@ -35,7 +35,7 @@ Record build or revision, local changes, environment, viewport or device, intera
 
 Reuse those evidence paths and coverage notes in downstream tickets, reviews, and proof-pack work.
 
-Record runtimes you start and their stop commands. Follow [test process cleanup](../writing-good-tests/SKILL.md#execute-and-finish) for failed attempts and retries. Keep healthy previews needed for later checks until [task cleanup](../cleanup/SKILL.md).
+Before each launch, follow [test process cleanup](../writing-good-tests/SKILL.md#execute-and-finish). Record runtimes you start and their stop commands. Release any previews kept across checks at [task cleanup](../cleanup/SKILL.md).
 
 ## References
 
