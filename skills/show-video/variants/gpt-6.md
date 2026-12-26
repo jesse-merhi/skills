@@ -19,6 +19,8 @@ If no baseline is available, or a proactive demo would need substantial setup to
 
 ## Record
 
+For gameplay, follow [game-dev](../game-dev/SKILL.md#film-gameplay-for-developers) to stage the action and judge the final clip.
+
 Exercise the real controls and show their effect. For backend or CLI work, record a real request, command or operator flow and its output; logs support UI proof but don't replace it. For API changes, show the method, route, safe inputs, status and changed fields, and include sanitized request/response text alongside the video. Run mutations only in a local or test environment, never as production writes.
 
 ## Edit
