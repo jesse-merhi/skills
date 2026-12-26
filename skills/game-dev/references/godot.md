@@ -8,7 +8,7 @@ Each of these has cost a real game time. Read the section for what you're about 
 - **For frame-driven checks**, try `--fixed-fps 60` for a game that steps at 60 Hz. At normal time scale, each unpaused frame advances game time by 1/60 second. `--max-fps` only caps the rate. Check for real deadlines such as `Time.get_ticks_msec()` even when the test mostly waits for animation.
 - **`--check-only` can't see autoloads**, so it reports errors in good scripts. Load every script in one process inside the project instead.
 - **A `--script` file loads before autoloads exist.** Don't name an autoload, or a class that needs one, in that file. `load()` what you need once the game is running.
-- **Input needs a full frame.** After sending input, wait for a whole game frame before checking the result. Never depend on something happening in one exact frame.
+- **Input needs a full frame.** After sending input, allow at least one whole game frame. Wait for the expected result with a deadline, such as a button becoming usable after an animation. On timeout, record the game state and, if rendering, capture the screen to distinguish a slow animation from a missing control.
 - **Losing focus releases held keys.** Press a held key again after the window loses focus.
 - **Headless windows are 64 pixels wide.** Scale mouse positions and movement to the game's own size.
 - **Sounds still playing at quit look like leaks.** Stop the players and wait briefly before quitting.
@@ -51,4 +51,4 @@ Each of these has cost a real game time. Read the section for what you're about 
 - Send real key, mouse or touch input. Don't call game functions or set state to get past something.
 - Tell players only the goal, and let them see only the screen. No source, notes or earlier reports.
 - Keep runs by agents who know the game apart from blind ones, and report them separately.
-- To test a checker, plant a fault you know about and confirm that it finds it.
+- Test a checker on the same inputs in a clean copy and a scratch copy with a known fault. It should flag the broken step only in the latter. For a flaky ending, replay the same decisions with the button deliberately missing before trusting a longer wait.
