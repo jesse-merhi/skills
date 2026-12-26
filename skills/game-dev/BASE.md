@@ -37,6 +37,14 @@ These are the faults owners and viewers keep finding. Look for each one in your 
 
 If the user rejects the same movement twice, stop adjusting values. Change the approach (the reference, rig, physics or staging) and tell them which.
 
+## Film gameplay for developers
+
+Play toward one clear goal. Time even scripted inputs as a player would, using cues on screen. Keep fast action fast. Disclose scripted or replayed inputs and any staging that affects what the clip proves.
+
+Show the target before the move and keep the reaction in view. When you control the camera, turn toward the action and let the view settle. Correcting for every small movement makes the shot jitter.
+
+Watch the final clip at normal speed. Can you follow the player's move and the game's response in one pass? If the staging or recording gets in the way, adjust it and film again. Keep and report faults in the game itself, including camera jitter.
+
 ## Prove it by looking
 
 Passing tests and good numbers don't show that movement looks natural. Film the real game, with the scene, camera and models the player gets, before and after your change. Give the two films different names, because filming again replaces the file unless the run failed, and use the same seed or staging so that only your change differs.
