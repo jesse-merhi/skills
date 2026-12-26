@@ -1,6 +1,11 @@
 ---
 name: game-dev
-description: 'Use when building, animating, testing, filming or reviewing a game, including any Godot project or change to how a game looks, moves or plays.'
+description: 'Use for game development, animation, player-facing game text, playtesting, filming and review, including any Godot project.'
+metadata:
+  sources: |
+    - [IGDA game localization guide](https://igda-website.s3.us-east-2.amazonaws.com/wp-content/uploads/2021/04/09142137/Best-Practices-for-Game-Localization-v22.pdf#page=20) — shared terms and context.
+    - [W3C on consistent identification](https://www.w3.org/WAI/WCAG22/Understanding/consistent-identification.html) — recognizing the same control across screens.
+    - [Andersen et al., CHI 2012](https://grail.cs.washington.edu/wp-content/uploads/2015/08/andersen2012tio.pdf) — tutorial effects varied by game.
 ---
 
 # Game development
@@ -17,6 +22,8 @@ Each game keeps one short file of its owner's decisions, in their own words and 
 Base movement on real footage of a person or animal doing the action, or the nearest thing to it, and say which. Note how long each part takes, where the weight goes and what touches what. Keep the game's own art style. Wikimedia Commons has free footage. Its search often refuses automated requests, but its category pages work. If you can only see stills, `game-dev film <footage>` makes timed contact sheets.
 
 Give each action character: the body prepares, the action reaches one clear peak, then the body recovers and somebody reacts.
+
+If feet slide, compare the same walk at different speeds. Match the stride to distance travelled. Track each planted foot against the ground while it bears weight, allowing for heel lift and toe roll. Check turns and stops separately.
 
 These are the faults owners and viewers keep finding. Look for each one in your own film:
 
@@ -60,6 +67,7 @@ game-dev blind --from 0.5 build/jump.mp4
 - The command prints a neutral folder and the questions to ask, in order. Ask each one only once the last is answered, because the first impression can't be had twice.
 - Start each viewer as a fresh session with only that folder. One started in the game's project isn't blind, because it can see the name and commit titles. If you can't start sessions, pass on the folder and questions.
 - To compare versions, show each viewer only one of them first. Then give the same viewers a new round that holds every version and ask for the ranking. Don't tell them how any was made.
+- If players need advance warning, stop before contact and ask what will happen and to whom. Then show the whole action and check its weight and rhythm. A longer windup can make a clear strike feel stiff.
 - If viewers can't say who did what to whom, change the action itself. Don't add a label to explain it.
 
 Treat what they report as leads, and check each one in the film before changing anything.
@@ -68,7 +76,18 @@ Treat what they report as leads, and check each one in the film before changing 
 
 Give the player one thing to look at. Use few words, and show nothing that pops up unless the player needs it at that moment. Use [design](../design/SKILL.md) for menus, HUDs and other interface work, and [frontend-ui-validation](../frontend-ui-validation/SKILL.md) to check them.
 
-## Choose the clock for game tests
+## Write for the player
+
+Read the game's copy guide (often `docs/COPY.md`) and the owner's latest corrections. If there's no guide, use the game's existing notes. When wording is settled, keep the term, where it applies and a short example there. Mark old wording as replaced. In the handoff to the next thread, link the current entry so it can pick up the decision without the chat.
+
+- Follow the same action from help and controls through the choice to the result. Reuse its name in buttons, bindings, accessible names and recovery instructions. When it changes, update those appearances and the guide together. Keep the player's actual binding.
+- Show what the player needs to decide even with tips off and nothing selected. Keep the action label short. Put the missing fact beside it once, such as who claims what, the target or the cost. Keep a claim distinct from proof and a possible outcome distinct from what actually happened.
+- Keep the game's voice in dialogue, item names and recaps. Characters can disagree, joke or lie. The interface must still tell the truth about the choice.
+- For a confusing choice, show a fresh reader the actual screen at playing size. Ask what is happening and what they expect each choice to do. Compare their answer and the displayed text with the rules, including what that player can know. Fix the missing or misleading cue before adding coaching.
+
+## Test what the player can do
+
+For automated playtests, read the findings even if the process exits successfully. Check the result of each required action, such as opening a saved picture. A bot that finishes a match can still skip a broken step or pass a guide that teaches the wrong rule.
 
 For checks that only need game time to pass, prefer stepping the simulation without waiting between frames. Compare the same actions and outcomes at normal speed before relying on it. Keep real-time checks for player feel, performance and anything tied to a wall clock or another process. A passing fast run can miss a timing bug.
 
