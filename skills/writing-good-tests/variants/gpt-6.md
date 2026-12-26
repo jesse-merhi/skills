@@ -63,9 +63,9 @@ If the same check keeps holding up edits, report the delay and a safe next step 
 
 ## Execute and finish
 
-Use the project runner when it handles timeouts and cleanup. For ad hoc checks, pass arguments separately and verify the intended test ran. In zsh, a string of flags can reach the program as one argument.
+Use the project runner when it handles timeouts and cleanup. Give ad hoc checks a deadline, pass arguments separately and verify the intended test ran. In zsh, a string of flags can reach the program as one argument.
 
-Before starting temporary browsers, servers or workers, arrange to stop the whole process tree on completion, failed startup, timeout or cancellation. Verify your processes exited before retrying or handing back. A wrapper can exit while its children keep running. Leave shared services and anything the user wants kept running alone.
+Before starting temporary browsers, servers or workers, arrange to stop the processes you launch and their children on completion, failed startup, timeout or cancellation. Verify they exited before retrying or handing back. A wrapper can exit while its children keep running. Keep healthy services needed across checks until the task ends. Leave shared services and anything the user wants kept running alone.
 
 When coordinating, run prepared check batches through `spawn_agent` with `agent_type: "test_executor"`; keep small checks local. If it is unavailable, run suitable checks locally and report the limit. An assigned executor or implementer runs its batch directly. The executor checks its inputs, stops at the first failure, timeout, changed input or ambiguity, and returns the command, status, relevant output and unrun checks. It does not retry, diagnose, repair, install or start external or paid jobs; the coordinator diagnoses. Record the command, revision including dirty changes, environment, outcome and log path; reused evidence keeps its original record.
 
