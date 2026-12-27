@@ -31,7 +31,7 @@ Follow [Native checks](references/native-expo.md) for the changed native flow.
 
 ## Check the decision
 
-For new workflows and substantial interaction or visual changes, replay the decisive task from [design-critique](../design-critique/SKILL.md) in the actual build. Show where the implementation differs from the prototype, especially missing actions, misleading states or work another role cannot complete. Keep the prototype and product captures clearly labelled.
+For new workflows and substantial interaction or visual changes, replay the decisive task from [design-critique](../design-critique/SKILL.md) in the actual build. Start before the first click. Change one input and check what actually changes downstream, including what another person receives or can see. Check what stays out. Leave, find the result again and try to correct it. Show the interaction in context and flag gaps between prototype and product.
 
 ## Keep evidence useful
 

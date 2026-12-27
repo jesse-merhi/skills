@@ -14,6 +14,7 @@ metadata:
     - adapted from [skills/mobile-native](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/mobile-native) — mobile web guidance.
     - adapted from [skills/animation-performance](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/animation-performance) — Motion acceleration guidance.
     - adapted from [skills/animate-expo](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/animate-expo) — native motion guidance.
+    - Control choices informed by IBM Carbon’s [dropdown](https://www.carbondesignsystem.com/building-blocks/core/components/dropdown/guidelines) and [tooltip](https://www.carbondesignsystem.com/building-blocks/core/components/tooltip/guidelines) guidance.
     - Interface copy informed by [GOV.UK](https://www.gov.uk/service-manual/design/writing-for-user-interfaces) and [Nielsen Norman Group](https://www.nngroup.com/articles/tooltip-guidelines/).
     - Informed by [Anthropic frontend-design](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md), researched 2026-09-05; not an installed dependency.
 ---
@@ -22,19 +23,25 @@ metadata:
 
 ## Research before choosing a workflow
 
-Start with the existing journey and a real decision the person needs to make. For a new workflow or a substantial interaction or visual change, study a strong example of that interaction in another product, including outside the category. Prefer a working flow, first-party walkthrough or screenshots. Cite the exact source, say what you observed, which choice it changes and where the analogy fails. Respect browsing limits. If evidence is unavailable, name the assumption and test it. Reuse relevant research while it still applies. A small repair to an established pattern needs only its local precedent.
+Start where the person needs something done. For a new workflow or substantial redesign, study how a mature product handles the hardest interaction. Prefer the working flow or a first-party walkthrough. Cite what changed your decision and where the analogy breaks. Use community examples to find ideas worth testing. Reuse relevant research, respect browsing limits and test assumptions where evidence is missing. For small repairs, follow the local precedent.
 
-For new workflows and substantial design changes, prototype two materially different approaches with the same realistic data. One can be a small improvement. Keep the existing experience in contention. Follow one real example past the last button. What can each person rely on, where will they find it later, and what happens if the action is interrupted or repeated? Show the answer in the design. A citation alone cannot answer those questions.
+Prototype new workflows and substantial redesigns with the product’s shell, components, spacing, type and sample data. Share these with anyone building alternatives. Capture the old screen for comparison, but when rethinking the layout, give builders the tasks and constraints separately from the old arrangement. Keep any layout the user wants preserved.
 
-Use [design-critique](../design-critique/SKILL.md) to challenge the alternatives before choosing and check the implemented result against the chosen behaviour. Keep explicit user decisions open until the user makes them.
+When the direction is open, try materially different ways to do the job. A small change to the existing flow can win. Give each option the same permissions, fields, data and viewport. Compare an ordinary case and the busiest credible one. A design that looks simpler because it dropped a requirement is incomplete.
+
+Use [design-critique](../design-critique/SKILL.md) on working prototypes before choosing and on the implemented result before handoff. Honour decisions the user has made or reserved.
 
 ## Composition
 
-Preserve the product's visual language unless the brief asks for a new direction, and avoid any anti-references the brief or spec names.
+Preserve the product’s visual language unless the brief asks for a new direction. Avoid examples the user has rejected.
+
+Keep the common task direct. Put controls beside what they change. Separate actions on the current item from navigation to a collection. Keep advanced settings optional and put them at the step they affect. Let people see the result as they edit without entering the same information twice. Keep the main action reachable as content grows.
+
+Expose short choices people need to compare. Use a compact picker for a familiar value and search for a long list. Keep the selection visible afterwards. Tabs switch views. Give actions a clear button and repeated items consistent controls.
 
 Build with realistic content and the relevant empty, loading, error, and narrow-screen states. Keep transitions calm without adding avoidable latency: reserve space for dynamic controls and chrome, keep previous valid content or options visible under subtle progress while refreshing or loading lazy views, and share one delay timer across chained loading steps so actions do not make the screen jump or flash blank. Warm a likely next view on intent only when you observe a loading problem there.
 
-Name the user’s action in their own words. Omit routine follow-up steps from buttons, hints and tooltips. Show progress afterwards. Mention a consequence up front only if it could change the decision. Remove explanations that repeat a heading, describe a familiar control or restate a visible result. If the action still needs explaining, try a clearer label or layout first.
+Name the action in the person’s words. Cut instructions for familiar controls, repeated facts and routine follow-up from labels. Show the effect directly where possible, such as “Weekly hours 32 → 40”. If a paragraph explains how to use the screen, try changing the layout or control first.
 
 With help closed, can someone predict the result, recognise what happened and recover? Keep the facts that change their decision beside the action, including scope, unusual requirements and errors. “Saved on this device” can matter even when “Saved” adds nothing. Reserve tooltips for short optional details. Give longer answers a named disclosure. Keep accessible names independent of help and make help usable by keyboard and touch.
 
