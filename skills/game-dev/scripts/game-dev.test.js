@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, statSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { text } from "node:stream/consumers";
@@ -183,24 +183,57 @@ test("refuses a linked place without touching its target", () => {
   expect(readFileSync(target, "utf8")).toBe("keep");
 });
 
-test("a cancellation during the last wait prevents even a short command from starting", () => {
+test("a sandbox that denies process checks still shares places with other agents", async () => {
+  const holder = start(...lasting("other"));
+  await started("other");
+  const sandbox = withChanges(`
+kill = command.os.kill
+def restricted(pid, number):
+    if number == 0:
+        raise PermissionError()
+    return kill(pid, number)
+command.os.kill = restricted`);
+  const status = spawnSync("python3", [...sandbox, "status"], { cwd: folder, env, encoding: "utf8", timeout: 5000 });
+  expect(status.stdout).toContain("Running: 1");
+  const next = launch("python3", [...sandbox, "exec", "--", "true"], { cwd: folder, env, stdio: "ignore" });
+  await waiting(1);
+  const result = once(next, "exit");
+  finish("other");
+  expect((await result)[0]).toBe(0);
+}, 30_000);
+
+test("upgrading a public empty place keeps the new job details private", () => {
+  const place = path.join(env.GAME_DEV_SHARED, "game-dev", "place-0");
+  mkdirSync(path.dirname(place), { recursive: true });
+  writeFileSync(place, "");
+  chmodSync(place, 0o644);
+  expect(run("exec", "--", "true").status).toBe(0);
+  expect(statSync(place).mode & 0o777).toBe(0o600);
+});
+
+test("the launcher forwards cancellation before the next poll, even if a place opens", () => {
   const args = withChanges(`
+from pathlib import Path
 sleep = command.time.sleep
 def cancel(seconds):
-    if seconds == 0.25:
-        command.signals.append(command.signal.SIGTERM)
-        command.capacity = lambda: (1, "free")
+    if command.os.getpid() == command.FRONT and Path("queued").exists() and not Path("free").exists():
+        command.os.kill(command.FRONT, command.signal.SIGTERM)
+        Path("free").touch()
+        sleep(1)
     else:
         sleep(seconds)
+def capacity(loads, memory):
+    Path("queued").touch()
+    return int(Path("free").exists()), "test"
 command.time.sleep = cancel
-command.capacity = lambda: (0, "busy")
+command.capacity = capacity
 def unexpected(*args, **kwargs):
     raise AssertionError("started after cancellation")
 command.subprocess.Popen = unexpected`);
-  const result = spawnSync("python3", [...args, "exec", "--", "true"], { cwd: folder, env, encoding: "utf8", timeout: 5000 });
+  const result = spawnSync("python3", [...args, "exec", "--", "true"], { cwd: folder, env, encoding: "utf8", timeout: 10000 });
   expect(result.status).toBe(130);
   expect(result.stderr).toContain("stopped by SIGTERM");
-});
+}, 15_000);
 
 test("gives up when no place comes free", async () => {
   const holder = start("run", "--", "hang");
@@ -319,8 +352,12 @@ def system():
     return float(minute), float(five), memory
 command.os.getloadavg = lambda: (*system()[:2], 0)
 command.memory_pressure = lambda: system()[2]`);
-  const pressure = (...values) => writeFileSync(path.join(folder, "system"), values.join(" "));
-  const status = () => spawnSync("python3", [...adaptive, "status"], { cwd: folder, env, encoding: "utf8" }).stdout;
+  const pressure = (...values) => {
+    const next = path.join(folder, "next");
+    writeFileSync(next, values.join(" "));
+    renameSync(next, path.join(folder, "system"));
+  };
+  const status = () => spawnSync("python3", [...adaptive, "status"], { cwd: folder, env, encoding: "utf8", timeout: 5000 }).stdout;
   const places = (...values) => {
     pressure(...values);
     return Number(/Places: (\d+)/u.exec(status())[1]);

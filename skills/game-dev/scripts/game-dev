@@ -110,7 +110,10 @@ def end_all(marker, process=None):
     groups = {process.pid} if process else set()
     for number in (signal.SIGTERM, signal.SIGKILL):
         # Those already known first, because looking for the others can take a while on a busy computer.
-        until, told = time.monotonic() + 3, {-group for group in groups}
+        # A nested supervisor must escalate before the outer one can kill it and strand its children.
+        nested = os.environ.get(INSIDE, "").startswith("inside-")
+        grace = 1 if nested and number == signal.SIGTERM else 3
+        until, told = time.monotonic() + grace, {-group for group in groups}
         for target in told:
             with suppress(OSError):
                 os.kill(target, number)
@@ -205,7 +208,7 @@ def supervise(command, work, limit, hear=None, echo=False, env=None):
     return process.returncode if process.returncode >= 0 else 128 - process.returncode
 
 
-def wait_for(ready, what, *, position=lambda: None, announce=True):
+def wait_for(ready, what, *, position=lambda: 0, announce=True):
     began = previous = None
     while True:
         check_interrupted()
@@ -213,7 +216,7 @@ def wait_for(ready, what, *, position=lambda: None, announce=True):
             return result
         if began is None and announce:
             say(f"waiting for {what}")
-        if began is None or position() != previous:
+        if began is None or position() < previous:
             previous = position()
             began = time.monotonic()
         # Two checks that each hold some places and wait for more would otherwise wait for each other for ever.
@@ -256,6 +259,8 @@ def lock_queue():
 
 
 def record(lock, job):
+    # Older versions created empty places with the user's default permissions.
+    os.fchmod(lock.fileno(), 0o600)
     lock.truncate(0)
     lock.write(json.dumps(dict(job, since=time.time())))
     lock.flush()
@@ -270,7 +275,9 @@ def holder(name):
             try:
                 job = json.load(file)
                 # An older game-dev may be holding a place without replacing its last job's record.
-                os.kill(job["pid"], 0)
+                # Sandboxes can forbid even a liveness check. The lock itself proves the place is taken.
+                with suppress(PermissionError):
+                    os.kill(job["pid"], 0)
                 return job
             except (ValueError, KeyError, TypeError, ProcessLookupError):
                 return {}
@@ -307,17 +314,18 @@ def memory_pressure():
     return "unknown"
 
 
-def capacity():
+def cpu_load():
+    with suppress(OSError):
+        return os.getloadavg()[:2]
+
+
+def capacity(loads, memory):
     """How many jobs may run at once now, and why. A lower number stops nobody, but lets nobody in until enough have ended.
 
     It is never 0, so the line always moves."""
     if FIXED_PLACES:
         return FIXED_PLACES, "fixed by GAME_DEV_PLACES"
-    memory = memory_pressure()
-    try:
-        loads = os.getloadavg()[:2]
-    except OSError:
-        loads = [CORES]
+    loads = loads or [CORES]
     if memory == "critical":
         return 1, "memory pressure is critical"
     # Both the last minute and the last five have to agree, so that a short burst or lull changes nothing.
@@ -332,21 +340,22 @@ def capacity():
 
 def take_place(job):
     """Waits for a place, and for the turn to export if the job needs it. Returns both locks."""
-    ticket = ahead = None
+    ticket = position = None
 
     def next_in_line():
-        nonlocal ticket, ahead
+        nonlocal ticket, position
         with lock_queue():
             if not ticket:
                 ticket = lock_one([f"ticket-{time.time_ns():020}-{FRONT}"])
                 record(ticket, job)
             running, waiting = list_jobs()
             ahead = list(waiting).index(Path(ticket.name).name)
+            position = ahead, len(running)
             exporting = holder("export") is not None  # which includes one inside another job
             # An export that can't start yet doesn't hold up the jobs behind it.
             if any(not (exporting and other.get("export")) for other in itertools.islice(waiting.values(), ahead)):
                 return None
-            if len(running) >= capacity()[0]:
+            if len(running) >= capacity(cpu_load(), memory_pressure())[0]:
                 return None
             # Taking both at once means that no job has the turn to export while it waits for a place.
             turn = lock_one(["export"]) if job["export"] else nullcontext()
@@ -366,7 +375,7 @@ def take_place(job):
         record(place, job)
         turn = wait_for(lambda: lock_one(["export"]), "another export to finish") if job["export"] else nullcontext()
     else:
-        place, turn = wait_for(next_in_line, "a place. `game-dev status` shows what is running", position=lambda: ahead)
+        place, turn = wait_for(next_in_line, "a place. `game-dev status` shows what is running", position=lambda: position)
     os.environ[INSIDE] = f"{Path(place.name).name}:{FRONT}"
     return place, turn
 
@@ -375,11 +384,12 @@ def show_status():
     with lock_queue():
         running, waiting = list_jobs()
     lines = []
-    with suppress(OSError):
-        minute, five, _ = os.getloadavg()
+    loads, memory = cpu_load(), memory_pressure()
+    if loads:
+        minute, five = loads
         lines.append(f"CPU load: {minute:.1f} over 1 minute, {five:.1f} over 5, on {CORES} cores")
-    limit, reason = capacity()
-    lines += [f"Memory pressure: {memory_pressure()}", f"Places: {limit} ({reason})"]
+    limit, reason = capacity(loads, memory)
+    lines += [f"Memory pressure: {memory}", f"Places: {limit} ({reason})"]
     for title, jobs in (("Running", running), ("Waiting", waiting.values())):
         lines.append(f"{title}: {len(jobs)}")
         lines += [f"  {job['what']} in {job['folder']}, process {job['pid']}, for {max(0, time.time() - job['since']):.0f} s"
@@ -783,8 +793,21 @@ def work_through(options, arguments, work):
 def main():
     owner = os.getppid()
     options, arguments = parse(sys.argv[1:])
+    worker = None
+    forwarded = False
+
+    def stop(received, _):
+        nonlocal forwarded
+        # Forward immediately, including while the launcher sleeps between checks for its owner.
+        if not signals:
+            signals.append(received)
+        if worker and not forwarded:
+            forwarded = True
+            with suppress(ProcessLookupError):
+                os.kill(worker, signals[0])
+
     for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-        signal.signal(number, lambda received, _: signals.append(received))
+        signal.signal(number, stop)
     work = Path(tempfile.mkdtemp(prefix="game-dev-"))
     (work / "alive").touch()
     # Nothing can catch SIGKILL. So a second process, in a session that a kill of this one's group doesn't reach, does
@@ -796,12 +819,11 @@ def main():
             return work_through(options, arguments, work)
         finally:
             shutil.rmtree(work, ignore_errors=True)
-    told = False
+    if signals:  # A signal arrived during fork, before the launcher knew its worker's pid.
+        stop(signals[0], None)
     while not (ended := os.waitpid(worker, os.WNOHANG))[0]:
-        if not told and (signals or os.getppid() != owner):
-            # Only once, because another signal could kill Python while it exits, and lose the exit code.
-            os.kill(worker, signals[0] if signals else signal.SIGTERM)
-            told = True
+        if os.getppid() != owner:
+            stop(signal.SIGTERM, None)
         time.sleep(0.05)
     status = ended[1]
     if os.WIFEXITED(status):
