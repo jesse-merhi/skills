@@ -2,7 +2,7 @@
 """Run Godot and other heavy commands safely beside other agents, film games, and prepare blind viewings.
 
 Every run, film, blind and exec, from any project on this computer, takes one of a few shared places. If none is free,
-it waits in line for up to 15 minutes. What a command started doesn't outlive it, however it ends. The one exception is a
+it waits for a place, giving up after 15 minutes without progress. What a command started doesn't outlive it, however it ends. The one exception is a
 background process that closed the files it was given, if it left the command's process group or whoever started it has quit."""
 import argparse
 from contextlib import nullcontext, suppress
@@ -20,6 +20,7 @@ import re
 import select
 import shutil
 import signal
+import stat
 import subprocess
 import sys
 import tempfile
@@ -157,6 +158,7 @@ def supervise(command, work, limit, hear=None, echo=False, env=None):
     with open(marker, "w") as held:
         fcntl.flock(held, fcntl.LOCK_SH)
         streams = {"stdin": subprocess.DEVNULL, "stdout": subprocess.PIPE, "stderr": subprocess.STDOUT} if hear else {}
+        check_interrupted()
         process = subprocess.Popen(command, **streams, env=env, start_new_session=True, pass_fds=[held.fileno()])
     pending, until = b"", time.monotonic() + limit
     broken, last_heard = False, time.monotonic()
@@ -203,18 +205,34 @@ def supervise(command, work, limit, hear=None, echo=False, env=None):
     return process.returncode if process.returncode >= 0 else 128 - process.returncode
 
 
-def wait_for(ready, what):
-    began = None
-    while not (result := ready()):
-        if began is None:
-            began = time.monotonic()
+def wait_for(ready, what, *, position=lambda: None, announce=True):
+    began = previous = None
+    while True:
+        check_interrupted()
+        if result := ready():
+            return result
+        if began is None and announce:
             say(f"waiting for {what}")
+        if began is None or position() != previous:
+            previous = position()
+            began = time.monotonic()
         # Two checks that each hold some places and wait for more would otherwise wait for each other for ever.
         if time.monotonic() - began > PATIENCE:
             raise Stopped(1, f"no place came free, after waiting {PATIENCE} s for {what}")
-        check_interrupted()
         time.sleep(0.25)
-    return result
+
+
+def open_lock(path, flags):
+    """Never record job details through a link or in a file belonging to another user."""
+    fd = os.open(path, flags | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    try:
+        info = os.fstat(fd)
+        if not stat.S_ISREG(info.st_mode) or info.st_nlink != 1 or info.st_uid != os.getuid():
+            raise Stopped(1, f"unsafe lock file: {path}")
+        return fd
+    except BaseException:
+        os.close(fd)
+        raise
 
 
 def lock_one(names):
@@ -222,7 +240,7 @@ def lock_one(names):
     for name in names:
         try:
             LOCKS.mkdir(parents=True, exist_ok=True)
-            lock = open(LOCKS / name, "a")
+            lock = open(LOCKS / name, "a", opener=open_lock)
         except OSError as error:
             raise Stopped(1, f"cannot take turns with other runs: {error}. Allow writing to {LOCKS}") from error
         try:
@@ -234,7 +252,7 @@ def lock_one(names):
 
 def lock_queue():
     """Held only while looking at places and the line for them, or changing them, so that everyone counts the same."""
-    return wait_for(lambda: lock_one(["queue"]), "another game-dev to finish looking at the line")
+    return wait_for(lambda: lock_one(["queue"]), "another game-dev to finish looking at the line", announce=False)
 
 
 def record(lock, job):
@@ -245,21 +263,27 @@ def record(lock, job):
 
 def holder(name):
     """What the job that has this locked recorded in it, or None if nobody has. Needs the queue locked."""
-    with suppress(FileNotFoundError), open(LOCKS / name) as file:
+    with suppress(FileNotFoundError), open(LOCKS / name, opener=open_lock) as file:
         try:
             fcntl.flock(file, fcntl.LOCK_SH | fcntl.LOCK_NB)
         except BlockingIOError:
             try:
-                return json.load(file)
-            except ValueError:  # an older game-dev, which records nothing
+                job = json.load(file)
+                # An older game-dev may be holding a place without replacing its last job's record.
+                os.kill(job["pid"], 0)
+                return job
+            except (ValueError, KeyError, TypeError, ProcessLookupError):
                 return {}
 
 
 def list_jobs():
     """The running jobs, and the waiting ones by ticket, first in line first. Needs the queue locked."""
-    running = [job for path in sorted(LOCKS.glob("place-*")) if (job := holder(path.name)) is not None]
+    running = [job for path in sorted(LOCKS.glob("place-*"))
+               if re.fullmatch(r"place-[0-9]+", path.name) and (job := holder(path.name)) is not None]
     waiting = {}
     for path in sorted(LOCKS.glob("ticket-*")):
+        if not re.fullmatch(r"ticket-[0-9]{20}-[0-9]+", path.name):
+            continue
         if (job := holder(path.name)) is None:
             path.unlink()  # it got a place, gave up or was killed
         else:
@@ -298,9 +322,9 @@ def capacity():
         return 1, "memory pressure is critical"
     # Both the last minute and the last five have to agree, so that a short burst or lull changes nothing.
     if min(loads) > CORES:
-        return min(PLACES, 2), "the CPU is busy"
-    if memory == "high":
-        return min(PLACES, 2), "memory pressure is high"
+        return max(1, PLACES - 1), "the CPU is busy"
+    if memory != "normal":
+        return max(1, PLACES - 1), f"memory pressure is {memory}"
     if max(loads) < CORES / 2:
         return PLACES + 1, "the computer is quiet"
     return PLACES, "the computer is neither quiet nor overloaded"
@@ -308,22 +332,20 @@ def capacity():
 
 def take_place(job):
     """Waits for a place, and for the turn to export if the job needs it. Returns both locks."""
-    ticket = None
+    ticket = ahead = None
 
     def next_in_line():
-        nonlocal ticket
+        nonlocal ticket, ahead
         with lock_queue():
             if not ticket:
                 ticket = lock_one([f"ticket-{time.time_ns():020}-{FRONT}"])
                 record(ticket, job)
             running, waiting = list_jobs()
+            ahead = list(waiting).index(Path(ticket.name).name)
             exporting = holder("export") is not None  # which includes one inside another job
-            for name, other in waiting.items():
-                if name == Path(ticket.name).name:
-                    break
-                # An export that can't start yet doesn't hold up the jobs behind it.
-                if not (exporting and other.get("export")):
-                    return None
+            # An export that can't start yet doesn't hold up the jobs behind it.
+            if any(not (exporting and other.get("export")) for other in itertools.islice(waiting.values(), ahead)):
+                return None
             if len(running) >= capacity()[0]:
                 return None
             # Taking both at once means that no job has the turn to export while it waits for a place.
@@ -338,13 +360,13 @@ def take_place(job):
     # A job inside another uses that one's place. Waiting for a second could have every place held by a job that waits.
     outer, _, pid = os.environ.get(INSIDE, "").partition(":")
     with lock_queue():
-        inside = outer and str((holder(outer) or {}).get("pid")) == pid
+        inside = re.fullmatch(r"(?:inside-)*place-[0-9]+", outer) and str((holder(outer) or {}).get("pid")) == pid
     if inside:
         place = wait_for(lambda: lock_one([f"inside-{outer}"]), "another command in the same job, because they share its place")
         record(place, job)
         turn = wait_for(lambda: lock_one(["export"]), "another export to finish") if job["export"] else nullcontext()
     else:
-        place, turn = wait_for(next_in_line, "a place. `game-dev status` shows what is running")
+        place, turn = wait_for(next_in_line, "a place. `game-dev status` shows what is running", position=lambda: ahead)
     os.environ[INSIDE] = f"{Path(place.name).name}:{FRONT}"
     return place, turn
 
@@ -467,8 +489,14 @@ def write_labels(path, start, count, rate):
 
 def measure(film, start=None, end=None):
     """The width, height and length of a film, and where the wanted part of it starts and ends."""
-    probed = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
-                             "stream=width,height:format=duration", "-of", "json", str(film)], capture_output=True, text=True)
+    check_interrupted()
+    try:
+        probed = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                                 "stream=width,height:format=duration", "-of", "json", str(film)],
+                                capture_output=True, text=True, timeout=30)
+    except subprocess.TimeoutExpired as error:
+        raise Stopped(124, f"ffprobe could not read {film} within 30 s") from error
+    check_interrupted()
     try:
         found = json.loads(probed.stdout)
         width, height, length = found["streams"][0]["width"], found["streams"][0]["height"], float(found["format"]["duration"])
@@ -617,8 +645,8 @@ def parse(argv):
         argv, arguments = argv[:argv.index("--")], argv[argv.index("--") + 1:]
     parser = argparse.ArgumentParser(
         prog="game-dev", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=f"""{PLACES} jobs run at once on this computer. That becomes {PLACES + 1} when it has been quiet for some minutes, {min(PLACES, 2)} when the CPU has been
-busy for some minutes or memory pressure is high, and 1 when memory pressure is critical. Running jobs are never stopped for it.
+        epilog=f"""Normal capacity on this computer is {PLACES}. That becomes {PLACES + 1} when it has been quiet for some minutes, {max(1, PLACES - 1)} when the CPU has been
+busy for some minutes or memory pressure is high or unknown, and 1 when memory pressure is critical. Running jobs continue.
 GAME_DEV_PLACES=N makes it always N instead. Only the commands that have it set follow it, so set it for all of them.
 GAME_DEV_SHARED changes the folder for locks and blind viewings, now {SHARED}.""")
     commands = parser.add_subparsers(dest="command", required=True)
@@ -680,9 +708,10 @@ Exits with the command's own code, 128 plus the signal's number if a signal ende
 interrupted, 127 if there is no such command, and 1 if no place came free. Waiting doesn't count towards the limit.
 Everything the command left running is stopped when it ends, so don't start a server you want to keep this way.
 run, film and blind take a place by themselves. If the command calls them, they use its place, one at a time.
+For a batch, queue each heavy job separately and limit its own workers.
 
   game-dev exec -- blender --background hero.blend --render-anim
-  game-dev exec --limit 1800 -- sh -c 'make assets && make atlas'""")
+  game-dev exec --limit 1800 -- make -j2 atlas""")
     execute.add_argument("--limit", type=above_zero, default=900, metavar="SECONDS", help="stop the command after this long (default 900)")
     status = command("status", "show CPU load, memory pressure, and running and waiting jobs", "game-dev status", """\
 Shows CPU load, memory pressure, how many places there are now and why, and the jobs from every project that are running

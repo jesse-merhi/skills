@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { text } from "node:stream/consumers";
@@ -70,7 +70,21 @@ beforeEach(() => {
   };
 });
 
-afterEach(() => rmSync(folder, { recursive: true, force: true }));
+const children = new Set();
+function launch(program, args, options) {
+  const child = spawn(program, args, options);
+  children.add(child);
+  child.once("exit", () => children.delete(child));
+  return child;
+}
+
+afterEach(async () => {
+  await Promise.all([...children].map(async child => {
+    child.kill();
+    await once(child, "exit");
+  }));
+  rmSync(folder, { recursive: true, force: true });
+});
 
 // Runs the real command with some of its settings or what the system tells it replaced.
 const withChanges = changes => ["-B", "-c", `
@@ -82,7 +96,7 @@ ${changes}
 sys.argv = sys.argv[1:]
 sys.exit(command.main())`, command];
 
-const start = (...args) => spawn(command, args, { cwd: folder, env, stdio: "ignore" });
+const start = (...args) => launch(command, args, { cwd: folder, env, stdio: "ignore" });
 const run = (...args) => {
   const { status, stdout, stderr } = spawnSync(command, args, { cwd: folder, env, encoding: "utf8", timeout: 20_000 });
   return { status, stdout, stderr, verdict: stderr.trim().split("\n").at(-1) };
@@ -117,7 +131,7 @@ test("fails on a script error that Godot itself exits 0 after, unless it is allo
 test("stops a run that goes quiet after a script error, but not one that keeps printing or had another error", async () => {
   env.GAME_DEV_PLACES = "3";
   const [stuck, slowSuite, plainError] = await Promise.all(["stuck", "slow-suite", "quiet-after-plain-error"].map(async what => {
-    const child = spawn("python3", [...withChanges("command.QUIET = 5"), "run", "--limit", "25", "--", what], { cwd: folder, env });
+    const child = launch("python3", [...withChanges("command.QUIET = 5"), "run", "--limit", "25", "--", what], { cwd: folder, env });
     const [stdout, stderr, [status]] = await Promise.all([text(child.stdout), text(child.stderr), once(child, "exit")]);
     return { status, stdout, stderr };
   }));
@@ -142,7 +156,7 @@ test("stops a hang at the limit, with what it started", async () => {
 
 test("stops at the limit even if nobody reads the output", async () => {
   // Nothing reads this pipe, so it fills up.
-  const child = spawn(command, ["run", "--limit", "2", "--", "noisy-hang"], { cwd: folder, env, stdio: ["ignore", "pipe", "ignore"] });
+  const child = launch(command, ["run", "--limit", "2", "--", "noisy-hang"], { cwd: folder, env, stdio: ["ignore", "pipe", "ignore"] });
   const [status] = await once(child, "exit");
   child.stdout.destroy();
   expect(status).toBe(124);
@@ -159,6 +173,35 @@ test("stops Godot and frees its place when the command itself is killed", async 
   expect(pids.filter(isAlive)).toEqual([]);
 }, 30_000);
 
+test("refuses a linked place without touching its target", () => {
+  const locks = path.join(env.GAME_DEV_SHARED, "game-dev");
+  mkdirSync(locks, { recursive: true });
+  const target = path.join(folder, "unrelated");
+  writeFileSync(target, "keep");
+  symlinkSync(target, path.join(locks, "place-0"));
+  expect(run("exec", "--", "true").status).toBe(1);
+  expect(readFileSync(target, "utf8")).toBe("keep");
+});
+
+test("a cancellation during the last wait prevents even a short command from starting", () => {
+  const args = withChanges(`
+sleep = command.time.sleep
+def cancel(seconds):
+    if seconds == 0.25:
+        command.signals.append(command.signal.SIGTERM)
+        command.capacity = lambda: (1, "free")
+    else:
+        sleep(seconds)
+command.time.sleep = cancel
+command.capacity = lambda: (0, "busy")
+def unexpected(*args, **kwargs):
+    raise AssertionError("started after cancellation")
+command.subprocess.Popen = unexpected`);
+  const result = spawnSync("python3", [...args, "exec", "--", "true"], { cwd: folder, env, encoding: "utf8", timeout: 5000 });
+  expect(result.status).toBe(130);
+  expect(result.stderr).toContain("stopped by SIGTERM");
+});
+
 test("gives up when no place comes free", async () => {
   const holder = start("run", "--", "hang");
   await hangingPids();
@@ -173,12 +216,13 @@ test("gives up when no place comes free", async () => {
 
 test("runs that share one place take turns, and waiting doesn't count towards the limit", async () => {
   // Each takes a second, so the last one is only done after more than its limit.
-  const runs = Array.from({ length: 3 }, () => start("run", "--limit", "3.5", "--", "turn"));
-  runs.push(start("run", "--limit", "3.5", "--", "--export-debug", "turn"));
+  const queued = (...args) => launch("python3", [...withChanges("command.PATIENCE = 3"), "run", "--limit", "3.5", "--", ...args, "turn"], { cwd: folder, env, stdio: "ignore" });
+  const runs = Array.from({ length: 4 }, () => queued());
+  runs.push(queued("--export-debug"));
   const codes = await Promise.all(runs.map(async child => (await once(child, "exit"))[0]));
 
-  expect(codes).toEqual([0, 0, 0, 0]);
-  expect(readFileSync(path.join(folder, "turns"), "utf8")).toBe("in\nout\n".repeat(4));
+  expect(codes).toEqual(runs.map(() => 0));
+  expect(readFileSync(path.join(folder, "turns"), "utf8")).toBe("in\nout\n".repeat(runs.length));
 }, 30_000);
 
 const started = async name => {
@@ -213,9 +257,9 @@ test("all commands share the places, first come first served, and a cancelled on
   cancelled.kill();
   expect((await once(cancelled, "exit"))[0]).toBe(130);
   await waiting(5);
+  const finished = Promise.all([...line, last].map(child => once(child, "exit")));
   holder.kill();
-  expect((await once(last, "exit"))[0]).toBe(1);
-  expect(line.map(job => job.exitCode)).toEqual([0, 0, 0, 0]);
+  expect((await finished).map(([code]) => code)).toEqual([0, 0, 0, 0, 1]);
   expect(readFileSync(path.join(folder, "order"), "utf8")).toBe("1\n2\n3\n4\n");
   expect(pids.filter(isAlive)).toEqual([]);
   expect(existsSync(path.join(folder, "cancelled"))).toBe(false);
@@ -245,11 +289,12 @@ test("commands inside a job use its place, one at a time, but a leftover of an e
   env.GAME_DEV_INSIDE = readFileSync(path.join(folder, "inside"), "utf8").trim().split("=")[1];
   const outside = start(...lasting("outside"));
   await waiting(1);
+  const done = once(holder, "exit");
   finish("holder");
   await started("outside");
   finish("outside");
   await once(outside, "exit");
-  expect(holder.exitCode).toBe(0);
+  expect((await done)[0]).toBe(0);
 }, 60_000);
 
 test("an export that waits for another one doesn't hold up other jobs", async () => {
@@ -268,7 +313,7 @@ test("an export that waits for another one doesn't hold up other jobs", async ()
 test("lets in fewer jobs under pressure and more when it is quiet, without going over a lowered number", async () => {
   delete env.GAME_DEV_PLACES;
   const adaptive = withChanges(`
-command.CORES, command.PLACES = 8, 3
+command.CORES, command.PLACES = 12, 3
 def system():
     minute, five, memory = open("system").read().split()
     return float(minute), float(five), memory
@@ -280,16 +325,16 @@ command.memory_pressure = lambda: system()[2]`);
     pressure(...values);
     return Number(/Places: (\d+)/u.exec(status())[1]);
   };
-  expect(places(6, 6, "normal")).toBe(3);
+  expect(places(8, 8, "normal")).toBe(3);
   expect(places(2, 2, "normal")).toBe(4);
   expect(places(20, 20, "normal")).toBe(2);
-  expect(places(20, 6, "normal")).toBe(3); // a burst
+  expect(places(20, 8, "normal")).toBe(3); // a burst
   expect(places(2, 20, "normal")).toBe(3); // a lull
   expect(places(2, 2, "high")).toBe(2);
   expect(places(2, 2, "critical")).toBe(1);
-  expect(places(2, 2, "unknown")).toBe(4);
+  expect(places(2, 2, "unknown")).toBe(2);
 
-  const startAdaptive = name => spawn("python3", [...adaptive, ...lasting(name)], { cwd: folder, env, stdio: "ignore" });
+  const startAdaptive = name => launch("python3", [...adaptive, ...lasting(name)], { cwd: folder, env, stdio: "ignore" });
   const line = async shown => {
     await expect.poll(status, { timeout: 10_000 }).toMatch(shown);
   };
