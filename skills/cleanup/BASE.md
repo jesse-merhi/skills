@@ -14,7 +14,7 @@ skill-scratch run --max-mib 32 -- sh -ec 'git ls-files > "$SKILL_SCRATCH/files" 
 skill-scratch status
 ```
 
-The command keeps its working directory. Direct disposable output to `$SKILL_SCRATCH` inside the child, which also gets that directory as `TMPDIR`. Only files there count toward the limit. On macOS, plain `mktemp` can ignore `TMPDIR`. Use `mktemp "$SKILL_SCRATCH/name.XXXXXX"`. Checks are periodic, so a burst can overshoot. On an overrun, reduce the batch or stream the output. Keep final files, original inputs and required diagnostics outside scratch from the start. The runner removes its directory even when the command fails.
+The command keeps its working directory. Direct disposable output to `$SKILL_SCRATCH` inside the child, which also gets that directory as `TMPDIR`. The scan counts only files with names there. A program can keep using disk space after unlinking an open file. On macOS, plain `mktemp` can ignore `TMPDIR`. Use `mktemp "$SKILL_SCRATCH/name.XXXXXX"`. Checks are periodic, so a burst can overshoot. On an overrun, reduce the batch or stream the output. Keep final files, original inputs and required diagnostics outside scratch from the start. The runner removes its directory even when the command fails.
 
 For heavy jobs, put the queue inside the budget, as in `skill-scratch run --max-mib 500 -- game-dev exec -- ./render.sh`. If the launcher is missing, use `python3` with the absolute path to this skill’s `scripts/skill-scratch`.
 

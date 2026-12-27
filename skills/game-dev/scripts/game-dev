@@ -86,7 +86,7 @@ def end_all(marker, process=None):
     """Stops everything the run started, and returns whether that worked."""
     # A nested supervisor must escalate before the outer one can kill it and strand its children.
     nested = os.environ.get(INSIDE, "").startswith("inside-")
-    with open(marker) as lock:
+    with open(marker, opener=open_lock) as lock:
         ended = supervision.end_all(marker, lock.fileno(), process, term_grace=1 if nested else 3)
     if not ended:
         say("warning: something this run started could not be stopped")
@@ -114,12 +114,12 @@ def supervise(command, work, limit, hear=None, echo=False, env=None):
     Once it has returned true for a line, the command is stopped as soon as it goes quiet."""
     # Godot's OS.create_process puts children in sessions of their own, out of reach of the process group. They still
     # inherit this locked file, so the lock says whether any are left and lsof says which.
-    marker = work / "alive"
+    marker = LOCKS / work.name
     # A thread of its own, because a reader that has stopped reading would hold up the limit.
     chunks = queue.SimpleQueue()
     writer = threading.Thread(target=pass_on, args=[chunks], daemon=True)
     writer.start()
-    with open(marker, "w") as held:
+    with open(marker, "a", opener=open_lock) as held:
         fcntl.flock(held, fcntl.LOCK_SH)
         streams = {"stdin": subprocess.DEVNULL, "stdout": subprocess.PIPE, "stderr": subprocess.STDOUT} if hear else {}
         check_interrupted()
@@ -756,17 +756,24 @@ def main():
     options, arguments = parse(sys.argv[1:])
     for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         signal.signal(number, supervision.on_signal)
+    # A renderer may empty TMPDIR between batches. Keep the marker with the queue locks,
+    # while movies and other temporary output still count toward the scratch budget.
+    LOCKS.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="game-dev-"))
-    (work / "alive").touch()
+    marker = LOCKS / work.name
+    marker.touch(mode=0o600, exist_ok=False)
     if supervision.start_worker():
         try:
             return work_through(options, arguments, work)
         finally:
+            marker.unlink(missing_ok=True)
             shutil.rmtree(work, ignore_errors=True)
     code = supervision.wait_for_worker(owner)
     if code >= 0:
         return code
-    end_all(work / "alive")
+    if marker.exists():
+        end_all(marker)
+        marker.unlink(missing_ok=True)
     shutil.rmtree(work, ignore_errors=True)
     say(f"FAIL: the process that watched the command was killed by signal {-code}")
     return 1

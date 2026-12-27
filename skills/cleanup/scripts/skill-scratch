@@ -340,8 +340,8 @@ What the command left running is stopped too, so don't start a server you want t
 process that closed the files it inherited, if it left the command's process group and nothing else in its new group
 still has them open. If skill-scratch itself is killed, a second process stops the command and deletes the directory.
 
-Checks are periodic and at exit. Large directory trees take longer between checks. A fast writer can overshoot
-before being stopped. The scratch directory of a skill-scratch inside another has its own budget.
+Checks are periodic and at exit. Large trees take longer between checks, so a fast writer can overshoot.
+Only named files count. Open files without directory entries are invisible to the scan. Nested runs have separate budgets.
 
 Exits with the command's own code, or 128 plus the signal's number if a signal ended it or this, 125 if over budget,
 126 if the command can't be run, 127 if there is no such command, and 1 if the scratch directory couldn't be made, was
