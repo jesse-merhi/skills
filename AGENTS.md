@@ -120,9 +120,9 @@ Report missing members and use available advice. If still unresolved, ask the us
 
 ## Which machine
 
-From T3 on the Mac Studio, you can also run work on `merhi-dev`, the user's always-on Linux PC with the same AI accounts and skills. When you're delegating anyway, send it work that needs neither a Mac nor Docker, without waiting to be asked: code reviews, investigations, research, checks of public or local pages in headless Chrome, Linux checks and overnight jobs.
+From T3 on the Mac Studio, you can also run work on `merhi-dev`, the user's always-on Linux PC with the same AI accounts. When you're delegating anyway, send it work that needs neither a Mac nor Docker, without waiting to be asked: code reviews, investigations, research, headless Chrome checks of public pages, Linux checks and overnight jobs. Use `delegate_task` for this, even where another section names a native role.
 
-Keep iOS and macOS work, Docker, signed-in browser work and heavy builds or tests on the Studio. Read [machines.md](machines.md) before sending anything. It covers how much the PC can take and how to get current code onto it.
+Keep Docker, signed-in browser work, large builds and anything that has to run on iOS or macOS on the Studio. Read [machines.md](machines.md) before sending anything, for how much the PC can take and how to get current code onto it.
 
 ## Outcome and completion
 
