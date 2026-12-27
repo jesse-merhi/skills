@@ -2,6 +2,10 @@
 
 The implementation owner launches the app through the repository's mobile workflow and uses Maestro to exercise the changed screen on a simulator or device. Reuse existing flows instead of introducing a second native harness.
 
+For routine local iOS UI checks, default to [SimSlim](https://github.com/MobAI-App/simslim) when installed and the task owns a disposable simulator. Use the repository's launcher and profile. If you manage the simulator directly, run `simslim on "$UDID" --no-boot` before first boot on iOS 18.5+ and `simslim verify "$UDID"` after boot. Pass `--profile "$PROFILE"` to both when the project supplies one. Never run `simslim watch` or reconfigure a shared or user-selected simulator.
+
+Use a stock simulator for performance measurements, tests of system services such as push, universal links or photo picking, or whenever the required services are uncertain. SimSlim settings persist across reboots. Confirm stock with `simslim status "$UDID"` or use a fresh unmodified simulator. Reproduce suspected service failures on stock before reporting an app defect.
+
 For an existing Maestro flow:
 
 ```sh
