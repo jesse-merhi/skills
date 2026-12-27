@@ -45,7 +45,7 @@ Name the action in the person’s words. Cut instructions for familiar controls,
 
 With help closed, can someone predict the result, recognise what happened and recover? Keep the facts that change their decision beside the action, including scope, unusual requirements and errors. “Saved on this device” can matter even when “Saved” adds nothing. Reserve tooltips for short optional details. Give longer answers a named disclosure. Keep accessible names independent of help and make help usable by keyboard and touch.
 
-Reviews and requests for suggestions are read-only: report observed problems and ideas, not edits. For implementation, use `frontend-ui-validation` or project-native UI checks.
+Reviews and requests for suggestions are read-only: report observed problems and ideas, not edits. For implementation, use [UI validation](../frontend-ui-validation/SKILL.md) or the project’s own checks. In either case, [check the decision](../frontend-ui-validation/SKILL.md#check-the-decision) in the running product for new workflows and substantial changes.
 
 ## References
 

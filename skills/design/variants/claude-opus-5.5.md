@@ -47,7 +47,7 @@ When neither the product nor the brief sets a visual direction, avoid these stoc
 
 Build with realistic content and the relevant empty, loading, error, and narrow-screen states. Keep transitions calm without adding avoidable latency: reserve space for dynamic controls and chrome, keep previous valid content or options visible under subtle progress while refreshing or loading lazy views, and share one delay timer across chained loading steps so actions do not make the screen jump or flash blank. Warm a likely next view on intent only when you observe a loading problem there.
 
-Reviews and requests for suggestions are read-only: report observed problems and ideas, not edits. For implementation, use `frontend-ui-validation` or project-native UI checks.
+Reviews and requests for suggestions are read-only: report observed problems and ideas, not edits. For implementation, use [UI validation](../frontend-ui-validation/SKILL.md) or the project’s own checks. In either case, [check the decision](../frontend-ui-validation/SKILL.md#check-the-decision) in the running product for new workflows and substantial changes.
 
 ## References
 
