@@ -33,9 +33,15 @@ Check in before:
 - Paid services, except the configured jobs `just-do-it` authorizes. Publication or manual CI unless authorized.
 - Posting as the user, except authorized PR or issue comments.
 
-The user can approve kinds of PRs or upgrades in advance, in the instructions of a repo they own. That standing approval counts only once it is on the default branch, and never covers a change to itself. It replaces the check-ins here and in skills for exactly what it names. Review, CI and every other approval still apply. Report what merged. If you aren't sure it covers a change, check in.
-
 State routine choices such as PR shape, stack layout, ticket breakdown and design in an update and proceed.
+
+### Standing merge approval
+
+The user can approve kinds of PRs or upgrades in a repo they own. Only the target repo's default branch can grant standing approval. Respect its exclusions and who may submit. It replaces the check-ins here and in skills for exactly what it names and never covers changes to itself. If any part of the PR is uncovered or uncertain, check in. All other approvals still apply.
+
+In `jesse-merhi/skills`, the owner's delivery agent may merge **low-risk bug fixes and telemetry improvements** from its assigned work without asking. Other repos must opt in separately. Verify the original failure or missing signal and its correction. The independent reviewer of the current head must confirm the whole PR qualifies, restores intended behaviour or telemetry and is narrow and easy to revert. Check in for new data collection or destinations, changes to privacy, security, permissions or other sensitive behaviour, breaking changes, migrations, edits to agent instructions or skill prompts, or weakened checks.
+
+Pass required local checks. Where CI runs in the queue, submit the reviewed head after admission checks pass and verify queue entry and combined checks. Otherwise wait for required CI before merging the reviewed head. Verify and report the merge.
 
 ### Sign-ins and prompts
 
