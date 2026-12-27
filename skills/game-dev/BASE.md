@@ -99,6 +99,12 @@ For automated playtests, read the findings even if the process exits successfull
 
 For checks that only need game time to pass, prefer stepping the simulation without waiting between frames. Compare the same actions and outcomes at normal speed before relying on it. Keep real-time checks for player feel, performance and anything tied to a wall clock or another process. A passing fast run can miss a timing bug.
 
+## Keep captures small
+
+Prefer `game-dev film` for a video. For custom captures, stream frames to the encoder or use [bounded scratch](../cleanup/SKILL.md#during-a-task) for each batch of frames, pose files and throwaway project copies. Keep the shared game queue in use. Check where the script actually writes before scaling up. A fixed output path under `build/` bypasses the scratch limit.
+
+Keep requested source frames, saved worlds, reference runs and the evidence needed to reproduce a failure. A matching frame count in a lossy video does not prove the source images are disposable.
+
 ## Share CPU and memory across projects
 
 Keep light work parallel. Use `game-dev` for each job that needs a lot of CPU or memory. It lets a few run at once across projects and starts fewer when the machine is busy. Check `game-dev status` to see what's running and waiting.

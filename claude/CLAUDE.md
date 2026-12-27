@@ -9,6 +9,7 @@ This summarizes the shared rules in `~/repos/skills/AGENTS.md`, which win where 
 - Work on a branch in a git worktree. Never commit to or push the default branch. Push or open PRs only when the user or an authorized workflow asks.
 - Check in before merges, dependency changes, breaking changes, temporary stopgaps, destructive work, edits outside the task's repo, paid services, publication, manual CI or posting as the user. "Check-ins" has the exceptions. Read "Standing merge approval" before merging without asking.
 - Make small edits yourself. Before larger implementation, review or delegation, read "Model turns".
+- Follow "Shared resources and cleanup" in `~/repos/skills/AGENTS.md`. Bound heavy jobs and temporary output, verify results, stop optional checks once decided and check for leftover files and processes before finishing.
 - Before coding, use `coding-standards` and `writing-good-tests`.
 - For user-facing features, show how someone starting from their task would discover the feature without knowing its name and find it again weeks later. See "Implementation design".
 - Before marking a PR ready or merging, get `code-review` on current changes unless the user waives it.

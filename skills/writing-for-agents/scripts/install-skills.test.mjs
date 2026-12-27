@@ -143,7 +143,7 @@ function commandFixture(context) {
   const current = fixture(context);
   const sourceRoot = path.join(current.temporary, "source with ' quotes");
   fs.renameSync(current.sourceRoot, sourceRoot);
-  for (const [skill, commands] of [["cleanup", ["inventory.mjs"]], ["wait-efficiently", ["quiet-wait", "estimate-gh-wait"]]]) {
+  for (const [skill, commands] of [["cleanup", ["inventory.mjs", "skill-scratch"]], ["wait-efficiently", ["quiet-wait", "estimate-gh-wait"]]]) {
     const directory = path.join(sourceRoot, skill);
     fs.cpSync(path.join(sourceRoot, "alpha"), directory, { recursive: true });
     fs.writeFileSync(path.join(directory, "SKILL.md"), `---\nname: ${skill}\ndescription: fixture\n---\n`);
@@ -203,7 +203,7 @@ test("full installs retire stale managed aliases but preserve foreign replacemen
   assert.equal(result.linksRetired, 0);
   assert.equal(fs.readlinkSync(foreign), process.execPath);
   assert.equal(fs.lstatSync(path.join(current.binDir, "review-findings"), { throwIfNoEntry: false }), undefined);
-  assert.deepEqual(result.commands.map(command => command.name), ["estimate-gh-wait", "quiet-wait", "skill-cleanup-inventory"]);
+  assert.deepEqual(result.commands.map(command => command.name), ["estimate-gh-wait", "quiet-wait", "skill-cleanup-inventory", "skill-scratch"]);
   assert.equal(fs.readFileSync(path.join(current.root, "skills", "personal", "SKILL.md"), "utf8"), "personal");
 });
 
@@ -279,7 +279,7 @@ test("concurrent harness installs serialize command publication under one owner"
   const runs = await Promise.all(processes.map(run => run.completed));
   if (barrierError !== undefined) throw barrierError;
   for (const run of runs) assert.equal(run.code, 0, run.stderr);
-  assert.deepEqual(runs.map(run => JSON.parse(run.stdout).commandsChanged).sort(), [0, 3]);
+  assert.deepEqual(runs.map(run => JSON.parse(run.stdout).commandsChanged).sort(), [0, 4]);
   assert.equal(fs.readFileSync(path.join(options[0].root, "skills", "cleanup", "SKILL.md"), "utf8"), "selected:gpt-6\n");
   assert.equal(fs.readFileSync(path.join(options[1].root, "skills", "cleanup", "SKILL.md"), "utf8"), "selected:claude-opus-5.5\n");
   assert.equal(fs.readdirSync(current.binDir).some(name => name.endsWith(".lock") || name.includes(".previous-")), false);
