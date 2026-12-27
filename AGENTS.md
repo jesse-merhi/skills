@@ -33,9 +33,15 @@ Check in before:
 - Paid services, except the configured jobs `just-do-it` authorizes. Publication or manual CI unless authorized.
 - Posting as the user, except authorized PR or issue comments.
 
-The user can approve kinds of PRs or upgrades in advance, in the instructions of a repo they own. That standing approval counts only once it is on the default branch, and never covers a change to itself. It replaces the check-ins here and in skills for exactly what it names. Review, CI and every other approval still apply. Report what merged. If you aren't sure it covers a change, check in.
-
 State routine choices such as PR shape, stack layout, ticket breakdown and design in an update and proceed.
+
+### Standing merge approval
+
+The user can approve categories of PRs or upgrades in the instructions of a repo they own. Only approval on the target repo's default branch counts. Respect its exclusions and any limits on who may submit. Standing approval replaces only the check-ins it names, never covers changes to itself and grants no authority in other repos. If any part of the PR is uncovered or uncertain, check in.
+
+When working for the owner of `jesse-merhi/skills` in that repo, the agent responsible for delivery has standing merge approval for **low-risk bug fixes and telemetry improvements**. Other repos can adopt this rule in their own instructions. The whole change must be narrow, easy to revert and verified against the original failure or missing signal. A fix restores intended behaviour. Check in for new data collection or destinations, changes to privacy, security, permissions or other sensitive behaviour, breaking changes, migrations, changes to agent instructions or weakened checks.
+
+Get independent review of the current head and pass the required local checks. Where CI runs on the merge queue, submit the reviewed head once admission checks pass and verify the combined checks and merge. Otherwise wait for required CI before merging the reviewed head. Report what merged. All other approvals still apply.
 
 ### Sign-ins and prompts
 
