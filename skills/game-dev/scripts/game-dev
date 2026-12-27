@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
-"""Run Godot safely beside other agents, film it, and prepare blind viewings.
+"""Run Godot and other heavy commands safely beside other agents, film games, and prepare blind viewings.
 
-Runs from every project on this computer share a fixed number of places and wait
-up to 15 minutes for their turn. What Godot started doesn't outlive a run, however the run ends. The one exception is a
-background process that closed the files it was given, if it left Godot's process group or whoever started it has quit."""
+Every run, film, blind and exec, from any project on this computer, takes one of a few shared places. If none is free,
+it waits in line for up to 15 minutes. What a command started doesn't outlive it, however it ends. The one exception is a
+background process that closed the files it was given, if it left the command's process group or whoever started it has quit."""
 import argparse
 from contextlib import nullcontext, suppress
+import ctypes
 import fcntl
+import itertools
 import json
 import math
 import os
@@ -26,9 +28,17 @@ import time
 
 # Claude's sandbox lets every session write here, and Codex's lets it write anywhere in /tmp.
 SHARED = Path(os.environ.get("GAME_DEV_SHARED", "/tmp/claude"))
-PLACES = max(1, int(os.environ.get("GAME_DEV_PLACES", (os.cpu_count() or 4) // 4)))
+LOCKS = SHARED / "game-dev"
+CORES = os.cpu_count() or 4
+PLACES = max(1, min(3, CORES // 4))
+FIXED_PLACES = max(1, int(os.environ["GAME_DEV_PLACES"])) if os.environ.get("GAME_DEV_PLACES") else None
+# Tells a game-dev started by a job which lock that job holds, and the job's process.
+INSIDE = "GAME_DEV_INSIDE"
 FRONT = os.getpid()
 FFMPEG_LIMIT = 900
+# ffmpeg otherwise starts a thread per core for each decoder, filter and encoder.
+THREADS = ("-threads", 4)
+FILTER_THREADS = ("-filter_threads", 2, "-filter_complex_threads", 2)
 QUIET = 10
 PATIENCE = 900
 # A script error can follow something the game printed without ending the line.
@@ -132,10 +142,11 @@ def pass_on(chunks):
         write_out(data)
 
 
-def supervise(command, work, limit, hear, echo=False, env=None):
+def supervise(command, work, limit, hear=None, echo=False, env=None):
     """Runs a command to its end and returns its exit code, once nothing it started is left.
 
-    Once `hear` has returned true for a line, the command is stopped as soon as it goes quiet."""
+    Without `hear`, the command uses this one's own stdin, stdout and stderr. Otherwise `hear` gets each line of output.
+    Once it has returned true for a line, the command is stopped as soon as it goes quiet."""
     # Godot's OS.create_process puts children in sessions of their own, out of reach of the process group. They still
     # inherit this locked file, so the lock says whether any are left and lsof says which.
     marker = work / "alive"
@@ -145,13 +156,16 @@ def supervise(command, work, limit, hear, echo=False, env=None):
     writer.start()
     with open(marker, "w") as held:
         fcntl.flock(held, fcntl.LOCK_SH)
-        process = subprocess.Popen(command, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                                   env=env, start_new_session=True, pass_fds=[held.fileno()])
-    pipe, pending, until = process.stdout.fileno(), b"", time.monotonic() + limit
+        streams = {"stdin": subprocess.DEVNULL, "stdout": subprocess.PIPE, "stderr": subprocess.STDOUT} if hear else {}
+        process = subprocess.Popen(command, **streams, env=env, start_new_session=True, pass_fds=[held.fileno()])
+    pending, until = b"", time.monotonic() + limit
     broken, last_heard = False, time.monotonic()
 
     def read(patience):
         nonlocal pending, broken, last_heard
+        if not hear:
+            return b""
+        pipe = process.stdout.fileno()
         data = os.read(pipe, 65536) if select.select([pipe], [], [], patience)[0] else b""
         if data:
             last_heard = time.monotonic()
@@ -175,7 +189,8 @@ def supervise(command, work, limit, hear, echo=False, env=None):
         all_ended = end_all(marker, process)
         while read(0):
             pass
-        hear(pending.decode(errors="replace"))
+        if hear:
+            hear(pending.decode(errors="replace"))
         chunks.put(b"")
     if not all_ended:
         raise Stopped(1, "something it started could not be stopped")
@@ -204,18 +219,150 @@ def wait_for(ready, what):
 
 def lock_one(names):
     """Locks one of these for this process, or none. The system lets go when the process is gone, however that happens."""
-    folder = SHARED / "game-dev"
     for name in names:
         try:
-            folder.mkdir(parents=True, exist_ok=True)
-            lock = open(folder / name, "a")
+            LOCKS.mkdir(parents=True, exist_ok=True)
+            lock = open(LOCKS / name, "a")
         except OSError as error:
-            raise Stopped(1, f"cannot take turns with other runs: {error}. Allow writing to {folder}") from error
+            raise Stopped(1, f"cannot take turns with other runs: {error}. Allow writing to {LOCKS}") from error
         try:
             fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
             return lock
         except BlockingIOError:
             lock.close()
+
+
+def lock_queue():
+    """Held only while looking at places and the line for them, or changing them, so that everyone counts the same."""
+    return wait_for(lambda: lock_one(["queue"]), "another game-dev to finish looking at the line")
+
+
+def record(lock, job):
+    lock.truncate(0)
+    lock.write(json.dumps(dict(job, since=time.time())))
+    lock.flush()
+
+
+def holder(name):
+    """What the job that has this locked recorded in it, or None if nobody has. Needs the queue locked."""
+    with suppress(FileNotFoundError), open(LOCKS / name) as file:
+        try:
+            fcntl.flock(file, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError:
+            try:
+                return json.load(file)
+            except ValueError:  # an older game-dev, which records nothing
+                return {}
+
+
+def list_jobs():
+    """The running jobs, and the waiting ones by ticket, first in line first. Needs the queue locked."""
+    running = [job for path in sorted(LOCKS.glob("place-*")) if (job := holder(path.name)) is not None]
+    waiting = {}
+    for path in sorted(LOCKS.glob("ticket-*")):
+        if (job := holder(path.name)) is None:
+            path.unlink()  # it got a place, gave up or was killed
+        else:
+            waiting[path.name] = job
+    return running, waiting
+
+
+def memory_pressure():
+    """What the system itself says about memory. Neither full memory nor used swap means that it is short of any."""
+    if sys.platform == "darwin":
+        level = ctypes.c_int()
+        size = ctypes.c_size_t(ctypes.sizeof(level))
+        ctypes.CDLL(None).sysctlbyname(b"kern.memorystatus_vm_pressure_level", ctypes.byref(level), ctypes.byref(size),
+                                       None, ctypes.c_size_t(0))
+        return {1: "normal", 2: "high", 4: "critical"}.get(level.value, "unknown")
+    with suppress(OSError, KeyError, ValueError):
+        sizes = dict(re.findall(r"^(MemTotal|MemAvailable): +(\d+)", Path("/proc/meminfo").read_text(), re.M))
+        # Available memory includes caches that the system can drop.
+        available = int(sizes["MemAvailable"]) / int(sizes["MemTotal"])
+        return "critical" if available < 0.05 else "high" if available < 0.1 else "normal"
+    return "unknown"
+
+
+def capacity():
+    """How many jobs may run at once now, and why. A lower number stops nobody, but lets nobody in until enough have ended.
+
+    It is never 0, so the line always moves."""
+    if FIXED_PLACES:
+        return FIXED_PLACES, "fixed by GAME_DEV_PLACES"
+    memory = memory_pressure()
+    try:
+        loads = os.getloadavg()[:2]
+    except OSError:
+        loads = [CORES]
+    if memory == "critical":
+        return 1, "memory pressure is critical"
+    # Both the last minute and the last five have to agree, so that a short burst or lull changes nothing.
+    if min(loads) > CORES:
+        return min(PLACES, 2), "the CPU is busy"
+    if memory == "high":
+        return min(PLACES, 2), "memory pressure is high"
+    if max(loads) < CORES / 2:
+        return PLACES + 1, "the computer is quiet"
+    return PLACES, "the computer is neither quiet nor overloaded"
+
+
+def take_place(job):
+    """Waits for a place, and for the turn to export if the job needs it. Returns both locks."""
+    ticket = None
+
+    def next_in_line():
+        nonlocal ticket
+        with lock_queue():
+            if not ticket:
+                ticket = lock_one([f"ticket-{time.time_ns():020}-{FRONT}"])
+                record(ticket, job)
+            running, waiting = list_jobs()
+            exporting = holder("export") is not None  # which includes one inside another job
+            for name, other in waiting.items():
+                if name == Path(ticket.name).name:
+                    break
+                # An export that can't start yet doesn't hold up the jobs behind it.
+                if not (exporting and other.get("export")):
+                    return None
+            if len(running) >= capacity()[0]:
+                return None
+            # Taking both at once means that no job has the turn to export while it waits for a place.
+            turn = lock_one(["export"]) if job["export"] else nullcontext()
+            if not turn:
+                return None
+            place = lock_one(f"place-{number}" for number in itertools.count())
+            record(place, job)
+            ticket.close()
+            return place, turn
+
+    # A job inside another uses that one's place. Waiting for a second could have every place held by a job that waits.
+    outer, _, pid = os.environ.get(INSIDE, "").partition(":")
+    with lock_queue():
+        inside = outer and str((holder(outer) or {}).get("pid")) == pid
+    if inside:
+        place = wait_for(lambda: lock_one([f"inside-{outer}"]), "another command in the same job, because they share its place")
+        record(place, job)
+        turn = wait_for(lambda: lock_one(["export"]), "another export to finish") if job["export"] else nullcontext()
+    else:
+        place, turn = wait_for(next_in_line, "a place. `game-dev status` shows what is running")
+    os.environ[INSIDE] = f"{Path(place.name).name}:{FRONT}"
+    return place, turn
+
+
+def show_status():
+    with lock_queue():
+        running, waiting = list_jobs()
+    lines = []
+    with suppress(OSError):
+        minute, five, _ = os.getloadavg()
+        lines.append(f"CPU load: {minute:.1f} over 1 minute, {five:.1f} over 5, on {CORES} cores")
+    limit, reason = capacity()
+    lines += [f"Memory pressure: {memory_pressure()}", f"Places: {limit} ({reason})"]
+    for title, jobs in (("Running", running), ("Waiting", waiting.values())):
+        lines.append(f"{title}: {len(jobs)}")
+        lines += [f"  {job['what']} in {job['folder']}, process {job['pid']}, for {max(0, time.time() - job['since']):.0f} s"
+                  if job else "  a job of an older game-dev" for job in jobs]
+    write_out("".join(f"{line}\n" for line in lines).encode(errors="replace"))
 
 
 def find_godot():
@@ -256,16 +403,14 @@ def warn_about_threads(arguments):
             "Add worker_pool/max_threads.editor=2 under [threading]")
 
 
+def is_export(arguments):
+    return any(word.startswith("--export-") for word in before_separator(arguments))
+
+
 def run_godot(options, arguments, work):
     """Returns the exit code and what was wrong, which is nothing if it passed."""
-    godot = find_godot()
-    own = before_separator(arguments)
-    warn_about_threads(own)
-    exporting = any(word.startswith("--export-") for word in own)
-    # Godot unpacks exports to fixed names in the user's temporary folder, whatever TMPDIR says.
-    turn = wait_for(lambda: lock_one(["export"]), "another export to finish") if exporting else nullcontext()
-    place = wait_for(lambda: lock_one(f"place-{number}" for number in range(PLACES)), f"one of {PLACES} places to run Godot")
-    env = None if exporting or options.keep_home else private_home(work)
+    warn_about_threads(before_separator(arguments))
+    env = None if is_export(arguments) or options.keep_home else private_home(work)
     errors, met = [], not options.expect
 
     def hear(line):
@@ -278,15 +423,13 @@ def run_godot(options, arguments, work):
             return options.command == "run" and SCRIPT_ERROR.search(line)
 
     problems = []
-    options.began = time.monotonic()
-    with turn, place:
-        try:
-            code = supervise([godot, *arguments], work, options.limit, hear, echo=True, env=env)
-            if code:
-                problems.append(f"Godot exited with {code}")
-        except Stopped as stopped:
-            code = stopped.code
-            problems.append(str(stopped))
+    try:
+        code = supervise([options.program, *arguments], work, options.limit, hear, echo=True, env=env)
+        if code:
+            problems.append(f"Godot exited with {code}")
+    except Stopped as stopped:
+        code = stopped.code
+        problems.append(str(stopped))
     if errors:
         problems.append(f"{len(errors)} error line{'s' * (len(errors) > 1)}, first: {errors[0]}")
     if not met:
@@ -296,17 +439,17 @@ def run_godot(options, arguments, work):
 
 def ffmpeg(work, *arguments):
     heard = []
-    if supervise(["ffmpeg", "-hide_banner", "-nostdin", "-y", *map(str, arguments)], work, FFMPEG_LIMIT, heard.append):
+    if supervise(["ffmpeg", "-hide_banner", "-nostdin", "-y", *map(str, (*FILTER_THREADS, *arguments))], work, FFMPEG_LIMIT, heard.append):
         raise Stopped(1, "ffmpeg failed: " + " / ".join([line for line in heard if line][-3:]))
     return "\n".join(heard)
 
 
 def encode(work, source, target, *input_options):
     """An H.264 copy that plays anywhere and says nothing about where it came from."""
-    ffmpeg(work, *input_options, "-i", source, "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
+    ffmpeg(work, *THREADS, *input_options, "-i", source, "-map", "0:v:0", "-map", "0:a:0?", "-map_metadata", "-1", "-map_chapters", "-1",
            "-vf", "scale=trunc(iw/2)*2:trunc(ih/2)*2:out_color_matrix=bt709:out_range=tv,format=yuv420p",
            "-colorspace", "bt709", "-color_primaries", "bt709", "-color_trc", "bt709", "-color_range", "tv",
-           "-c:v", "libx264", "-crf", "18", "-threads", "4", "-c:a", "aac", "-b:a", "160k",
+           "-c:v", "libx264", "-crf", "18", *THREADS, "-c:a", "aac", "-b:a", "160k",
            "-fflags", "+bitexact", "-flags", "+bitexact", "-movflags", "+faststart", target)
 
 
@@ -363,7 +506,7 @@ def write_sheets(work, film, wanted_rate=None, start=None, end=None, crop=None, 
     # Everything is made beside the film first, and only then put in place, so that a failure leaves the earlier ones alone.
     with tempfile.TemporaryDirectory(prefix=".game-dev-", dir=film.parent) as stage:
         heard = ffmpeg(
-            work, "-xerror", "-i", new or film, "-f", "rawvideo", "-pixel_format", "gray", "-video_size", size, "-framerate", rate, "-i", work / "labels",
+            work, "-xerror", *THREADS, "-i", new or film, "-f", "rawvideo", "-pixel_format", "gray", "-video_size", size, "-framerate", rate, "-i", work / "labels",
             "-filter_complex",
             f"[0:v:0]setpts=PTS-STARTPTS,trim=end={end},split[whole][small];"
             f"[whole]trim=start={start},blackdetect=d=0.01:pix_th=0.1:pic_th=0.98,freezedetect=n=0.0001:d=1[checked];"
@@ -371,7 +514,7 @@ def write_sheets(work, film, wanted_rate=None, start=None, end=None, crop=None, 
             f"[small]setpts=PTS-{start}/TB,{cut},fps={rate}:round=up:start_time=0,scale={still}:{tall}[stills];"
             f"[stills][1:v]overlay=0:0:shortest=1,tile={across}x{down}:padding=4[sheets]",
             "-map", "[checked]", "-f", "null", "-",
-            "-map", "[sheets]", "-fps_mode", "passthrough", "-q:v", "3", stage.replace("%", "%%") + "/%d.jpg")
+            "-map", "[sheets]", "-fps_mode", "passthrough", "-q:v", "3", *THREADS, stage.replace("%", "%%") + "/%d.jpg")
         sheets = {}
         for sheet in sorted(Path(stage).iterdir(), key=lambda sheet: int(sheet.stem)):
             sheets[film.with_name(f"{film.stem}{part}-sheet-{int(sheet.stem):02}.jpg")] = sheet
@@ -438,6 +581,11 @@ def blind_command(options, work):
     return 0, []
 
 
+def exec_command(options, arguments, work):
+    code = supervise(arguments, work, options.limit)
+    return code, [f"{Path(arguments[0]).name} exited with {code}"] if code else []
+
+
 def pattern(text):
     try:
         return re.compile(text)
@@ -469,7 +617,9 @@ def parse(argv):
         argv, arguments = argv[:argv.index("--")], argv[argv.index("--") + 1:]
     parser = argparse.ArgumentParser(
         prog="game-dev", description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=f"""GAME_DEV_PLACES changes how many runs go at once on this computer, now {PLACES}. It counts only if every run has the same.
+        epilog=f"""{PLACES} jobs run at once on this computer. That becomes {PLACES + 1} when it has been quiet for some minutes, {min(PLACES, 2)} when the CPU has been
+busy for some minutes or memory pressure is high, and 1 when memory pressure is critical. Running jobs are never stopped for it.
+GAME_DEV_PLACES=N makes it always N instead. Only the commands that have it set follow it, so set it for all of them.
 GAME_DEV_SHARED changes the folder for locks and blind viewings, now {SHARED}.""")
     commands = parser.add_subparsers(dest="command", required=True)
 
@@ -522,11 +672,32 @@ Take care that viewers get only the folder, and that they haven't seen the proje
     blind.add_argument("--to", type=seconds, dest="end", metavar="SECONDS", help="end every film here")
     blind.add_argument("films", type=Path, nargs="+", metavar="FILM")
 
+    execute = command("exec", "run one other heavy command in a place", "game-dev exec [--limit SECONDS] -- COMMAND ARGUMENTS", """\
+Waits for a place and runs the command in it, for work such as a Blender render, a direct ffmpeg call or a build. The
+command gets your folder, environment, stdin, stdout and stderr unchanged, and no shell. game-dev itself writes only to
+stderr, and its last line there is the verdict.
+Exits with the command's own code, 128 plus the signal's number if a signal ended it, 124 at the limit, 130 if
+interrupted, 127 if there is no such command, and 1 if no place came free. Waiting doesn't count towards the limit.
+Everything the command left running is stopped when it ends, so don't start a server you want to keep this way.
+run, film and blind take a place by themselves. If the command calls them, they use its place, one at a time.
+
+  game-dev exec -- blender --background hero.blend --render-anim
+  game-dev exec --limit 1800 -- sh -c 'make assets && make atlas'""")
+    execute.add_argument("--limit", type=above_zero, default=900, metavar="SECONDS", help="stop the command after this long (default 900)")
+    status = command("status", "show CPU load, memory pressure, and running and waiting jobs", "game-dev status", """\
+Shows CPU load, memory pressure, how many places there are now and why, and the jobs from every project that are running
+or waiting, first in line first. Shows each job's kind, folder name, process and time, and the name of an exec's program,
+never arguments. A job inside another one's place isn't listed.""")
+
     options = parser.parse_args(argv)
     if options.command == "run" and not arguments:
         run.error("put Godot's arguments after --")
+    if options.command == "exec" and not arguments:
+        execute.error("put the command and its arguments after --")
     if options.command == "blind" and arguments is not None:
         blind.error("blind takes only films")
+    if options.command == "status" and arguments is not None:
+        status.error("status takes no arguments")
     if options.command == "film" and arguments is not None:
         if options.film.suffix.lower() != ".mp4":
             film.error("the film has to be an .mp4")
@@ -537,11 +708,11 @@ Take care that viewers get only the folder, and that they haven't seen the proje
             film.error("Godot can't render without a window on macOS, so a headless film would be empty. Leave out --headless")
         if {"--write-movie", "--fixed-fps"} & set(own):
             film.error("leave out --write-movie and --fixed-fps. This adds both, and --fps sets the rate")
-    elif options.command != "run":
+    elif options.command in ("film", "blind"):
         missing = [str(path) for path in getattr(options, "films", None) or [options.film] if not path.is_file()]
         if missing:
             parser.error(f"no such film: {', '.join(missing)}")
-    if options.command != "run" and not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
+    if options.command in ("film", "blind") and not (shutil.which("ffmpeg") and shutil.which("ffprobe")):
         parser.error("films need ffmpeg and ffprobe on PATH")
     return options, arguments
 
@@ -550,12 +721,28 @@ def work_through(options, arguments, work):
     """Does what was asked, and prints the verdict."""
     options.began = time.monotonic()
     try:
-        if options.command == "run":
-            code, problems = run_godot(options, arguments, work)
-        elif options.command == "film":
-            code, problems = film_command(options, arguments, work)
-        else:
-            code, problems = blind_command(options, work)
+        if options.command == "status":
+            show_status()
+            return 0
+        what, exporting = options.command, False
+        # Before waiting, so that a missing program shows at once.
+        if options.command == "exec":
+            if not shutil.which(arguments[0]):
+                raise Stopped(127, f"there is no command {arguments[0]}")
+            what = f"exec {Path(arguments[0]).name}"
+        elif arguments is not None:
+            options.program, exporting = find_godot(), is_export(arguments)
+        place, turn = take_place({"what": what, "folder": Path.cwd().name, "pid": FRONT, "export": exporting})
+        options.began = time.monotonic()
+        with place, turn:
+            if options.command == "run":
+                code, problems = run_godot(options, arguments, work)
+            elif options.command == "film":
+                code, problems = film_command(options, arguments, work)
+            elif options.command == "blind":
+                code, problems = blind_command(options, work)
+            else:
+                code, problems = exec_command(options, arguments, work)
     except Stopped as stopped:
         code, problems = stopped.code, [str(stopped)]
     except OSError as error:
@@ -580,16 +767,19 @@ def main():
             return work_through(options, arguments, work)
         finally:
             shutil.rmtree(work, ignore_errors=True)
+    told = False
     while not (ended := os.waitpid(worker, os.WNOHANG))[0]:
-        if signals or os.getppid() != owner:
+        if not told and (signals or os.getppid() != owner):
+            # Only once, because another signal could kill Python while it exits, and lose the exit code.
             os.kill(worker, signals[0] if signals else signal.SIGTERM)
+            told = True
         time.sleep(0.05)
     status = ended[1]
     if os.WIFEXITED(status):
         return os.WEXITSTATUS(status)
     end_all(work / "alive")
     shutil.rmtree(work, ignore_errors=True)
-    say(f"FAIL: the process that watched Godot was killed by signal {os.WTERMSIG(status)}")
+    say(f"FAIL: the process that watched the command was killed by signal {os.WTERMSIG(status)}")
     return 1
 
 

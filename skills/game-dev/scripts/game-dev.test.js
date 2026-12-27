@@ -72,13 +72,13 @@ beforeEach(() => {
 
 afterEach(() => rmSync(folder, { recursive: true, force: true }));
 
-// Runs the real command with one of its waiting times shortened.
-const withShorter = (setting, seconds) => ["-B", "-c", `
+// Runs the real command with some of its settings or what the system tells it replaced.
+const withChanges = changes => ["-B", "-c", `
 import importlib.machinery, importlib.util, sys
 loader = importlib.machinery.SourceFileLoader("game_dev", sys.argv[1])
 command = importlib.util.module_from_spec(importlib.util.spec_from_loader("game_dev", loader))
 loader.exec_module(command)
-command.${setting} = ${seconds}
+${changes}
 sys.argv = sys.argv[1:]
 sys.exit(command.main())`, command];
 
@@ -117,7 +117,7 @@ test("fails on a script error that Godot itself exits 0 after, unless it is allo
 test("stops a run that goes quiet after a script error, but not one that keeps printing or had another error", async () => {
   env.GAME_DEV_PLACES = "3";
   const [stuck, slowSuite, plainError] = await Promise.all(["stuck", "slow-suite", "quiet-after-plain-error"].map(async what => {
-    const child = spawn("python3", [...withShorter("QUIET", 5), "run", "--limit", "25", "--", what], { cwd: folder, env });
+    const child = spawn("python3", [...withChanges("command.QUIET = 5"), "run", "--limit", "25", "--", what], { cwd: folder, env });
     const [stdout, stderr, [status]] = await Promise.all([text(child.stdout), text(child.stderr), once(child, "exit")]);
     return { status, stdout, stderr };
   }));
@@ -162,7 +162,7 @@ test("stops Godot and frees its place when the command itself is killed", async 
 test("gives up when no place comes free", async () => {
   const holder = start("run", "--", "hang");
   await hangingPids();
-  const { status, stderr } = spawnSync("python3", [...withShorter("PATIENCE", 1), "run", "--", "turn"], { cwd: folder, env, encoding: "utf8", timeout: 20_000 });
+  const { status, stderr } = spawnSync("python3", [...withChanges("command.PATIENCE = 1"), "run", "--", "turn"], { cwd: folder, env, encoding: "utf8", timeout: 20_000 });
   holder.kill();
   await once(holder, "exit");
 
@@ -180,6 +180,142 @@ test("runs that share one place take turns, and waiting doesn't count towards th
   expect(codes).toEqual([0, 0, 0, 0]);
   expect(readFileSync(path.join(folder, "turns"), "utf8")).toBe("in\nout\n".repeat(4));
 }, 30_000);
+
+const started = async name => {
+  await expect.poll(() => existsSync(path.join(folder, name)), { timeout: 10_000 }).toBe(true);
+};
+const finish = name => writeFileSync(path.join(folder, `${name}.end`), "");
+// A job that says when it has started and lasts until it is told to finish.
+const lasting = name => ["exec", "--", "sh", "-c", `touch ${name}; until [ -e ${name}.end ]; do sleep 0.05; done`];
+const waiting = async count => {
+  await expect.poll(() => run("status").stdout, { timeout: 10_000 }).toContain(`Waiting: ${count}\n`);
+};
+
+test("all commands share the places, first come first served, and a cancelled one leaves the line", async () => {
+  const film = path.join(folder, "film.mp4");
+  writeFileSync(film, "not a film");
+  const holder = start("run", "--", "hang", "secret-argument", "hang");
+  const pids = await hangingPids();
+  const cancelled = start("exec", "--", "touch", "cancelled");
+  await waiting(1);
+  const line = [];
+  for (const number of [1, 2, 3, 4]) {
+    line.push(start("exec", "--", "sh", "-c", `echo ${number} >> order`));
+    await waiting(1 + line.length);
+  }
+  const last = hasFfmpeg ? start("film", film) : start("run", "--", "script-error");
+  await waiting(6);
+
+  const { stdout } = run("status");
+  expect(stdout).toMatch(/Places: 1 .*Running: 1\n {2}run in game-dev-test-.*Waiting: 6\n {2}exec touch in .*\n {2}exec sh in .*\n {2}(film|run) in /su);
+  expect(stdout).not.toMatch(/secret-argument|cancelled|order/u);
+
+  cancelled.kill();
+  expect((await once(cancelled, "exit"))[0]).toBe(130);
+  await waiting(5);
+  holder.kill();
+  expect((await once(last, "exit"))[0]).toBe(1);
+  expect(line.map(job => job.exitCode)).toEqual([0, 0, 0, 0]);
+  expect(readFileSync(path.join(folder, "order"), "utf8")).toBe("1\n2\n3\n4\n");
+  expect(pids.filter(isAlive)).toEqual([]);
+  expect(existsSync(path.join(folder, "cancelled"))).toBe(false);
+  expect(run("status").stdout).toMatch(/Running: 0\nWaiting: 0/u);
+}, 60_000);
+
+test("exec leaves the command's streams and exit code alone, and nothing running", () => {
+  const exec = (input, ...args) => spawnSync(command, ["exec", ...args], { cwd: folder, env, input, encoding: "utf8", timeout: 20_000 });
+  const done = exec("in", "--limit", "10", "--", "sh", "-c", 'cat; echo "$1" >&2; sleep 300 & echo $! > pid; exit 7', "sh", "a  b");
+  expect(done.status).toBe(7);
+  expect(done.stdout).toBe("in");
+  expect(done.stderr).toMatch(/^a {2}b\ngame-dev: FAIL in .* sh exited with 7\n$/u);
+  expect(isAlive(Number(readFileSync(path.join(folder, "pid"), "utf8")))).toBe(false);
+
+  expect(exec("", "--", "sh", "-c", "kill -9 $$").status).toBe(137);
+  expect(exec("", "--limit", "1", "--", "sleep", "300").status).toBe(124);
+  expect(exec("", "--", "no-such-program").status).toBe(127);
+}, 60_000);
+
+test("commands inside a job use its place, one at a time, but a leftover of an ended job doesn't", async () => {
+  const inside = run("exec", "--", "sh", "-c", 'env | grep ^GAME_DEV_INSIDE= > inside; for n in 1 2; do "$0" run -- turn & done; wait; "$0" exec -- "$0" run -- --export-debug turn', command);
+  expect(inside.status).toBe(0);
+  expect(readFileSync(path.join(folder, "turns"), "utf8")).toBe("in\nout\n".repeat(3));
+
+  const holder = start(...lasting("holder"));
+  await started("holder");
+  env.GAME_DEV_INSIDE = readFileSync(path.join(folder, "inside"), "utf8").trim().split("=")[1];
+  const outside = start(...lasting("outside"));
+  await waiting(1);
+  finish("holder");
+  await started("outside");
+  finish("outside");
+  await once(outside, "exit");
+  expect(holder.exitCode).toBe(0);
+}, 60_000);
+
+test("an export that waits for another one doesn't hold up other jobs", async () => {
+  env.GAME_DEV_PLACES = "2";
+  const exporting = start("run", "--", "--export-debug", "hang");
+  await hangingPids();
+  const next = start("run", "--", "--export-debug", "turn");
+  await waiting(1);
+  expect(run("exec", "--", "true").status).toBe(0);
+  expect(existsSync(path.join(folder, "turns"))).toBe(false);
+
+  exporting.kill();
+  expect((await once(next, "exit"))[0]).toBe(0);
+}, 40_000);
+
+test("lets in fewer jobs under pressure and more when it is quiet, without going over a lowered number", async () => {
+  delete env.GAME_DEV_PLACES;
+  const adaptive = withChanges(`
+command.CORES, command.PLACES = 8, 3
+def system():
+    minute, five, memory = open("system").read().split()
+    return float(minute), float(five), memory
+command.os.getloadavg = lambda: (*system()[:2], 0)
+command.memory_pressure = lambda: system()[2]`);
+  const pressure = (...values) => writeFileSync(path.join(folder, "system"), values.join(" "));
+  const status = () => spawnSync("python3", [...adaptive, "status"], { cwd: folder, env, encoding: "utf8" }).stdout;
+  const places = (...values) => {
+    pressure(...values);
+    return Number(/Places: (\d+)/u.exec(status())[1]);
+  };
+  expect(places(6, 6, "normal")).toBe(3);
+  expect(places(2, 2, "normal")).toBe(4);
+  expect(places(20, 20, "normal")).toBe(2);
+  expect(places(20, 6, "normal")).toBe(3); // a burst
+  expect(places(2, 20, "normal")).toBe(3); // a lull
+  expect(places(2, 2, "high")).toBe(2);
+  expect(places(2, 2, "critical")).toBe(1);
+  expect(places(2, 2, "unknown")).toBe(4);
+
+  const startAdaptive = name => spawn("python3", [...adaptive, ...lasting(name)], { cwd: folder, env, stdio: "ignore" });
+  const line = async shown => {
+    await expect.poll(status, { timeout: 10_000 }).toMatch(shown);
+  };
+  const jobs = [];
+  pressure(20, 20, "normal");
+  for (const name of ["a", "b", "c"]) {
+    jobs.push(startAdaptive(name));
+    await line(new RegExp(`Running: ${Math.min(jobs.length, 2)}\\n(.*\\n)*Waiting: ${Math.max(jobs.length - 2, 0)}`, "u"));
+  }
+  pressure(6, 6, "normal");
+  await started("c");
+
+  pressure(6, 6, "critical");
+  jobs.push(startAdaptive("d"));
+  await line(/Running: 3\n(.*\n)*Waiting: 1/u);
+  finish("a");
+  finish("b");
+  await line(/Running: 1\n(.*\n)*Waiting: 1/u);
+  // Long enough for the waiting one to look again a few times.
+  await new Promise(resolve => setTimeout(resolve, 1000));
+  expect(existsSync(path.join(folder, "d"))).toBe(false);
+  finish("c");
+  await started("d");
+  finish("d");
+  await expect.poll(() => jobs.map(job => job.exitCode), { timeout: 10_000 }).toEqual([0, 0, 0, 0]);
+}, 60_000);
 
 test.skipIf(!hasFfmpeg)("films with contact sheets and warnings, and hides what the films are from blind viewers", () => {
   const film = path.join(folder, "secret-move.mp4");
