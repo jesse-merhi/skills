@@ -19,6 +19,16 @@ metadata:
 
 # Design
 
+## Research before choosing a workflow
+
+Start with the existing journey and a real decision the person needs to make. For a new workflow or a substantial interaction or visual change, study a strong example of that interaction in another product, including outside the category. Prefer a working flow, first-party walkthrough or screenshots. Cite the exact source, say what you observed, which choice it changes and where the analogy fails. Respect browsing limits. If evidence is unavailable, name the assumption and test it. Reuse relevant research while it still applies. A small repair to an established pattern needs only its local precedent.
+
+For new workflows and substantial design changes, prototype two materially different approaches with the same realistic data. One can be a small improvement. Keep the existing experience in contention. Follow one real example past the last button. What can each person rely on, where will they find it later, and what happens if the action is interrupted or repeated? Show the answer in the design. A citation alone cannot answer those questions.
+
+Use [design-critique](../design-critique/SKILL.md) to challenge the alternatives before choosing and check the implemented result against the chosen behaviour. Keep explicit user decisions open until the user makes them.
+
+## Composition
+
 Preserve the product's visual language unless the brief asks for a new direction, and avoid any anti-references the brief or spec names.
 
 Build with realistic content and the relevant empty, loading, error, and narrow-screen states. Keep transitions calm without adding avoidable latency: reserve space for dynamic controls and chrome, keep previous valid content or options visible under subtle progress while refreshing or loading lazy views, and share one delay timer across chained loading steps so actions do not make the screen jump or flash blank. Warm a likely next view on intent only when you observe a loading problem there.
