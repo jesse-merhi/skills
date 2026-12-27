@@ -14,6 +14,7 @@ metadata:
     - adapted from [skills/mobile-native](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/mobile-native) — mobile web guidance.
     - adapted from [skills/animation-performance](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/animation-performance) — Motion acceleration guidance.
     - adapted from [skills/animate-expo](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/animate-expo) — native motion guidance.
+    - Interface copy informed by [GOV.UK](https://www.gov.uk/service-manual/design/writing-for-user-interfaces) and [Nielsen Norman Group](https://www.nngroup.com/articles/tooltip-guidelines/).
     - Informed by [Anthropic frontend-design](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md), researched 2026-09-05; not an installed dependency.
 ---
 
@@ -31,7 +32,9 @@ Use [design-critique](../design-critique/SKILL.md) to challenge the alternatives
 
 Preserve the product's visual language unless the brief asks for a new direction, and avoid any anti-references the brief or spec names.
 
-Cut interface text the screen already makes obvious, such as counts, "saved" notes, subtitles that repeat the heading and help text on standard controls. Use words a non-technical person would say.
+Let labels do the work. Use the person’s own words. Remove explanations that repeat a heading, describe a familiar control or restate a visible result. If the action still needs explaining, try a clearer label or layout first.
+
+With help closed, can someone predict the result, recognise what happened and recover? Keep the facts that change their decision beside the action, including scope, unusual requirements and errors. “Saved on this device” can matter even when “Saved” adds nothing. Reserve tooltips for short optional details. Give longer answers a named disclosure. Keep accessible names independent of help and make help usable by keyboard and touch.
 
 When neither the product nor the brief sets a visual direction, avoid these stock defaults: a cream or off-white background, italic accent words in headlines, numbered "01/02/03" section labels, monospace labels, and pill-shaped buttons. When implementing, check the first render: list your other style choices and where each came from, and replace any that are stock rather than drawn from the product or its subject.
 
