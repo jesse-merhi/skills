@@ -118,6 +118,12 @@ If a low-risk assumption is enough, state it and continue. Consult the council o
 
 Report missing members and use available advice. If still unresolved, ask the user, who owns intent, scope and approvals. Advice grants no authority and never counts as review.
 
+## Which machine
+
+From T3 on the Mac Studio, you can also run work on `merhi-dev`, the user's always-on Linux PC with the same AI accounts. When you're delegating anyway, send it work that needs neither a Mac nor Docker, without waiting to be asked: code reviews, investigations, research, headless Chrome checks of public pages, Linux checks and overnight jobs. Use `delegate_task` for this, even where another section names a native role.
+
+Keep Docker, signed-in browser work, large builds and anything that has to run on iOS or macOS on the Studio. Read [machines.md](machines.md) before sending anything, for how much the PC can take and how to get current code onto it.
+
 ## Outcome and completion
 
 - Build or fix requests authorize local edits and verification. Questions and problem descriptions alone call for assessment.
