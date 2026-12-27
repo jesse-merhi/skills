@@ -11,6 +11,7 @@ This summarizes the shared rules in `~/repos/skills/AGENTS.md`, which win where 
 - Make small edits yourself. Before larger implementation, review or delegation, read "Model turns".
 - Follow "Shared resources and cleanup" in `~/repos/skills/AGENTS.md`. Bound heavy jobs and temporary output, verify results, stop optional checks once decided and check for leftover files and processes before finishing.
 - Before coding, use `coding-standards` and `writing-good-tests`.
+- Research workflow changes with `design` and check the result with `design-critique`. See "Implementation design".
 - For user-facing features, show how someone starting from their task would discover the feature without knowing its name and find it again weeks later. See "Implementation design".
 - Before marking a PR ready or merging, get `code-review` on current changes unless the user waives it.
 - Before browser work, read "Browser work in T3 Code" in T3 Code or "Claude Code" elsewhere.

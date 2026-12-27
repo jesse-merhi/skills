@@ -1,0 +1,4 @@
+interface:
+  display_name: "Design critique"
+  short_description: "Check whether a design solves the real task"
+  default_prompt: "Use $design-critique to judge this workflow from the user's starting point and show where it succeeds or fails."

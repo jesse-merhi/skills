@@ -14,20 +14,40 @@ metadata:
     - adapted from [skills/mobile-native](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/mobile-native) — mobile web guidance.
     - adapted from [skills/animation-performance](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/animation-performance) — Motion acceleration guidance.
     - adapted from [skills/animate-expo](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/animate-expo) — native motion guidance.
+    - Control choices informed by IBM Carbon’s [dropdown](https://www.carbondesignsystem.com/building-blocks/core/components/dropdown/guidelines) and [tooltip](https://www.carbondesignsystem.com/building-blocks/core/components/tooltip/guidelines) guidance.
+    - Interface copy informed by [GOV.UK](https://www.gov.uk/service-manual/design/writing-for-user-interfaces) and [Nielsen Norman Group](https://www.nngroup.com/articles/tooltip-guidelines/).
     - Informed by [Anthropic frontend-design](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md), researched 2026-09-05; not an installed dependency.
 ---
 
 # Design
 
-Preserve the product's visual language unless the brief asks for a new direction, and avoid any anti-references the brief or spec names.
+## Research before choosing a workflow
 
-Cut interface text the screen already makes obvious, such as counts, "saved" notes, subtitles that repeat the heading and help text on standard controls. Use words a non-technical person would say.
+Start where the person needs something done. For a new workflow or substantial redesign, study how a mature product handles the hardest interaction. Prefer the working flow or a first-party walkthrough. Cite what changed your decision and where the analogy breaks. Use community examples to find ideas worth testing. Reuse relevant research, respect browsing limits and test assumptions where evidence is missing. For small repairs, follow the local precedent.
+
+Prototype new workflows and substantial redesigns with the product’s shell, components, spacing, type and sample data. Share these with anyone building alternatives. Capture the old screen for comparison, but when rethinking the layout, give builders the tasks and constraints separately from the old arrangement. Keep any layout the user wants preserved.
+
+When the direction is open, try materially different ways to do the job. A small change to the existing flow can win. Give each option the same permissions, fields, data and viewport. Compare an ordinary case and the busiest credible one. A design that looks simpler because it dropped a requirement is incomplete.
+
+Use [design-critique](../design-critique/SKILL.md) on working prototypes before choosing and on the implemented result before handoff. Honour decisions the user has made or reserved.
+
+## Composition
+
+Preserve the product’s visual language unless the brief asks for a new direction. Avoid examples the user has rejected.
+
+Keep the common task direct. Put controls beside what they change. Separate actions on the current item from navigation to a collection. Keep advanced settings optional and put them at the step they affect. Let people see the result as they edit without entering the same information twice. Keep the main action reachable as content grows.
+
+Expose short choices people need to compare. Use a compact picker for a familiar value and search for a long list. Keep the selection visible afterwards. Tabs switch views. Give actions a clear button and repeated items consistent controls.
+
+Name the action in the person’s words. Cut instructions for familiar controls, repeated facts and routine follow-up from labels. Show the effect directly where possible, such as “Weekly hours 32 → 40”. If a paragraph explains how to use the screen, try changing the layout or control first.
+
+With help closed, can someone predict the result, recognise what happened and recover? Keep the facts that change their decision beside the action, including scope, unusual requirements and errors. “Saved on this device” can matter even when “Saved” adds nothing. Reserve tooltips for short optional details. Give longer answers a named disclosure. Keep accessible names independent of help and make help usable by keyboard and touch.
 
 When neither the product nor the brief sets a visual direction, avoid these stock defaults: a cream or off-white background, italic accent words in headlines, numbered "01/02/03" section labels, monospace labels, and pill-shaped buttons. When implementing, check the first render: list your other style choices and where each came from, and replace any that are stock rather than drawn from the product or its subject.
 
 Build with realistic content and the relevant empty, loading, error, and narrow-screen states. Keep transitions calm without adding avoidable latency: reserve space for dynamic controls and chrome, keep previous valid content or options visible under subtle progress while refreshing or loading lazy views, and share one delay timer across chained loading steps so actions do not make the screen jump or flash blank. Warm a likely next view on intent only when you observe a loading problem there.
 
-Reviews and requests for suggestions are read-only: report observed problems and ideas, not edits. For implementation, use `frontend-ui-validation` or project-native UI checks.
+Reviews and requests for suggestions are read-only: report observed problems and ideas, not edits. For implementation, use [UI validation](../frontend-ui-validation/SKILL.md) or the project’s own checks. In either case, [check the decision](../frontend-ui-validation/SKILL.md#check-the-decision) in the running product for new workflows and substantial changes.
 
 ## References
 
