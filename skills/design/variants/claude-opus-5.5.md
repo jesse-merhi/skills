@@ -32,7 +32,7 @@ Use [design-critique](../design-critique/SKILL.md) to challenge the alternatives
 
 Preserve the product's visual language unless the brief asks for a new direction, and avoid any anti-references the brief or spec names.
 
-Let labels do the work. Use the person’s own words. Remove explanations that repeat a heading, describe a familiar control or restate a visible result. If the action still needs explaining, try a clearer label or layout first.
+Name the user’s action in their own words. Omit routine follow-up steps from buttons, hints and tooltips. Show progress afterwards. Mention a consequence up front only if it could change the decision. Remove explanations that repeat a heading, describe a familiar control or restate a visible result. If the action still needs explaining, try a clearer label or layout first.
 
 With help closed, can someone predict the result, recognise what happened and recover? Keep the facts that change their decision beside the action, including scope, unusual requirements and errors. “Saved on this device” can matter even when “Saved” adds nothing. Reserve tooltips for short optional details. Give longer answers a named disclosure. Keep accessible names independent of help and make help usable by keyboard and touch.
 

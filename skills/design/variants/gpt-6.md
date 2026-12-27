@@ -34,7 +34,7 @@ Preserve the product's visual language unless the brief asks for a new direction
 
 Build with realistic content and the relevant empty, loading, error, and narrow-screen states. Keep transitions calm without adding avoidable latency: reserve space for dynamic controls and chrome, keep previous valid content or options visible under subtle progress while refreshing or loading lazy views, and share one delay timer across chained loading steps so actions do not make the screen jump or flash blank. Warm a likely next view on intent only when you observe a loading problem there.
 
-Let labels do the work. Use the person’s own words. Remove explanations that repeat a heading, describe a familiar control or restate a visible result. If the action still needs explaining, try a clearer label or layout first.
+Name the user’s action in their own words. Omit routine follow-up steps from buttons, hints and tooltips. Show progress afterwards. Mention a consequence up front only if it could change the decision. Remove explanations that repeat a heading, describe a familiar control or restate a visible result. If the action still needs explaining, try a clearer label or layout first.
 
 With help closed, can someone predict the result, recognise what happened and recover? Keep the facts that change their decision beside the action, including scope, unusual requirements and errors. “Saved on this device” can matter even when “Saved” adds nothing. Reserve tooltips for short optional details. Give longer answers a named disclosure. Keep accessible names independent of help and make help usable by keyboard and touch.
 
