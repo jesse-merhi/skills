@@ -61,6 +61,10 @@ When choosing or changing a test command, use the smallest check that catches th
 
 If the same check keeps holding up edits, report the delay and a safe next step as described in [wait-efficiently](../wait-efficiently/SKILL.md). If one group keeps running long after the other workers finish, see [Expensive suites](references/expensive-suites.md) before adding workers.
 
+Stop optional repetitions once they cannot change the decision. If a result looks decisive, first check that both runs exercised the same behavior under comparable conditions.
+
+Use [bounded scratch](../cleanup/SKILL.md#during-a-task) for disposable fixtures, profiles and repeated build outputs. Keep the smallest useful failure case and its diagnostics outside scratch.
+
 ## Execute and finish
 
 Use the project runner when it handles timeouts and cleanup. Give ad hoc checks a deadline, pass arguments separately and verify the intended test ran. In zsh, a string of flags can reach the program as one argument.

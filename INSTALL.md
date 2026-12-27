@@ -511,6 +511,7 @@ Public aliases:
 | `skill-cleaner` | `skill-cleaner/scripts/skill-cleaner` |
 | `skill-audit-layout` | `frontend-ui-validation/scripts/audit-layout.mjs` |
 | `skill-cleanup-inventory` | `cleanup/scripts/inventory.mjs` |
+| [`skill-scratch`](skills/cleanup/SKILL.md#during-a-task) | `cleanup/scripts/skill-scratch` (Python 3.8+, macOS and Linux. Stopping detached helpers requires `lsof`.) |
 | `skill-collect-context` | `grilling/scripts/collect-context.mjs` |
 | `skill-render-diagram`, `skill-check-rendered-diagram` | `design-technical-diagrams/scripts/render-diagram.mjs`, `check-rendered-diagram.mjs` |
 | `codex-handoff-tmux`, `detect-handoff-surface` | `handoff/scripts/<name>` |

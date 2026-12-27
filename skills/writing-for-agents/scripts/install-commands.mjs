@@ -7,6 +7,7 @@ import { withOutputLock } from "./materialize-skill-variants.mjs";
 
 export const commandCatalog = [
   ["skill-cleanup-inventory", "cleanup", "inventory.mjs"],
+  ["skill-scratch", "cleanup", "skill-scratch", ["python3"]],
   ["skill-render-diagram", "design-technical-diagrams", "render-diagram.mjs"],
   ["skill-check-rendered-diagram", "design-technical-diagrams", "check-rendered-diagram.mjs"],
   ["skill-audit-layout", "frontend-ui-validation", "audit-layout.mjs"],

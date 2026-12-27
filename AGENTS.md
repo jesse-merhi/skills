@@ -126,6 +126,13 @@ Report missing members and use available advice. If still unresolved, ask the us
 - Verify the request and corrections. Show proof, unfinished work and blockers. Label polish optional.
 - End each working turn by saying whether it's done, waiting on the user for one named thing, or still running and what will resume it.
 
+## Shared resources and cleanup
+
+- Keep light work parallel. Limit heavy jobs and their workers across agents as CPU and memory pressure rise. Use the [shared game queue](skills/game-dev/SKILL.md#share-cpu-and-memory-across-projects).
+- Use [bounded scratch](skills/cleanup/SKILL.md#during-a-task) for large or repeated intermediates. Stop your temporary processes and remove your disposable files as soon as they're no longer needed. Preserve source, deliverables, failure evidence and handoffs.
+- Before finishing, verify what remains on disk and running. Report unexpected leftovers, their size and any [worktrees ready for cleanup](skills/cleanup/SKILL.md#retire-a-checkout). Respect Check-ins.
+- Verify claims against files and runtime results. Stop optional tests when they cannot change the decision. Keep required checks.
+
 ## Working rules
 
 - Avoid forced deletion (`rm -f`, `rm -rf`, `--force`) in routine cleanup. Use plain `rm` for verified disposable files and `rmdir` for empty directories. Inspect any blocked target and error before retrying.

@@ -252,7 +252,7 @@ Independent reviewers assess the result without inheriting implementation ration
 | [`skill-cleaner`](skills/skill-cleaner/SKILL.md) | Audits installed skill roots for duplicates, unused skills, and prompt-budget pressure, with safety checks before deleting. |
 | [`find-wins`](skills/find-wins/SKILL.md) | Ranks opportunities across recent projects. Use `$find-wins tools` for agent delays or `$find-wins threads` for a new T3 thread per topic. |
 | [`sweep`](skills/sweep/SKILL.md) | Runs recurring codebase sweeps from [`.sweeps/sweeps.json`](.sweeps/sweeps.json), measures a baseline, and verifies approved changes against guardrails. |
-| [`cleanup`](skills/cleanup/SKILL.md) | Discovers and removes the complete local footprint of finished or abandoned work while preserving saved work and shared infrastructure, then archives the session when asked. |
+| [`cleanup`](skills/cleanup/SKILL.md) | Limits temporary output per job and removes disposable files from finished or abandoned work. Preserves saved work and shared services. Archives the session when asked. |
 | [`wait-efficiently`](skills/wait-efficiently/SKILL.md) | Waits on commands, CI, and subagents through native event-driven mechanisms instead of burning tokens on heartbeats. |
 
 ## External skills

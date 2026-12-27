@@ -99,15 +99,26 @@ For automated playtests, read the findings even if the process exits successfull
 
 For checks that only need game time to pass, prefer stepping the simulation without waiting between frames. Compare the same actions and outcomes at normal speed before relying on it. Keep real-time checks for player feel, performance and anything tied to a wall clock or another process. A passing fast run can miss a timing bug.
 
-## Run Godot through `game-dev`
+## Keep captures small
 
-Many agents share this computer, and Godot can exit with 0 after a script error or run for ever. `game-dev run` catches both and waits its turn:
+Prefer `game-dev film` for a video. For custom captures, stream frames to the encoder or use [bounded scratch](../cleanup/SKILL.md#during-a-task) for each batch of frames, pose files and throwaway project copies. Keep the shared game queue in use. Check where the script actually writes before scaling up. A fixed output path under `build/` bypasses the scratch limit.
+
+Keep requested source frames, saved worlds, reference runs and the evidence needed to reproduce a failure. A matching frame count in a lossy video does not prove the source images are disposable.
+
+## Share CPU and memory across projects
+
+Keep light work parallel. Use `game-dev` for each job that needs a lot of CPU or memory. It lets a few run at once across projects and starts fewer when the machine is busy. Check `game-dev status` to see what's running and waiting.
+
+- Use `game-dev run` for Godot and `game-dev film` for captures. Never start a long-running bare `godot`.
+- Use `game-dev exec -- COMMAND ARGS` for other heavy work such as a separate video encode. Limit the tool's own worker threads too.
+- Check what project scripts launch. Queue each heavy job where the script starts it. Wrapping a whole batch hides its parallel jobs from the limit. Never queue a job twice or give each agent a separate queue.
+
+Godot can exit with 0 after a script error or run for ever. `game-dev run` catches both.
 
 ```sh
 game-dev run --expect "all passed" -- --headless --path game --script res://tests/all.gd
 ```
 
-- Use it inside the game's own check scripts too. Never start a long-running bare `godot`.
 - When you change a game, also set `worker_pool/max_threads.editor=2` under `[threading]` in its `project.godot`. Otherwise every Godot process starts a thread for each processor core.
 - Look at every error before you ignore it. Many games print a harmless "resources still in use at exit" when they quit, which fails the run. Once you know it's harmless in this game, pass `--allow "resources still in use at exit"`.
 - Stop only processes you started. Never stop Godot by name.

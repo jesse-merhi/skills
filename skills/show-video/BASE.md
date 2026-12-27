@@ -23,6 +23,8 @@ For gameplay, follow [game-dev](../game-dev/SKILL.md#film-gameplay-for-developer
 
 Exercise the real controls and show their effect. For backend or CLI work, record a real request, command or operator flow and its output; logs support UI proof but don't replace it. For API changes, show the method, route, safe inputs, status and changed fields, and include sanitized request/response text alongside the video. Run mutations only in a local or test environment, never as production writes.
 
+Keep originals, before footage and the final export outside [temporary storage](../cleanup/SKILL.md#during-a-task). For a new capture, stream into the encoder when possible. If using disposable frame sequences, encode and verify the export in the same scratch job before those frames expire. Preserve any takes needed for another edit.
+
 ## Edit
 
 For a change to existing behaviour, default to a simultaneous side-by-side: **A · Before** on the left, **B · After** on the right, labels visible throughout, with corresponding actions aligned. Playing the old flow and then the new one is not A/B. When a step disappeared, hold the shorter side on its result while the longer catches up. Use equal scale and matching crops.
