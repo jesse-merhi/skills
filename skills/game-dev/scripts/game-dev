@@ -27,6 +27,10 @@ import tempfile
 import threading
 import time
 
+sys.dont_write_bytecode = True  # the skills folder can be read-only, and is source
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "cleanup/scripts"))
+import process_supervision as supervision
+
 # Claude's sandbox lets every session write here, and Codex's lets it write anywhere in /tmp.
 SHARED = Path(os.environ.get("GAME_DEV_SHARED", "/tmp/claude"))
 LOCKS = SHARED / "game-dev"
@@ -59,7 +63,6 @@ RANKING = ("These films are different attempts at the same action. Rank them bes
            "clearly a newcomer could follow them, for contact without clipping or missed touches, and for character. Then rank them "
            "overall, and say how sure you are and how large the gaps are. For each, name the one strength to keep and the one change "
            "that would help most, with its time.")
-signals = []
 
 
 class Stopped(Exception):
@@ -73,63 +76,21 @@ def say(text):
 
 
 def check_interrupted():
-    if signals:
-        raise Stopped(130, f"stopped by {signal.Signals(signals[0]).name}")
+    if supervision.signals:
+        raise Stopped(130, f"stopped by {signal.Signals(supervision.signals[0]).name}")
     if os.getppid() != FRONT:
         raise Stopped(130, "stopped, because whoever started it is gone")
 
 
-def survivors(marker, groups):
-    """What the run started that is still alive, as targets for kill, and whether anything is. Adds to the groups it knows."""
-    found, held = set(), False
-    with open(marker) as probe:
-        try:
-            fcntl.flock(probe, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except BlockingIOError:
-            held = True
-    if held:
-        lsof = shutil.which("lsof") or "/usr/sbin/lsof"
-        with suppress(OSError, subprocess.TimeoutExpired):
-            listed = subprocess.run([lsof, "-F", "pa", str(marker)], capture_output=True, text=True, timeout=10).stdout
-            # Only what the run started has the file open for writing. Anyone else may be reading it.
-            found.update(int(pid) for pid, access in re.findall(r"^p(\d+)\n((?:[^p].*\n)*)", listed, re.M) if re.search("^a[wu]", access, re.M))
-        for pid in found:
-            # The rest of its group may have closed the file.
-            with suppress(OSError):
-                groups.add(os.getpgid(pid))
-    groups.discard(os.getpgrp())
-    for group in groups:
-        with suppress(OSError):
-            os.killpg(group, 0)
-            found.add(-group)
-    return found, held or bool(found)
-
-
 def end_all(marker, process=None):
     """Stops everything the run started, and returns whether that worked."""
-    groups = {process.pid} if process else set()
-    for number in (signal.SIGTERM, signal.SIGKILL):
-        # Those already known first, because looking for the others can take a while on a busy computer.
-        # A nested supervisor must escalate before the outer one can kill it and strand its children.
-        nested = os.environ.get(INSIDE, "").startswith("inside-")
-        grace = 1 if nested and number == signal.SIGTERM else 3
-        until, told = time.monotonic() + grace, {-group for group in groups}
-        for target in told:
-            with suppress(OSError):
-                os.kill(target, number)
-        while time.monotonic() < until:
-            if process:
-                process.poll()
-            targets, any_left = survivors(marker, groups)
-            if not any_left:
-                return True
-            for target in targets - told:
-                with suppress(OSError):
-                    os.kill(target, number)
-            told |= targets
-            time.sleep(0.05)
-    say("warning: something this run started could not be stopped")
-    return False
+    # A nested supervisor must escalate before the outer one can kill it and strand its children.
+    nested = os.environ.get("SKILL_SCRATCH") or os.environ.get(INSIDE, "").startswith("inside-")
+    with open(marker, opener=open_lock) as lock:
+        ended = supervision.end_all(marker, lock.fileno(), process, term_grace=1 if nested else 3)
+    if not ended:
+        say("warning: something this run started could not be stopped")
+    return ended
 
 
 def write_out(data):
@@ -153,16 +114,15 @@ def supervise(command, work, limit, hear=None, echo=False, env=None):
     Once it has returned true for a line, the command is stopped as soon as it goes quiet."""
     # Godot's OS.create_process puts children in sessions of their own, out of reach of the process group. They still
     # inherit this locked file, so the lock says whether any are left and lsof says which.
-    marker = work / "alive"
+    marker = LOCKS / work.name
     # A thread of its own, because a reader that has stopped reading would hold up the limit.
     chunks = queue.SimpleQueue()
     writer = threading.Thread(target=pass_on, args=[chunks], daemon=True)
     writer.start()
-    with open(marker, "w") as held:
-        fcntl.flock(held, fcntl.LOCK_SH)
+    with open(marker, "a", opener=open_lock) as held:
         streams = {"stdin": subprocess.DEVNULL, "stdout": subprocess.PIPE, "stderr": subprocess.STDOUT} if hear else {}
         check_interrupted()
-        process = subprocess.Popen(command, **streams, env=env, start_new_session=True, pass_fds=[held.fileno()])
+        process = supervision.start_command(command, held.fileno(), env=env, **streams)
     pending, until = b"", time.monotonic() + limit
     broken, last_heard = False, time.monotonic()
 
@@ -793,44 +753,28 @@ def work_through(options, arguments, work):
 def main():
     owner = os.getppid()
     options, arguments = parse(sys.argv[1:])
-    worker = None
-    forwarded = False
-
-    def stop(received, _):
-        nonlocal forwarded
-        # Forward immediately, including while the launcher sleeps between checks for its owner.
-        if not signals:
-            signals.append(received)
-        if worker and not forwarded:
-            forwarded = True
-            with suppress(ProcessLookupError):
-                os.kill(worker, signals[0])
-
     for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
-        signal.signal(number, stop)
+        signal.signal(number, supervision.on_signal)
+    # A renderer may empty TMPDIR between batches. Keep the marker with the queue locks,
+    # while movies and other temporary output still count toward the scratch budget.
+    LOCKS.mkdir(parents=True, exist_ok=True)
     work = Path(tempfile.mkdtemp(prefix="game-dev-"))
-    (work / "alive").touch()
-    # Nothing can catch SIGKILL. So a second process, in a session that a kill of this one's group doesn't reach, does
-    # the work, and cleans up when it sees that this one is gone.
-    worker = os.fork()
-    if not worker:
-        os.setsid()
+    marker = LOCKS / work.name
+    marker.touch(mode=0o600, exist_ok=False)
+    if supervision.start_worker():
         try:
             return work_through(options, arguments, work)
         finally:
+            marker.unlink(missing_ok=True)
             shutil.rmtree(work, ignore_errors=True)
-    if signals:  # A signal arrived during fork, before the launcher knew its worker's pid.
-        stop(signals[0], None)
-    while not (ended := os.waitpid(worker, os.WNOHANG))[0]:
-        if os.getppid() != owner:
-            stop(signal.SIGTERM, None)
-        time.sleep(0.05)
-    status = ended[1]
-    if os.WIFEXITED(status):
-        return os.WEXITSTATUS(status)
-    end_all(work / "alive")
+    code = supervision.wait_for_worker(owner)
+    if code >= 0:
+        return code
+    if marker.exists():
+        end_all(marker)
+        marker.unlink(missing_ok=True)
     shutil.rmtree(work, ignore_errors=True)
-    say(f"FAIL: the process that watched the command was killed by signal {os.WTERMSIG(status)}")
+    say(f"FAIL: the process that watched the command was killed by signal {-code}")
     return 1
 
 

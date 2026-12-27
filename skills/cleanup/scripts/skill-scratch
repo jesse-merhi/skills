@@ -1,0 +1,377 @@
+#!/usr/bin/env python3
+"""Give one job a private scratch directory with a storage budget, and delete that directory when the job ends."""
+import argparse
+from contextlib import suppress
+import fcntl
+import json
+import math
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import signal
+import stat
+import subprocess
+import sys
+import time
+
+sys.dont_write_bytecode = True  # the skills folder can be read-only, and is source
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import process_supervision as supervision
+
+MIB = 1024 * 1024
+BUDGET_EXCEEDED = 125
+JOB_NAME = re.compile(r"run-[0-9a-f]{8}")
+# An outer game-dev or skill-scratch kills this one a few seconds after asking it to stop. Finish before that.
+NESTED = bool(os.environ.get("GAME_DEV_INSIDE") or os.environ.get("SKILL_SCRATCH"))
+TERM_GRACE = 2 if NESTED else 5
+KILL_GRACE = 3
+LAUNCHER = os.getpid()
+
+
+class Failure(Exception):
+    def __init__(self, code, reason):
+        super().__init__(reason)
+        self.code = code
+
+
+def say(text):
+    # Whoever read stderr may be gone, which must not prevent cleanup.
+    with suppress(OSError):
+        print(f"skill-scratch: {text}", file=sys.stderr, flush=True)
+
+
+def mib(size):
+    return f"{size / MIB:.1f} MiB"
+
+
+def state_root():
+    override = os.environ.get("SKILL_SCRATCH_ROOT")
+    # Like game-dev, use a location writable by both Claude and Codex sandboxes.
+    return Path(override).absolute() if override else Path("/tmp/claude") / f"skill-scratch-{os.getuid()}"
+
+
+def prepare_root():
+    root = state_root()
+    root.mkdir(mode=0o700, parents=True, exist_ok=True)
+    info = root.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
+        raise Failure(1, f"set SKILL_SCRATCH_ROOT to a directory you own and only you can write to, not {root}")
+    return root.resolve()
+
+
+def nested_mount(top):
+    """Linux bind mounts can have the same device number as their parent."""
+    if sys.platform == "linux":
+        # mountinfo escapes these four characters as octal, including in a user's chosen scratch path.
+        prefix = re.sub(r"[\\\t\n ]", lambda m: f"\\{ord(m[0]):03o}", os.path.realpath(top)) + "/"
+        with open("/proc/self/mountinfo", errors="surrogateescape") as table:
+            for line in table:
+                target = line.split(" ", 5)[4]
+                if target.startswith(prefix):
+                    return target
+
+
+def measure(top, unlock=False):
+    """Returns disk space used, refusing to cross mounts.
+
+    Never follows symlinks. `unlock` makes directories accessible to their owner first, so that they can be deleted."""
+    try:
+        device = os.lstat(top).st_dev
+    except FileNotFoundError:
+        return 0
+    if mounted := nested_mount(top):
+        raise Failure(1, f"refusing to cross mount at {mounted}")
+    size, linked, pending = 0, set(), []
+
+    def count(path):
+        nonlocal size
+        info = os.lstat(path)
+        if info.st_dev != device:
+            raise Failure(1, f"refusing to cross mount at {path}")
+        if stat.S_ISDIR(info.st_mode):
+            pending.append(path)
+            if unlock and info.st_mode & stat.S_IRWXU != stat.S_IRWXU:
+                os.chmod(path, stat.S_IMODE(info.st_mode) | stat.S_IRWXU, follow_symlinks=False)
+        elif info.st_nlink > 1:
+            if info.st_ino in linked:
+                return
+            linked.add(info.st_ino)
+        size += info.st_blocks * 512
+
+    # Frame sequences can contain hundreds of thousands of files. Keep only
+    # pending directories and hard-link identities in memory between entries.
+    with suppress(FileNotFoundError):
+        count(top)
+    while pending:
+        with suppress(FileNotFoundError, NotADirectoryError, PermissionError):
+            with os.scandir(pending.pop()) as entries:
+                for entry in entries:
+                    with suppress(FileNotFoundError, NotADirectoryError, PermissionError):
+                        count(entry.path)
+    return size
+
+
+class Job:
+    """A new scratch directory, and beside it a lock file that is locked for as long as anything uses the directory.
+
+    The supervisor and the command each hold a shared lock. What the command starts inherits the command's, unless it
+    closes the files it is given. So an exclusive lock is available to the supervisor only once nothing the command
+    started holds it, and to others only once the supervisor is gone too.
+
+    The command can move the directory away and put somebody's work in its place. So this keeps the original open, which
+    also stops the system from reusing its inode number, and touches the path only while it still names the original."""
+
+    def __init__(self, root, command, budget):
+        name = f"run-{secrets.token_hex(4)}"
+        self.scratch, self.lock_path = root / name, root / f"{name}.lock"
+        record_file = os.open(self.lock_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        # Read-only, so that lsof can tell the launcher and its worker, which share this, from what the command started.
+        self.own_lock = os.open(self.lock_path, os.O_RDONLY | os.O_NOFOLLOW)
+        fcntl.flock(self.own_lock, fcntl.LOCK_SH)
+        self.process = None
+        # Leaves out arguments, which can hold secrets.
+        record = {"command": Path(command[0]).name, "folder": os.getcwd(), "pid": os.getpid(), "budget": budget, "started": time.time()}
+        try:
+            os.write(record_file, json.dumps(record).encode())
+            self.scratch.mkdir(mode=0o700)
+            self.directory = os.open(self.scratch, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+        except OSError:
+            self.lock_path.unlink()
+            raise
+        finally:
+            os.close(record_file)
+
+    def check_unchanged(self):
+        for path, original in ((self.scratch, self.directory), (self.lock_path, self.own_lock)):
+            try:
+                unchanged = os.path.samestat(os.lstat(path), os.fstat(original))
+            except OSError:
+                unchanged = False
+            if not unchanged:
+                raise Failure(1, f"the command moved, deleted or replaced {path}, so nothing there was deleted")
+
+    def start(self, command):
+        # Opened only here, in the worker. A launcher that had this open would look like something the command started.
+        command_lock = os.open(self.lock_path, os.O_WRONLY | os.O_NOFOLLOW)
+        env = dict(os.environ, SKILL_SCRATCH=str(self.scratch), TMPDIR=str(self.scratch))
+        try:
+            self.process = supervision.start_command(command, command_lock, env=env)
+        except FileNotFoundError as error:
+            raise Failure(127, f"there is no command {command[0]}") from error
+        except OSError as error:
+            raise Failure(126, f"cannot run {command[0]}: {error.strerror}") from error
+        finally:
+            os.close(command_lock)
+
+    def stop(self):
+        """Stops everything the command started, and returns whether that worked."""
+        return supervision.end_all(self.lock_path, self.own_lock, self.process, TERM_GRACE, KILL_GRACE)
+
+    def delete(self):
+        """Deletes the scratch directory and its lock file, and returns how much space the directory took."""
+        self.check_unchanged()
+        # From here on, go through the open original, which stays the same directory whatever happens to its path.
+        try:
+            os.fchmod(self.directory, 0o700)
+            os.fchdir(self.directory)
+            size = measure(".", unlock=True)
+            for name in os.listdir("."):
+                if stat.S_ISDIR(os.lstat(name).st_mode):
+                    shutil.rmtree(name)
+                else:
+                    os.unlink(name)
+            self.scratch.rmdir()
+            self.lock_path.unlink()
+        except OSError as error:
+            raise Failure(1, f"could not delete all of {self.scratch}: {error}") from error
+        return size
+
+
+def watch(job, budget):
+    """Waits for the command to end. Returns its exit code and the most space it was seen using."""
+    peak, next_check = 0, 0
+    while True:
+        if supervision.signals:
+            return 128 + supervision.signals[0], peak
+        if os.getppid() != LAUNCHER:
+            raise Failure(1, "stopped, because the skill-scratch that started this job was killed")
+        if time.monotonic() >= next_check:
+            began = time.monotonic()
+            job.check_unchanged()
+            peak = max(peak, measure(job.scratch))
+            if peak > budget:
+                return BUDGET_EXCEEDED, peak
+            # Checking a huge tree without pause would keep a core busy.
+            next_check = time.monotonic() + max(0.2, 4 * (time.monotonic() - began))
+        with suppress(subprocess.TimeoutExpired):
+            code = job.process.wait(timeout=0.1)
+            return code if code >= 0 else 128 - code, peak
+
+
+def run(command, max_mib):
+    for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
+        if signal.getsignal(number) != signal.SIG_IGN:  # as nohup sets it
+            signal.signal(number, supervision.on_signal)
+    budget = max_mib * MIB
+    try:
+        job = Job(prepare_root(), command, budget)
+    except OSError as error:
+        raise Failure(1, f"cannot create a scratch directory: {error}. SKILL_SCRATCH_ROOT can point to a writable place") from error
+    if supervision.start_worker():
+        return supervise(job, command, budget)
+    code = supervision.wait_for_worker()
+    if code >= 0:
+        return code
+    # The worker knew the command's process group. Without that, nobody can be sure that the directory is unused.
+    stopped = job.stop()
+    say(f"kept {job.scratch}, because the process that watched the command was killed by signal {-code}"
+        + ("" if stopped else ", and something the command started could not be stopped"))
+    return 1
+
+
+def supervise(job, command, budget):
+    code, peak, problems = 0, 0, []
+    try:
+        if not supervision.signals and os.getppid() == LAUNCHER:  # otherwise watch says why it never started
+            job.start(command)
+        code, peak = watch(job, budget)
+    except (Failure, OSError) as failure:
+        code = failure.code if isinstance(failure, Failure) else 1
+        problems.append(str(failure))
+    try:
+        if not job.stop():
+            raise Failure(1, f"kept {job.scratch}, because something the command started could not be stopped")
+        peak = max(peak, job.delete())
+    except Failure as failure:
+        code = code or failure.code
+        problems.append(str(failure))
+    for problem in dict.fromkeys(problems):
+        say(problem)
+    if supervision.signals:
+        say(f"stopped by {signal.Signals(supervision.signals[0]).name}")
+        code = 128 + supervision.signals[0]
+    elif peak > budget:
+        say(f"FAIL: over the storage budget of {mib(budget)}. Write less, or raise --max-mib if the job really needs more")
+        code = BUDGET_EXCEEDED
+    say(f"peak scratch use {mib(peak)} of {mib(budget)}")
+    return code
+
+
+def job_state(lock_path):
+    """Whether a job is still alive, which its lock proves, and what it recorded about itself."""
+    try:
+        lock = os.open(lock_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    except OSError:
+        return "unknown", {}
+    if not stat.S_ISREG(os.fstat(lock).st_mode):
+        os.close(lock)
+        return "unknown", {}
+    with open(lock) as file:
+        try:
+            fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            state = "abandoned"
+        except BlockingIOError:
+            state = "active"
+        with suppress(ValueError, OSError):
+            return state, json.load(file)
+    return state, {}
+
+
+def show_status():
+    root = state_root()
+    lines, states = [], set()
+    paths = sorted(path for path in root.iterdir() if JOB_NAME.fullmatch(path.name)) if root.is_dir() else []
+    for path in paths:
+        state, record = job_state(root / f"{path.name}.lock")
+        if path.is_symlink() or not path.is_dir():  # including one that has just ended
+            continue
+        try:
+            size = mib(measure(path))
+        except (Failure, OSError):
+            size = "unknown"
+        states.add(state)
+        about = ""
+        with suppress(KeyError, TypeError, ValueError, OverflowError, OSError):
+            started = time.strftime("%Y-%m-%d %H:%M", time.localtime(record["started"]))
+            about = f"  {record['command']!r} in {record['folder']!r}, process {record['pid']}, budget {mib(record['budget'])}, started {started}"
+        lines.append(f"{state:<9}  {size:>12}  {path}{about}")
+    if "abandoned" in states:
+        lines.append("Abandoned means that no lock is held. A process that closed the files it inherited can still be using the directory. "
+                     "Check for one, and look at what is in there, before deleting anything.")
+    if "unknown" in states:
+        lines.append("An unknown directory has no readable .lock file beside it, so whether anything uses it can't be told.")
+    print("\n".join(lines) or f"No scratch directories in {root}")
+    return 0
+
+
+def positive(text):
+    if not 0 < (number := float(text)) < math.inf:
+        raise argparse.ArgumentTypeError(f"{text} is not a number above 0")
+    return number
+
+
+def parse(argv):
+    command = None
+    if "--" in argv:
+        argv, command = argv[:argv.index("--")], argv[argv.index("--") + 1:]
+    layout = {"formatter_class": argparse.RawDescriptionHelpFormatter, "allow_abbrev": False}
+    parser = argparse.ArgumentParser(prog="skill-scratch", description=__doc__, **layout, epilog=f"""\
+Scratch directories are in {state_root()}. SKILL_SCRATCH_ROOT changes that.
+
+  skill-scratch run --max-mib 500 -- ./render.sh "hero shot"
+  skill-scratch status""")
+    commands = parser.add_subparsers(dest="action", required=True)
+    runner = commands.add_parser("run", help="run a command with a scratch directory of its own", **layout,
+                                 usage="skill-scratch run --max-mib N -- COMMAND [ARGUMENT...]", description="""\
+Runs the command in the current folder, without a shell. SKILL_SCRATCH and TMPDIR name its new, empty scratch directory.
+Put intermediates there and anything worth keeping elsewhere, because the directory is deleted however the command ends.
+Files elsewhere are never touched or counted. Empty the directory if you like, but don't move, delete or replace it. That
+stops the command with an error, and then whatever has its place is left alone.
+
+Some programs ignore TMPDIR, so name SKILL_SCRATCH where you can. On macOS, plain mktemp and mktemp -t do. Use
+mktemp "$SKILL_SCRATCH/name.XXXXXX" instead.
+
+What the command left running is stopped too, so don't start a server you want to keep this way. The exception is a
+process that closed the files it inherited, if it left the command's process group and nothing else in its new group
+still has them open. Stopping detached helpers requires lsof. A second process handles cleanup if the launcher dies.
+
+Checks are periodic and at exit. Large trees take longer between checks, so a fast writer can overshoot.
+Only named files count. Open files without directory entries are invisible to the scan. Nested runs have separate budgets.
+
+Exits with the command's own code, or 128 plus the signal's number if a signal ended it or this, 125 if over budget,
+126 if the command can't be run, 127 if there is no such command, and 1 if the scratch directory couldn't be made, was
+replaced, or couldn't be deleted after the command succeeded. The most space seen in use goes to stderr.""",
+                                 epilog="""\
+  skill-scratch run --max-mib 200 -- sh -c 'ffmpeg -i in.mov "$SKILL_SCRATCH/%04d.png" && ./pick-best "$SKILL_SCRATCH" out.png'""")
+    runner.add_argument("--max-mib", type=positive, required=True, metavar="N", help="stop the command if its scratch directory takes more than N MiB")
+    status = commands.add_parser("status", help="list active and abandoned scratch directories", **layout, description="""\
+Lists each scratch directory with its size, path and what it was made for. Changes nothing.
+
+active     something still uses it: skill-scratch, its command, or anything that command started
+abandoned  none of those hold its lock any more, but it wasn't deleted, for example because its watching process was killed
+unknown    its lock file is missing or unreadable
+
+This comes from a lock that the system releases when its holders end, never from age. It doesn't prove that a directory
+is unused: a process that closed the files it inherited holds no lock.""")
+    options = parser.parse_args(argv)
+    if options.action == "run" and not command:
+        runner.error("put the command and its arguments after --")
+    if options.action == "status" and command is not None:
+        status.error("status takes no command")
+    return options, command
+
+
+def main():
+    sys.stdout.reconfigure(errors="backslashreplace")
+    options, command = parse(sys.argv[1:])
+    try:
+        return show_status() if options.action == "status" else run(command, options.max_mib)
+    except Failure as failure:
+        say(failure)
+        return failure.code
+
+
+if __name__ == "__main__":
+    sys.exit(main())
