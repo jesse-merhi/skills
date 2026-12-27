@@ -1,6 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
-import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync } from "node:fs";
+import { existsSync, mkdtempSync, readFileSync, realpathSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterEach, beforeEach, expect, test } from "vitest";
@@ -33,6 +33,7 @@ test("each run clears its own files and keeps the output linked from scratch, ev
       echo frame > "$TMPDIR/frames/001"
       mkdir output-${code}
       cp "$TMPDIR/frames/001" output-${code}/preview
+      chmod 500 "$TMPDIR/frames"
       ln -s "$PWD/output-${code}" "$SKILL_SCRATCH/output"
       exit ${code}`));
     expect(result.status, result.stderr).toBe(code);
@@ -50,6 +51,7 @@ test("never cleans a different directory moved into the original scratch path", 
     echo keep > original/notes
     mv "$SKILL_SCRATCH" moved
     mv original "$SKILL_SCRATCH"`));
+  expect(result.status, result.stderr).toBe(1);
   expect(readFileSync(path.join(location(), "notes"), "utf8")).toBe("keep\n");
   expect(result.stderr).toContain(location());
 });
@@ -66,33 +68,71 @@ test.each([
   expect(existsSync(path.join(cwd, "finished"))).toBe(false);
 }, 15_000);
 
-test.each(["SIGINT", "SIGKILL"])("status leaves private files alone and reports what survives %s", async signal => {
+const isAlive = pid => {
+  try {
+    process.kill(pid, 0);
+    return true;
+  } catch {
+    return false;
+  }
+};
+const exists = name => existsSync(path.join(cwd, name));
+
+test.each([
+  ["cancelling the launcher", pids => process.kill(pids.launcher, "SIGINT"), false],
+  ["killing the launcher's process group", pids => process.kill(-pids.launcher, "SIGKILL"), false],
+  ["killing the process that watches the command", pids => process.kill(pids.watcher, "SIGKILL"), true],
+])("%s stops the command, and only an unwatched job is left as abandoned", async (_, stop, abandoned) => {
+  // Stops by itself, so that a failure leaves nothing running.
   const child = spawn("python3", [command, ...job(`
     echo draft > "$SKILL_SCRATCH/frame"
-    touch ready
-    read -t 8 release`)], { cwd, env });
+    echo $PPID $$ > pids.new
+    mv pids.new pids
+    for _ in {1..150}; do echo more >> "$SKILL_SCRATCH/log"; sleep 0.1; done`)], { cwd, env, detached: true, stdio: "ignore" });
   const exited = once(child, "exit");
-  const closed = once(child, "close");
-  let scratch;
   try {
-    await expect.poll(() => existsSync(path.join(cwd, "ready")), { timeout: 5000 }).toBe(true);
-    scratch = location();
+    await expect.poll(() => exists("pids"), { timeout: 5000 }).toBe(true);
+    const [watcher, writer] = readFileSync(path.join(cwd, "pids"), "utf8").trim().split(" ").map(Number);
+    const scratch = location();
     expect(scratch.startsWith(env.SKILL_SCRATCH_ROOT + path.sep)).toBe(true);
     expect(statSync(scratch).mode & 0o077).toBe(0);
     expect(run("status").stdout).toMatch(/\bactive\b/iu);
     expect(readFileSync(path.join(scratch, "frame"), "utf8")).toBe("draft\n");
-    expect(child.kill(signal)).toBe(true);
+
+    stop({ launcher: child.pid, watcher });
     await exited;
+    await expect.poll(() => isAlive(writer), { timeout: 10_000 }).toBe(false);
+    if (abandoned) {
+      expect(run("status").stdout).toMatch(/\babandoned\b/iu);
+      expect(readFileSync(path.join(scratch, "frame"), "utf8")).toBe("draft\n");
+    } else {
+      await expect.poll(() => existsSync(scratch), { timeout: 10_000 }).toBe(false);
+    }
   } finally {
-    // A killed wrapper cannot stop its command. Release it before checking status.
-    child.stdin.end();
-    if (!child.killed) child.kill();
-    await closed;
+    child.kill();
+    await exited;
   }
-  if (signal === "SIGKILL") {
-    expect(run("status").stdout).toMatch(/\babandoned\b/iu);
-    expect(readFileSync(path.join(scratch, "frame"), "utf8")).toBe("draft\n");
-  } else {
-    expect(existsSync(scratch)).toBe(false);
-  }
-}, 20_000);
+}, 30_000);
+
+test("stops a detached helper's own children before deleting the files they use", () => {
+  // The helper inherits the lock. Its child doesn't, because Python closes inherited files by default.
+  writeFileSync(path.join(cwd, "worker.py"), `
+import os, signal, time
+def stop(*_):
+    with open("stopped", "w") as file:
+        file.write(str(os.path.exists(os.environ["SKILL_SCRATCH"])))
+    raise SystemExit
+signal.signal(signal.SIGTERM, stop)
+open("ready", "w").close()
+time.sleep(8)`);
+  writeFileSync(path.join(cwd, "helper.py"), `
+import subprocess, sys
+subprocess.run([sys.executable, "worker.py"])`);
+  const result = run(...job(`
+    python3 -c 'import subprocess; subprocess.Popen(["python3", "helper.py"], start_new_session=True, close_fds=False)'
+    for _ in {1..80}; do test -e ready && exit; sleep 0.1; done
+    exit 92`));
+  expect(result.status, result.stderr).toBe(0);
+  expect(readFileSync(path.join(cwd, "stopped"), "utf8")).toBe("True");
+  expect(existsSync(location())).toBe(false);
+}, 15_000);

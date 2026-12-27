@@ -16,6 +16,10 @@ import subprocess
 import sys
 import time
 
+sys.dont_write_bytecode = True  # the skills folder can be read-only, and is source
+sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "cleanup/scripts"))
+import process_supervision as supervision
+
 MIB = 1024 * 1024
 BUDGET_EXCEEDED = 125
 JOB_NAME = re.compile(r"run-[0-9a-f]{8}")
@@ -23,7 +27,7 @@ JOB_NAME = re.compile(r"run-[0-9a-f]{8}")
 NESTED = bool(os.environ.get("GAME_DEV_INSIDE") or os.environ.get("SKILL_SCRATCH"))
 TERM_GRACE = 2 if NESTED else 5
 KILL_GRACE = 3
-received_signals = []
+LAUNCHER = os.getpid()
 
 
 class Failure(Exception):
@@ -44,35 +48,48 @@ def mib(size):
 
 def state_root():
     override = os.environ.get("SKILL_SCRATCH_ROOT")
-    state_home = os.environ.get("XDG_STATE_HOME") or "~/.local/state"
-    return Path(os.path.realpath(override or Path(state_home).expanduser() / "skill-scratch"))
+    # Like game-dev, use a location writable by both Claude and Codex sandboxes.
+    return Path(override).absolute() if override else Path("/tmp/claude") / f"skill-scratch-{os.getuid()}"
 
 
 def prepare_root():
     root = state_root()
     root.mkdir(mode=0o700, parents=True, exist_ok=True)
-    info = root.stat()
-    if info.st_uid != os.getuid() or info.st_mode & stat.S_IWOTH:
-        raise Failure(1, f"{root} must belong to you and not be writable by everyone. Set SKILL_SCRATCH_ROOT to a private directory")
-    return root
+    info = root.lstat()
+    if not stat.S_ISDIR(info.st_mode) or info.st_uid != os.getuid() or info.st_mode & 0o022:
+        raise Failure(1, f"set SKILL_SCRATCH_ROOT to a directory you own and only you can write to, not {root}")
+    return root.resolve()
+
+
+def nested_mount(top):
+    """Linux bind mounts can have the same device number as their parent."""
+    if sys.platform == "linux":
+        # mountinfo escapes these four characters as octal, including in a user's chosen scratch path.
+        prefix = re.sub(r"[\\\t\n ]", lambda m: f"\\{ord(m[0]):03o}", os.path.realpath(top)) + "/"
+        with open("/proc/self/mountinfo", errors="surrogateescape") as table:
+            for line in table:
+                target = line.split(" ", 5)[4]
+                if target.startswith(prefix):
+                    return target
 
 
 def measure(top, unlock=False):
-    """Returns the disk space used under a directory, and any other filesystems mounted there, which it doesn't enter.
+    """Returns disk space used, refusing to cross mounts.
 
     Never follows symlinks. `unlock` makes directories accessible to their owner first, so that they can be deleted."""
     try:
         device = os.lstat(top).st_dev
     except FileNotFoundError:
-        return 0, []
-    size, mounts, linked, pending = 0, [], set(), []
+        return 0
+    if mounted := nested_mount(top):
+        raise Failure(1, f"refusing to cross mount at {mounted}")
+    size, linked, pending = 0, set(), []
 
     def count(path):
         nonlocal size
         info = os.lstat(path)
         if info.st_dev != device:
-            mounts.append(path)
-            return
+            raise Failure(1, f"refusing to cross mount at {path}")
         if stat.S_ISDIR(info.st_mode):
             pending.append(path)
             if unlock and info.st_mode & stat.S_IRWXU != stat.S_IRWXU:
@@ -93,7 +110,7 @@ def measure(top, unlock=False):
                 for entry in entries:
                     with suppress(FileNotFoundError, NotADirectoryError, PermissionError):
                         count(entry.path)
-    return size, mounts
+    return size
 
 
 class Job:
@@ -109,21 +126,22 @@ class Job:
     def __init__(self, root, command, budget):
         name = f"run-{secrets.token_hex(4)}"
         self.scratch, self.lock_path = root / name, root / f"{name}.lock"
-        self.command_lock = os.open(self.lock_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
-        # Read-only, so that lsof can tell the supervisor from what the command started.
+        record_file = os.open(self.lock_path, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
+        # Read-only, so that lsof can tell the launcher and its worker, which share this, from what the command started.
         self.own_lock = os.open(self.lock_path, os.O_RDONLY | os.O_NOFOLLOW)
-        fcntl.flock(self.command_lock, fcntl.LOCK_SH)
         fcntl.flock(self.own_lock, fcntl.LOCK_SH)
         self.process = None
         # Leaves out arguments, which can hold secrets.
         record = {"command": Path(command[0]).name, "folder": os.getcwd(), "pid": os.getpid(), "budget": budget, "started": time.time()}
         try:
-            os.write(self.command_lock, json.dumps(record).encode())
+            os.write(record_file, json.dumps(record).encode())
             self.scratch.mkdir(mode=0o700)
             self.directory = os.open(self.scratch, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
         except OSError:
             self.lock_path.unlink()
             raise
+        finally:
+            os.close(record_file)
 
     def check_unchanged(self):
         for path, original in ((self.scratch, self.directory), (self.lock_path, self.own_lock)):
@@ -135,7 +153,10 @@ class Job:
                 raise Failure(1, f"the command moved, deleted or replaced {path}, so nothing there was deleted")
 
     def start(self, command):
-        os.set_inheritable(self.command_lock, True)
+        # Opened only here, in the worker. A launcher that had this open would look like something the command started.
+        command_lock = os.open(self.lock_path, os.O_WRONLY | os.O_NOFOLLOW)
+        fcntl.flock(command_lock, fcntl.LOCK_SH)
+        os.set_inheritable(command_lock, True)
         env = dict(os.environ, SKILL_SCRATCH=str(self.scratch), TMPDIR=str(self.scratch))
         try:
             # Keeping inherited files open lets an outer game-dev find what this starts.
@@ -145,54 +166,11 @@ class Job:
         except OSError as error:
             raise Failure(126, f"cannot run {command[0]}: {error.strerror}") from error
         finally:
-            os.close(self.command_lock)
-
-    def group_alive(self):
-        with suppress(OSError):
-            os.killpg(self.process.pid, 0)
-            return True
-        return False
-
-    def is_over(self):
-        """Whether the command, its process group and everything else holding its lock are gone."""
-        if self.process.poll() is None or self.group_alive():
-            return False
-        try:
-            fcntl.flock(self.own_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-            return True
-        except BlockingIOError:
-            fcntl.flock(self.own_lock, fcntl.LOCK_SH)  # a failed upgrade can lose the shared lock
-            return False
-
-    def kill_targets(self):
-        """The command's process group, or once that is gone, whatever left the group but still has the lock file open."""
-        if self.group_alive():
-            return {-self.process.pid}
-        lsof = shutil.which("lsof") or "/usr/sbin/lsof"
-        with suppress(OSError, subprocess.TimeoutExpired):
-            listed = subprocess.run([lsof, "-F", "pa", str(self.lock_path)], capture_output=True, text=True, timeout=5).stdout
-            self.check_unchanged()  # or these could be strangers with another file open
-            return {int(pid) for pid, files in re.findall(r"^p(\d+)\n((?:[^p].*\n)*)", listed, re.M)
-                    if re.search("^a[wu]", files, re.M)} - {os.getpid()}
-        return set()
+            os.close(command_lock)
 
     def stop(self):
         """Stops everything the command started, and returns whether that worked."""
-        if not self.process:
-            return True
-        for number, grace in ((signal.SIGTERM, TERM_GRACE), (signal.SIGKILL, KILL_GRACE)):
-            told, deadline = set(), time.monotonic() + grace
-            while not self.is_over() and time.monotonic() < deadline:
-                targets = self.kill_targets()
-                for target in targets - told:
-                    with suppress(OSError):
-                        os.kill(target, number)
-                told |= targets
-                # lsof is too slow to ask again at once.
-                look_again = min(deadline, time.monotonic() + 0.5)
-                while not self.is_over() and time.monotonic() < look_again:
-                    time.sleep(0.02)
-        return self.is_over()
+        return supervision.end_all(self.lock_path, self.own_lock, self.process, TERM_GRACE, KILL_GRACE)
 
     def delete(self):
         """Deletes the scratch directory and its lock file, and returns how much space the directory took."""
@@ -201,9 +179,7 @@ class Job:
         try:
             os.fchmod(self.directory, 0o700)
             os.fchdir(self.directory)
-            size, mounts = measure(".", unlock=True)
-            if mounts:
-                raise Failure(1, f"kept {self.scratch}, because another filesystem is mounted in it at {mounts[0]}")
+            size = measure(".", unlock=True)
             for name in os.listdir("."):
                 if stat.S_ISDIR(os.lstat(name).st_mode):
                     shutil.rmtree(name)
@@ -220,12 +196,14 @@ def watch(job, budget):
     """Waits for the command to end. Returns its exit code and the most space it was seen using."""
     peak, next_check = 0, 0
     while True:
-        if received_signals:
-            return 128 + received_signals[0], peak
+        if supervision.signals:
+            return 128 + supervision.signals[0], peak
+        if os.getppid() != LAUNCHER:
+            raise Failure(1, "stopped, because the skill-scratch that started this job was killed")
         if time.monotonic() >= next_check:
             began = time.monotonic()
             job.check_unchanged()
-            peak = max(peak, measure(job.scratch)[0])
+            peak = max(peak, measure(job.scratch))
             if peak > budget:
                 return BUDGET_EXCEEDED, peak
             # Checking a huge tree without pause would keep a core busy.
@@ -236,20 +214,31 @@ def watch(job, budget):
 
 
 def run(command, max_mib):
-    def remember(number, _):
-        received_signals.append(number)
-
     for number in (signal.SIGINT, signal.SIGTERM, signal.SIGHUP):
         if signal.getsignal(number) != signal.SIG_IGN:  # as nohup sets it
-            signal.signal(number, remember)
+            signal.signal(number, supervision.on_signal)
     budget = max_mib * MIB
     try:
         job = Job(prepare_root(), command, budget)
     except OSError as error:
         raise Failure(1, f"cannot create a scratch directory: {error}. SKILL_SCRATCH_ROOT can point to a writable place") from error
+    if supervision.start_worker():
+        return supervise(job, command, budget)
+    code = supervision.wait_for_worker()
+    if code >= 0:
+        return code
+    # The worker knew the command's process group. Without that, nobody can be sure that the directory is unused.
+    stopped = job.stop()
+    say(f"kept {job.scratch}, because the process that watched the command was killed by signal {-code}"
+        + ("" if stopped else ", and something the command started could not be stopped"))
+    return 1
+
+
+def supervise(job, command, budget):
     code, peak, problems = 0, 0, []
     try:
-        job.start(command)
+        if not supervision.signals and os.getppid() == LAUNCHER:  # otherwise watch says why it never started
+            job.start(command)
         code, peak = watch(job, budget)
     except (Failure, OSError) as failure:
         code = failure.code if isinstance(failure, Failure) else 1
@@ -263,9 +252,9 @@ def run(command, max_mib):
         problems.append(str(failure))
     for problem in dict.fromkeys(problems):
         say(problem)
-    if received_signals:
-        say(f"stopped by {signal.Signals(received_signals[0]).name}")
-        code = 128 + received_signals[0]
+    if supervision.signals:
+        say(f"stopped by {signal.Signals(supervision.signals[0]).name}")
+        code = 128 + supervision.signals[0]
     elif peak > budget:
         say(f"FAIL: over the storage budget of {mib(budget)}. Write less, or raise --max-mib if the job really needs more")
         code = BUDGET_EXCEEDED
@@ -279,13 +268,16 @@ def job_state(lock_path):
         lock = os.open(lock_path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError:
         return "unknown", {}
+    if not stat.S_ISREG(os.fstat(lock).st_mode):
+        os.close(lock)
+        return "unknown", {}
     with open(lock) as file:
         try:
             fcntl.flock(file, fcntl.LOCK_EX | fcntl.LOCK_NB)
             state = "abandoned"
         except BlockingIOError:
             state = "active"
-        with suppress(ValueError):
+        with suppress(ValueError, OSError):
             return state, json.load(file)
     return state, {}
 
@@ -296,15 +288,18 @@ def show_status():
     paths = sorted(path for path in root.iterdir() if JOB_NAME.fullmatch(path.name)) if root.is_dir() else []
     for path in paths:
         state, record = job_state(root / f"{path.name}.lock")
-        size = measure(path)[0]
         if path.is_symlink() or not path.is_dir():  # including one that has just ended
             continue
+        try:
+            size = mib(measure(path))
+        except (Failure, OSError):
+            size = "unknown"
         states.add(state)
         about = ""
-        with suppress(KeyError, TypeError, ValueError):
+        with suppress(KeyError, TypeError, ValueError, OverflowError, OSError):
             started = time.strftime("%Y-%m-%d %H:%M", time.localtime(record["started"]))
             about = f"  {record['command']!r} in {record['folder']!r}, process {record['pid']}, budget {mib(record['budget'])}, started {started}"
-        lines.append(f"{state:<9}  {mib(size):>12}  {path}{about}")
+        lines.append(f"{state:<9}  {size:>12}  {path}{about}")
     if "abandoned" in states:
         lines.append("Abandoned means that no lock is held. A process that closed the files it inherited can still be using the directory. "
                      "Check for one, and look at what is in there, before deleting anything.")
@@ -342,10 +337,11 @@ Some programs ignore TMPDIR, so name SKILL_SCRATCH where you can. On macOS, plai
 mktemp "$SKILL_SCRATCH/name.XXXXXX" instead.
 
 What the command left running is stopped too, so don't start a server you want to keep this way. The exception is a
-process that left the command's process group and closed the files it inherited.
+process that closed the files it inherited, if it left the command's process group and nothing else in its new group
+still has them open. If skill-scratch itself is killed, a second process stops the command and deletes the directory.
 
-The budget is checked several times a second and once more at the end. It isn't a hard quota, so a fast writer can
-briefly go over it before being stopped. The scratch directory of a skill-scratch inside another has its own budget.
+Checks are periodic and at exit. Large directory trees take longer between checks. A fast writer can overshoot
+before being stopped. The scratch directory of a skill-scratch inside another has its own budget.
 
 Exits with the command's own code, or 128 plus the signal's number if a signal ended it or this, 125 if over budget,
 126 if the command can't be run, 127 if there is no such command, and 1 if the scratch directory couldn't be made, was
@@ -357,7 +353,7 @@ replaced, or couldn't be deleted after the command succeeded. The most space see
 Lists each scratch directory with its size, path and what it was made for. Changes nothing.
 
 active     something still uses it: skill-scratch, its command, or anything that command started
-abandoned  none of those hold its lock any more, but it wasn't deleted, for example because skill-scratch was killed
+abandoned  none of those hold its lock any more, but it wasn't deleted, for example because its watching process was killed
 unknown    its lock file is missing or unreadable
 
 This comes from a lock that the system releases when its holders end, never from age. It doesn't prove that a directory

@@ -1,6 +1,6 @@
 ---
 name: cleanup
-description: 'Bound temporary output during a job, clean up verified disposable artifacts and archive the session when asked.'
+description: 'Limit temporary output per job, clean up finished or abandoned work and archive the session when asked.'
 ---
 
 # Cleanup
@@ -16,9 +16,9 @@ skill-scratch status
 
 The command keeps its working directory. Direct disposable output to `$SKILL_SCRATCH` inside the child, which also gets that directory as `TMPDIR`. Only files there count toward the limit. On macOS, plain `mktemp` can ignore `TMPDIR`. Use `mktemp "$SKILL_SCRATCH/name.XXXXXX"`. Checks are periodic, so a burst can overshoot. On an overrun, reduce the batch or stream the output. Keep final files, original inputs and required diagnostics outside scratch from the start. The runner removes its directory even when the command fails.
 
-If the launcher is missing, use `python3` with the absolute path to this skill’s `scripts/skill-scratch`.
+For heavy jobs, put the queue inside the budget, as in `skill-scratch run --max-mib 500 -- game-dev exec -- ./render.sh`. If the launcher is missing, use `python3` with the absolute path to this skill’s `scripts/skill-scratch`.
 
-After an interruption, `skill-scratch status` lists unfinished directories without deleting them. An abandoned job can still have a live child. Check ownership, open files and contents before proposing removal. Never sweep other jobs by age.
+Before handoff or after an interruption, run `skill-scratch status` to check for unfinished jobs from this checkout. It deletes nothing. If you set `SKILL_SCRATCH_ROOT` to use a different directory, use the same setting for both commands. An abandoned job can still have a live child. Check ownership, open files and contents before proposing removal. Never sweep other jobs by age.
 
 ## Retire a checkout
 
