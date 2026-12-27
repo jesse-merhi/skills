@@ -85,7 +85,7 @@ def check_interrupted():
 def end_all(marker, process=None):
     """Stops everything the run started, and returns whether that worked."""
     # A nested supervisor must escalate before the outer one can kill it and strand its children.
-    nested = os.environ.get(INSIDE, "").startswith("inside-")
+    nested = os.environ.get("SKILL_SCRATCH") or os.environ.get(INSIDE, "").startswith("inside-")
     with open(marker, opener=open_lock) as lock:
         ended = supervision.end_all(marker, lock.fileno(), process, term_grace=1 if nested else 3)
     if not ended:
@@ -120,10 +120,9 @@ def supervise(command, work, limit, hear=None, echo=False, env=None):
     writer = threading.Thread(target=pass_on, args=[chunks], daemon=True)
     writer.start()
     with open(marker, "a", opener=open_lock) as held:
-        fcntl.flock(held, fcntl.LOCK_SH)
         streams = {"stdin": subprocess.DEVNULL, "stdout": subprocess.PIPE, "stderr": subprocess.STDOUT} if hear else {}
         check_interrupted()
-        process = subprocess.Popen(command, **streams, env=env, start_new_session=True, pass_fds=[held.fileno()])
+        process = supervision.start_command(command, held.fileno(), env=env, **streams)
     pending, until = b"", time.monotonic() + limit
     broken, last_heard = False, time.monotonic()
 

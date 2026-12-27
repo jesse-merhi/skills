@@ -78,15 +78,18 @@ const isAlive = pid => {
 };
 const exists = name => existsSync(path.join(cwd, name));
 
-test("a queued renderer can clear its outputs without escaping its budget", () => {
+test.each([
+  ["clears its output directory", [], 'find "$SKILL_SCRATCH" -mindepth 1 -delete'],
+  ["ignores termination inside another job", ["run", "--max-mib", "10", "--", command], "trap '' TERM"],
+])("a queued renderer cannot escape its budget when it %s", (_, outer, setup) => {
   env.GAME_DEV_SHARED = path.join(cwd, "queue");
   env.GAME_DEV_PLACES = "1";
   const queue = path.resolve(import.meta.dirname, "../../game-dev/scripts/game-dev");
-  const result = run("run", "--max-mib", "1", "--", queue, "exec", "--", "bash", "-ec", `
+  const result = run(...outer, "run", "--max-mib", "1", "--", queue, "exec", "--", "bash", "-ec", `
     echo "$SKILL_SCRATCH" > location
-    find "$SKILL_SCRATCH" -mindepth 1 -delete
+    ${setup}
     dd if=/dev/urandom of="$SKILL_SCRATCH/frames" bs=65536 count=32
-    sleep 2
+    sleep 5
     touch finished`);
   expect(result.status, result.stderr).toBe(125);
   expect(exists("finished")).toBe(false);

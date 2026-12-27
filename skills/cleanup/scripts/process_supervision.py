@@ -60,6 +60,24 @@ def wait_for_worker(owner=None):
     return os.WEXITSTATUS(status) if os.WIFEXITED(status) else -os.WTERMSIG(status)
 
 
+def start_command(command, marker, env=None, **streams):
+    """Keep outer jobs' locks through nesting, without passing unrelated open files to the command."""
+    def identity(fd):
+        info = os.fstat(fd)
+        return f"{fd}:{info.st_dev}:{info.st_ino}"
+
+    fcntl.flock(marker, fcntl.LOCK_SH)
+    markers = {marker: identity(marker)}
+    # An intermediate program may have closed a marker or reused its descriptor for a different file.
+    for entry in os.environ.get("SKILL_JOB_MARKERS", "").split():
+        with suppress(ValueError, OverflowError, OSError):
+            fd = int(entry.partition(":")[0])
+            if fd > 2 and os.get_inheritable(fd) and entry == identity(fd):
+                markers[fd] = entry
+    child_env = dict(os.environ if env is None else env, SKILL_JOB_MARKERS=" ".join(markers.values()))
+    return subprocess.Popen(command, start_new_session=True, pass_fds=tuple(markers), env=child_env, **streams)
+
+
 def group_alive(group):
     with suppress(OSError):
         os.killpg(group, 0)

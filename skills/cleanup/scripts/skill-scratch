@@ -17,7 +17,7 @@ import sys
 import time
 
 sys.dont_write_bytecode = True  # the skills folder can be read-only, and is source
-sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "cleanup/scripts"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 import process_supervision as supervision
 
 MIB = 1024 * 1024
@@ -155,12 +155,9 @@ class Job:
     def start(self, command):
         # Opened only here, in the worker. A launcher that had this open would look like something the command started.
         command_lock = os.open(self.lock_path, os.O_WRONLY | os.O_NOFOLLOW)
-        fcntl.flock(command_lock, fcntl.LOCK_SH)
-        os.set_inheritable(command_lock, True)
         env = dict(os.environ, SKILL_SCRATCH=str(self.scratch), TMPDIR=str(self.scratch))
         try:
-            # Keeping inherited files open lets an outer game-dev find what this starts.
-            self.process = subprocess.Popen(command, env=env, start_new_session=True, close_fds=False)
+            self.process = supervision.start_command(command, command_lock, env=env)
         except FileNotFoundError as error:
             raise Failure(127, f"there is no command {command[0]}") from error
         except OSError as error:
@@ -338,7 +335,7 @@ mktemp "$SKILL_SCRATCH/name.XXXXXX" instead.
 
 What the command left running is stopped too, so don't start a server you want to keep this way. The exception is a
 process that closed the files it inherited, if it left the command's process group and nothing else in its new group
-still has them open. If skill-scratch itself is killed, a second process stops the command and deletes the directory.
+still has them open. Stopping detached helpers requires lsof. A second process handles cleanup if the launcher dies.
 
 Checks are periodic and at exit. Large trees take longer between checks, so a fast writer can overshoot.
 Only named files count. Open files without directory entries are invisible to the scan. Nested runs have separate budgets.
