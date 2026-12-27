@@ -52,6 +52,7 @@ Before coding or review, use `coding-standards` in **Read expectations** mode. P
 
 ## Implementation design
 
+- When designing, building or reviewing a user-facing feature, start where someone in the intended role would need it. Show how they could discover it without knowing its name and find it again weeks later. Start the prototype or walkthrough from their normal starting point, without shortcuts or coaching.
 - Before broad edits or promising live proof, check that the accounts, tools and devices the work needs are available. Fix safe local blockers. Report shared-host blockers immediately.
 - Capture the baseline before editing when A/B screenshots or video would help.
 - For a UI or behavior defect the user reports, look for the same one elsewhere, fix it in the shared component if possible and say where you looked.

@@ -10,6 +10,7 @@ This summarizes the shared rules in `~/repos/skills/AGENTS.md`, which win where 
 - Check in before merges, dependency changes, breaking changes, temporary stopgaps, destructive work, edits outside the task's repo, paid services, publication, manual CI or posting as the user. "Check-ins" has the exceptions.
 - Make small edits yourself. Before larger implementation, review or delegation, read "Model turns".
 - Before coding, use `coding-standards` and `writing-good-tests`.
+- For user-facing features, show how someone starting from their task would discover the feature without knowing its name and find it again weeks later. See "Implementation design".
 - Before marking a PR ready or merging, get `code-review` on current changes unless the user waives it.
 - Before browser work, read "Browser work in T3 Code" in T3 Code or "Claude Code" elsewhere.
 - Pause for the user at password, passkey, two-factor, CAPTCHA, payment, permission and consent prompts, except those "Sign-ins and prompts" lets you handle on the Mac Studio. On every machine, stop for payments, CAPTCHAs and codes sent to the user's phone.
