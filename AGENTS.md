@@ -116,7 +116,7 @@ Pick the model by type of work, whatever the harness. Reviewed: 2026-12-22.
 - Findings-only reviewers start fresh and report evidence, concerns and limits. No edits, fix management, new captures, publishing or handoffs. The coordinator confirms and prioritizes findings. Skills can't expand assignments.
 - Apply the user's model or effort override in the launcher for that task only, within caps. Report unavailability without substitution.
 - In Codex code mode, batch independent reads with `Promise.allSettled`. Native parallel calls are off there.
-- Use `wait-efficiently` for agents, CI, long commands, delays and T3 PR watches. Stop this thread's watches before results or requests for input.
+- Use `wait-efficiently` for agents, CI, long commands, delays and T3 PR watches. When you hand back, leave the watches on this thread's own open PRs on, so it can deal with conflicts, failures and merges without the user.
 
 ### When unsure
 
@@ -136,7 +136,10 @@ Keep Docker, signed-in browser work, large builds and anything that has to run o
 - Check challenges against evidence. Explain any correction or why the conclusion stands.
 - Define success for open-ended work. Ask before changing the deliverable. Pause only for blockers or required check-ins.
 - Verify the request and corrections. Show proof, unfinished work and blockers. Label polish optional.
-- End each working turn by saying whether it's done, waiting on the user for one named thing, or still running and what will resume it.
+- End each working turn with these three lines, for someone who has forgotten the thread:
+  - `Goal:` what the thread is for.
+  - `Now:` whether it's done, merged or live, or still running and what will resume it.
+  - `Needs you:` the one thing the user must do, or "nothing".
 
 ## Shared resources and cleanup
 
@@ -152,7 +155,7 @@ Keep Docker, signed-in browser work, large builds and anything that has to run o
 - Work on a branch in a dedicated git worktree. Never push agent-authored commits to the default branch.
 - Push, open or update PRs only when the user or an authorized workflow asks. Otherwise show a local checkpoint. Use `pr-proof-pack` after pushing finished work.
 - Keep each story and follow-ups in one PR. Use `gh stack` only for dependent review units.
-- At implementation handoff, suggest `$code-review` once without starting it. Skip if requested, run or waived for current changes.
+- When finished work has an open PR, run `code-review` without waiting to be asked. For finished work without a PR, suggest it once. Skip both if it has run on the current changes or the user waived it.
 - Before marking ready or merging, get `code-review` on current changes unless the user waives it. Check in with findings, fixes, proof and CI.
 - Never bypass merge protections or checks. For GitHub queues, after check-in run `gh pr merge <pr-url> --match-head-commit <reviewed-head>` and verify entry and merge on GitHub.
 - Use only requested review workflows and required lenses. Review bots like OpenClaw `$autoreview` need the user's per-task opt-in.
