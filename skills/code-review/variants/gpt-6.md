@@ -24,7 +24,7 @@ Honor narrower requests and report their limits. Findings-only permits inspectio
 
 Simplify once after implementation. Keep useful refactors and shared code in scope. Drop unrelated rewrites.
 
-Make small edits yourself. When delegating, follow the [implementation handoff](references/codex-implementation.md). For native Codex delegation, use the configured `implementer` role with `spawn_agent` when available.
+Make small edits yourself. When delegating, follow the [implementation handoff](references/codex-implementation.md).
 
 - **Challenge overengineering.** Compare the whole change with the simplest way to meet the requirements. What would break if you removed a layer? Cut options, extension points and fallback paths that no real caller or documented need uses. Keep boundaries that protect a contract or make the flow easier to follow, even with one caller.
 - **Remove waste.** Apply [coding-standards](../coding-standards/SKILL.md) and [writing-good-tests](../writing-good-tests/SKILL.md) to the change and directly affected code, tests and fixtures. Remove accidental generated changes and leftovers from earlier rounds. Check callers before deleting guards, cleanup, error handling, public contracts or tests.
