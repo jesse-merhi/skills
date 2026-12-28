@@ -232,10 +232,11 @@ Independent reviewers assess the result without inheriting implementation ration
 
 | Skill | What it does |
 | --- | --- |
-| [`design`](skills/design/SKILL.md) | The single visible design router; it loads internal production-UI, interaction, motion-review, or explicit-prototype guidance as needed. |
+| [`design`](skills/design/SKILL.md) | Designs and prototypes UI. Ask it to [break UI](skills/design/references/break-ui.md) with realistic data or [fix layout shift](skills/design/references/fix-layout-shift.md) during load and interaction. |
+| [`learn-taste`](skills/learn-taste/SKILL.md) | On request, turns your design feedback into proposed rules and saves the ones you approve. |
 | [`design-critique`](skills/design-critique/SKILL.md) | Challenges a working design from product, visual and usability perspectives. |
 | [`design-technical-diagrams`](skills/design-technical-diagrams/SKILL.md) | Builds and visually validates architecture, lifecycle, sequence, trust-boundary, and decision diagrams. |
-| [`frontend-ui-validation`](skills/frontend-ui-validation/SKILL.md) | The visual gate: Playwright screenshots, overflow and clipping checks, responsive states, console errors. |
+| [`frontend-ui-validation`](skills/frontend-ui-validation/SKILL.md) | Checks rendered spacing, moving targets, responsive states and console errors with screenshots and recordings. |
 | [`game-dev`](skills/game-dev/SKILL.md) | Keeps a game to its owner's decisions, copies real movement, and proves changes on film, with a command that runs and films Godot safely beside other agents. |
 
 ### Communication

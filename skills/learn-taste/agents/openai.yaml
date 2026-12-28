@@ -1,0 +1,7 @@
+interface:
+  display_name: "Learn Taste"
+  short_description: "Turn design feedback into reusable guidance"
+  default_prompt: "Use $learn-taste to propose reusable design rules from my corrections and show where each one belongs."
+
+policy:
+  allow_implicit_invocation: false

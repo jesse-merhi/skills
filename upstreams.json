@@ -62,6 +62,22 @@
       ]
     },
     {
+      "repository": "https://github.com/emilkowalski/skills",
+      "reviewedCommit": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+      "mappings": [
+        {
+          "localSkill": "design",
+          "relationship": "adapted",
+          "upstreamPaths": ["skills/fix-layout-shift", "skills/break-ui"]
+        },
+        {
+          "localSkill": "learn-taste",
+          "relationship": "adapted",
+          "upstreamPaths": ["skills/learn-taste"]
+        }
+      ]
+    },
+    {
       "repository": "https://github.com/steipete/agent-scripts",
       "reviewedCommit": "168f22313cecc5c173421d1b3a8c1911812c0d2a",
       "mappings": [
