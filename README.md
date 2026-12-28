@@ -27,6 +27,8 @@ When editing this repository, consult [MAINTENANCE.md](MAINTENANCE.md) for due u
 
 To check whether an instruction change fixes a recurring agent mistake, use the [agent evals](packages/agent-evals/README.md).
 
+To restart T3 Code threads that a dropped connection stopped, and see in one place what each thread needs from you, run `node packages/thread-keeper/keeper.mjs --help`.
+
 ## Quick start
 
 For a local, disk-backed skill-editing workspace, run `bun run review:skills`.
