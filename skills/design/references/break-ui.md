@@ -9,7 +9,9 @@ Trace the visible values to their source. Check what imports or the API can supp
 Start with ordinary data. Combine relevant pressures that can occur together, then isolate the cause. For example, choose among these cases.
 
 - Try a translated action beside a long name, a short name with a missing optional field, and identifiers that differ only at the end.
-- Vary counts across a digit boundary, include the longest status, and try empty, one and a busy but credible list.
+- Vary counts across a digit boundary, include the longest status and check empty and single-item states.
+- For growing collections, compare a few items with a busy day or a mature account. Try around 200 distinct records if plausible. Keep real page sizes and limits. Include near matches and uneven groups.
+- In a picker, find a late match using what the person knows. In a queue or dashboard, flood one category with routine items and check whether a single urgent exception elsewhere still stands out.
 - Check missing or late images, partial data and a failed response where they change what a person sees.
 
 ## Repeat the task
