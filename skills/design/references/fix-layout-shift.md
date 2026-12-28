@@ -4,7 +4,7 @@ Start with the reported action and its neighbours. For an app-wide audit, map ro
 
 ## Find the first moving frame
 
-Use the project’s existing tools. Replay the same data and viewport before and after a repair. Check a phone and a desktop where supported. For load problems start cold with a slow connection, then revisit warm. For interaction problems try focus, selection, pending, success, error and undo where relevant. Let delayed responses arrive.
+For load problems start cold with a slow connection, then revisit warm. For interaction problems try focus, selection, pending, success, error and undo where relevant. Let delayed responses arrive.
 
 Distinguish requested movement from a jump. Expanding a row moves the following rows. An unrelated toolbar moving sideways, or the same row jumping again when data arrives, needs an explanation.
 
@@ -22,4 +22,4 @@ Work back from the first frame that changed. Inspect what grew, vanished or wrap
 
 For an authorized fix, correct the shared sizing or placement that caused the movement. Preserve focus, announcements and access to the full content. Avoid hiding the page, clipping text or delaying the response to disguise the jump.
 
-Replay the original sequence under matching conditions. Compare the worst frame as well as the final position. Report any remaining jitter, lost targets or blocked checks alongside the paired evidence.
+Replay the same sequence with matching data, viewport and latency after a repair.

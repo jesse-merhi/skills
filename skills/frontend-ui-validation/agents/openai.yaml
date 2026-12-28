@@ -1,4 +1,4 @@
 interface:
   display_name: "Frontend UI Validation"
-  short_description: "Audit rendered UI layout"
+  short_description: "Check rendered spacing and moving controls"
   default_prompt: "Use $frontend-ui-validation to exercise the changed flow with the project’s existing tools. Show what happens during the interaction and after it settles."

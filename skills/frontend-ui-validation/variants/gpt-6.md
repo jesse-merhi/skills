@@ -1,6 +1,6 @@
 ---
 name: frontend-ui-validation
-description: 'Use after changing web or native UI, or when asked to validate it: exercise it, capture screenshots and record layout evidence.'
+description: 'Validate web or native UI after edits or during audits. Check control spacing, layout shifts and moving targets in the rendered flow.'
 ---
 
 # UI validation
@@ -9,21 +9,21 @@ Identify what the user does, what should change and what should stay visible. Ch
 
 ## Control spacing
 
-At normal and narrow widths, compare the gap from each changed control’s outer edge to nearby dividers or borders with the usual inset. Check wrapped rows and keyboard focus. Flag cramped gaps even without clipping. Preserve intentional joins.
+Inspect the affected area and neighbouring controls at normal and narrow widths. Compare gaps from outer control edges to dividers or borders with the usual inset. Try the longest credible content, wrapped rows and keyboard focus. Flag cramped gaps even without clipping. Preserve intentional joins.
+
+## Transitions and intermediate frames
+
+Exercise the affected flow under realistic latency on supported phone and desktop layouts. Include relevant presses, view switches, typing, filtering and warm revisits. For transitions, reported jumps or dynamic changes to labels, counts, loading states or layout, capture video or a frame strip from the initial state through settling. Inspect intermediate frames for brief jumps, blank flashes between loading steps, empty frames before skeletons, collapsing pickers and flicker on return.
+
+Track the trigger and next target against a fixed landmark, even if they settle back. Allow intended movement. Could a tap aimed at the next control’s original position miss or hit a different action mid-transition? Use hit testing or a safe local action. A locator can follow a moving target and cumulative layout shift can miss jumps after input.
+
+For unexpected movement, record the action, largest displacement and where the target settled. Distinguish estimates from measurements. Use [Design](../design/SKILL.md) to diagnose shifts or stress-test crowded content.
 
 ## Web
 
 Use the repository's normal launch workflow and the session's approved browser tools.
 
 Check relevant loading, empty, error, keyboard, scrolling, and narrow-screen states, the console and any supplied design references. Repair source when authorized, not the temporary DOM. For validation-only work, report evidence and recommended repairs without editing.
-
-## Transitions and intermediate frames
-
-Exercise changed interactions under realistic latency on supported phone and desktop layouts. Include relevant presses, view switches, typing, filtering and warm revisits. Capture video or a frame strip from before input through the response and settling. Inspect intermediate frames for brief jumps, blank flashes between loading steps, empty frames before skeletons, collapsing pickers and flicker on return.
-
-Track the trigger and next target against a fixed landmark. Check whether the original tap point would still hit, even mid-transition. Use hit testing or a safe local action. A locator can follow a moving target and cumulative layout shift can miss jumps after input.
-
-For unexpected movement, record the action, largest displacement and where the target settled. Distinguish estimates from measurements. Use [Design](../design/SKILL.md) for unexpected shifts or content that crowds out an action.
 
 For repeatable URL-state captures, use the Playwright helper only if the project already has Playwright and the harness permits it:
 

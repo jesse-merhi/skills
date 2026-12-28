@@ -1,6 +1,6 @@
 ---
 name: design
-description: 'Use to build, prototype, review or stress-test UI, fix layout shifts, assess motion and mobile web behaviour, or learn design preferences on request.'
+description: 'Build, restyle, prototype or stress-test UI, review visual design and motion, fix layout shifts or mobile web issues, or learn design preferences on request.'
 metadata:
   license: Preserve the upstream notice in [LICENSE](LICENSE) when redistributing adapted material.
   sources: |
@@ -24,8 +24,6 @@ metadata:
 
 # Design
 
-For an explicit request to extract or save design preferences, use [Learn taste](references/learn-taste.md). Ordinary feedback applies to the current task.
-
 ## Research before choosing a workflow
 
 Start where the person needs something done. For a new workflow or substantial redesign, study how a mature product handles the hardest interaction. Prefer the working flow or a first-party walkthrough. Cite what changed your decision and where the analogy breaks. Use community examples to find ideas worth testing. Reuse relevant research, respect browsing limits and test assumptions where evidence is missing. For small repairs, follow the local precedent.
@@ -42,7 +40,7 @@ Preserve the product’s visual language unless the brief asks for a new directi
 
 Keep the common task direct. Put controls beside what they change. Separate actions on the current item from navigation to a collection. Keep advanced settings optional and put them at the step they affect. Let people see the result as they edit without entering the same information twice. Keep the main action reachable as content grows.
 
-Show short choices together when people compare them. Keep routine settings visible instead of hiding them behind repeated arrows. Use a compact picker for a familiar value and search for a long list. Keep the selection visible afterwards. Tabs switch views. Give actions a clear button and repeated items consistent controls.
+Show a few choices directly. Keep routine settings visible and grouped. Reserve labelled disclosures for optional details. Use a picker when space is tight and search for long lists. Keep the selection visible afterwards. Tabs switch views. Give actions a clear button and repeated items consistent controls.
 
 Use the surrounding spacing scale to leave room between standalone controls and nearby dividers or borders, including after wrapping.
 
@@ -50,14 +48,15 @@ Build with realistic content and check empty, loading, error and narrow-screen s
 
 Name the action in the person’s words. Cut instructions for familiar controls, repeated facts and routine follow-up from labels. Show the effect directly where possible, such as “Weekly hours 32 → 40”. If a paragraph explains how to use the screen, try changing the layout or control first.
 
-With help closed, can someone predict the result, recognise what happened and recover? Keep the facts that change their decision beside the action, including scope, unusual requirements and errors. “Saved on this device” can matter even when “Saved” adds nothing. Reserve tooltips for short optional details. Use a labelled disclosure only for optional detail people can safely skip. Keep accessible names independent of help and make help usable by keyboard and touch.
+With help closed, can someone predict the result, recognise what happened and recover? Keep the facts that change their decision beside the action, including scope, unusual requirements and errors. “Saved on this device” can matter even when “Saved” adds nothing. Reserve tooltips for short optional details. Keep accessible names independent of help and make help usable by keyboard and touch.
 
 Reviews and requests for suggestions are read-only: report observed problems and ideas, not edits. After UI changes, follow [UI validation](../frontend-ui-validation/SKILL.md) using the project’s checks. [Check the decision](../frontend-ui-validation/SKILL.md#check-the-decision) in the running product for new workflows and substantial changes.
 
 ## References
 
 - For a stress test or when realistic content could obscure information or displace an action, use [Break UI](references/break-ui.md).
-- For jumps, jitter or flicker during loading or interaction, use [Fix layout shift](references/fix-layout-shift.md).
+- For jumps, jitter or flicker, use the [interaction checks](../frontend-ui-validation/SKILL.md#transitions-and-intermediate-frames) even during diagnosis, then [trace the cause](references/fix-layout-shift.md).
+- Only when explicitly asked to turn feedback into reusable guidance, use [Learn taste](references/learn-taste.md) with [Writing for agents](../writing-for-agents/SKILL.md). Ordinary feedback applies to the current task.
 - For layout and visual decisions, use [interface design](references/frontend.md).
 - For web animation and gestures, use [motion](references/motion.md).
 - For mobile websites, PWAs, viewport, keyboard, or touch problems, use [mobile web](references/mobile-web.md).

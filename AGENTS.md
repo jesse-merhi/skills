@@ -58,8 +58,8 @@ Before coding or review, use `coding-standards` in **Read expectations** mode. P
 
 ## Implementation design
 
-- For a new workflow or a substantial interaction or visual change, use [design](skills/design/SKILL.md) to research the interaction before choosing a direction. Use [design-critique](skills/design-critique/SKILL.md) on the working design before handoff. Simple repairs can reuse the established pattern.
-- Use `design` for layout problems, UI stress tests and explicit requests to learn design preferences. After UI changes, the implementer uses [frontend-ui-validation](skills/frontend-ui-validation/SKILL.md).
+- Use [design](skills/design/SKILL.md) for workflows, control choices, layout issues, UI stress tests and explicit requests to learn design preferences. For new workflows or substantial UI changes, research the interaction first and use [design-critique](skills/design-critique/SKILL.md) before handoff. Simple repairs can reuse existing patterns.
+- Use [frontend-ui-validation](skills/frontend-ui-validation/SKILL.md) for UI audits and after UI edits. Reviewers reuse the implementer’s evidence.
 - When designing, building or reviewing a user-facing feature, start where someone in the intended role would need it. Show how they could discover it without knowing its name and find it again weeks later. Start the prototype or walkthrough from their normal starting point, without shortcuts or coaching.
 - Before broad edits or promising live proof, check that the accounts, tools and devices the work needs are available. Fix safe local blockers. Report shared-host blockers immediately.
 - Capture the baseline before editing when A/B screenshots or video would help.
@@ -166,4 +166,4 @@ Use T3's `preview_*` for public browsing, shopping and forms, even if the user w
 
 ## Claude Code
 
-Outside T3, use Claude Chrome with the [Sign-ins and prompts](#sign-ins-and-prompts) rules and this [guide](browser-work.md#claude-code-outside-t3-code). If unavailable, report the blocker. Don't install another browser harness, change authentication or bypass connection consent. Answering a prompt those rules let you handle isn't a bypass. Reviewers and proof-pack authors reuse the implementer’s evidence.
+Outside T3, use Claude Chrome with the [Sign-ins and prompts](#sign-ins-and-prompts) rules and this [guide](browser-work.md#claude-code-outside-t3-code). If unavailable, report the blocker. Don't install another browser harness, change authentication or bypass connection consent. Answering a prompt those rules let you handle isn't a bypass.
