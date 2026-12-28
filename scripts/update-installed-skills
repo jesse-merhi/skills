@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Pull main, then refresh every skill install on this Linux machine that was made from this checkout.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+# Handoffs can start together, so take turns.
+exec 9<.git
+flock 9
+
+[[ "$(git branch --show-current)" == main ]] || { echo "error: $PWD is not on main" >&2; exit 1; }
+git pull --quiet --ff-only
+if [[ "$(git rev-parse HEAD)" != "$(git rev-parse '@{u}')" || -n "$(git status --porcelain)" ]]; then
+  echo "error: $PWD has local changes, so its instructions may not match main" >&2
+  exit 1
+fi
+bun install --frozen-lockfile >/dev/null
+
+refresh() {
+  local harness=$1 root=$2 profile
+  local view="$root/.skill-variants/jesse-merhi-skills/.skill-variant-view.json"
+  grep -qsF "\"$PWD/skills\"" "$view" || return 0
+  profile=$(sed -n 's/.*"profile": *"\([^"]*\)".*/\1/p' "$view")
+  ./install-skills --harness "$harness" --model "$profile" --root "$root" --json >/dev/null
+  echo "refreshed $root ($profile)"
+}
+
+refresh claude "$HOME/.claude"
+refresh claude "$HOME/.claude_personal"
+refresh codex "$HOME/.codex"
+refresh antigravity "$HOME/.gemini/config"
+echo "skills at $(git rev-parse --short HEAD)"
