@@ -60,7 +60,7 @@ Reviews and requests for suggestions are read-only: report observed problems and
 
 ## References
 
-- For a requested stress test or when content crowds controls or hides information, use [Break UI](references/break-ui.md).
+- When designing or changing a collection that can grow, [stress-test the task](references/break-ui.md) at realistic volume. Also use this check on request or when content crowds controls or hides information.
 - For jumps, jitter or flicker, use the [interaction checks](../frontend-ui-validation/SKILL.md#transitions-and-intermediate-frames) even during diagnosis, then [trace the cause](references/fix-layout-shift.md).
 - Only when explicitly asked to turn feedback into reusable guidance, use [Learn taste](references/learn-taste.md) with [Writing for agents](../writing-for-agents/SKILL.md). Ordinary feedback applies to the current task.
 - For layout and visual decisions, use [interface design](references/frontend.md).

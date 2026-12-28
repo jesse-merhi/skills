@@ -13,9 +13,11 @@ For audits and edits affecting layout, content or control states, inspect the af
 
 On a phone, check that familiar actions fit without redundant text and that icon buttons have clear accessible names and easy tap targets.
 
-## Record lists
+## Collections that can grow
 
-For each growing list, including in prototypes, use enough records for two pages. Confirm the rows change, then filter from page two for a match found only on page one. Verify the results start on the first page and clearing the filter restores the full set.
+In the rendered UI, including prototypes, repeat the main task with a few items and a realistically busy set. Use about 200 varied records when plausible, keeping normal page sizes. On a narrow screen, can someone find the right item among similar matches deep in a list and act without scanning every row? In queues and dashboards, check that routine items cannot bury urgent work or push other tasks out of reach. Report the volume tried and where the task slowed or failed.
+
+For paginated lists, supply enough records for two pages and verify the rows change. From page two, filter for a match unique to page one. Check that results restart on page one and clearing restores the full set.
 
 ## Transitions and intermediate frames
 
