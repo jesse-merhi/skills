@@ -105,7 +105,6 @@ Pick the model by type of work, whatever the harness. Reviewed: 2026-12-22.
 - If you see a newer model or contender than the table's, tell the user once that routing is due for [review](MAINTENANCE.md#model-routing). Keep the table until they agree.
 - Run every role at `high`. Cap Astra at `xhigh`, others at `high`, including briefs, skills and workers. Never use `max`, `ultra` or `ultrathink`. Keep fast mode (`fastMode`, `priority`, `ultrafast`, `/fast`) off unless the user requests it for this task.
 - Run independent parts in parallel with subagents, started together. Give each implementer its own files or worktree. Keep tightly coupled work with one agent. Workers and implementers never delegate.
-- When Opus should build a change bigger than a small edit, use [lean-build](skills/lean-build/SKILL.md) instead of building it in this conversation.
 - In every harness, make small edits yourself. Delegate long, hard or parallel work, and anything bigger than a small edit that the table gives another model.
 - Before launching a model, read the [implementation handoff](skills/code-review/references/codex-implementation.md) for edits or [reviewer dispatch](skills/code-review/references/reviewer-dispatch.md) for reviews, advice and other T3 delegation. Before any Codex delegation, including investigation and validation, verify ChatGPT sign-in. In T3, set `runtimeMode: "auto"` only for Codex launches and delegations from `full-access`. Ask before using an API key.
 - The coordinator owns integration, independent verification and delivery.
