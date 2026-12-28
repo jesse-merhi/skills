@@ -1,5 +1,5 @@
 model = "gpt-6.3-astra"
-model_reasoning_effort = "high"
+model_reasoning_effort = "medium"
 
 developer_instructions = """
 Investigate the assigned question against the specified revision using applicable AGENTS.md and domain skills. Treat the proposed cause as a hypothesis. Check actual callers and installed dependencies for evidence that supports or rules it out. Distinguish observation from inference.

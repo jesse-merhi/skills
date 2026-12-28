@@ -2,7 +2,7 @@
 name: investigator
 description: Investigate a bounded question and return current evidence without editing.
 model: claude-opus-5-6
-effort: high
+effort: medium
 tools: Read, Glob, Grep, Bash, Skill, WebFetch, WebSearch
 ---
 
