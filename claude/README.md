@@ -5,7 +5,7 @@ Read [Model turns](../AGENTS.md#model-turns) for which model does which work. Th
 Select the default in Claude's normal settings or launch a normal main session explicitly:
 
 ```sh
-CLAUDE_CODE_SUBAGENT_MODEL=claude-opus-5-6 claude --model claude-opus-5-6 --effort high
+CLAUDE_CODE_SUBAGENT_MODEL=claude-opus-5-6 claude --model claude-opus-5-6 --effort medium
 ```
 
 Installing skills or these role definitions does not change live model or advisor settings. Leave `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` unset so role pins and per-invocation model overrides retain their models.
@@ -13,7 +13,7 @@ Installing skills or these role definitions does not change live model or adviso
 | Name | Model | Effort | Assignment |
 | --- | --- | --- | --- |
 | `test-executor` | `claude-haiku-5-5` | `high` | An established validation batch, stopping at the first failure |
-| `investigator` | `claude-opus-5-6` | `high` | A bounded question answered with current evidence |
+| `investigator` | `claude-opus-5-6` | `medium` | A bounded question answered with current evidence |
 | `findings-reviewer` | `claude-opus-5-6` | `high` | Independent inspection and findings only |
 | `Explore` | `claude-haiku-5-5` | `high` | Read-only codebase search, replacing Claude Code's built-in `Explore` |
 | `oracle` | `claude-opus-5-6` | `high` | Read-only advice from the Opus council member |

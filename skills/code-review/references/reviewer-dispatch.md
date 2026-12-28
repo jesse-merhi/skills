@@ -9,7 +9,7 @@ Choose the role by the job. Both need a fresh, read-only session:
 
 Then launch it:
 
-- **T3 Code.** Get the provider and model IDs and the parent `runtimeMode` from `orchestrator_capabilities`. Use `delegate_task` with `role: "review"` for reviews, `"research"` for advice or investigation, or `"test"` for validation. Set `target.providerInstanceId`, `target.model` and high effort in `target.options`:
+- **T3 Code.** Get the provider and model IDs and the parent `runtimeMode` from `orchestrator_capabilities`. Use `delegate_task` with `role: "review"` for reviews, `"research"` for advice or investigation, or `"test"` for validation. Set `target.providerInstanceId`, `target.model` and the effort from `AGENTS.md` (Model turns) in `target.options`. Reviews and advice use `high`. Routine Astra and Opus investigation and validation use `medium`:
   - **Astra:** the Codex provider with `reasoningEffort`. Pass `runtimeMode: "auto"` only when the parent is `full-access`. Omit it for every other provider.
   - **Opus:** the Claude provider with `effort`. The Cursor fallback also uses `effort`.
   - **Neon:** the Antigravity provider with its thinking level. The Cursor fallback uses `reasoning_effort`.

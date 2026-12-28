@@ -26,7 +26,7 @@ Use this format, separating questions with a horizontal rule:
 ➡️ <recommended answer>
 ```
 
-If an environmental fact blocks a question, establish it in the background with `spawn_agent` and `agent_type: "investigator"` while asking independent questions. If unavailable, report it and investigate locally.
+If an environmental fact blocks a question, establish it in the background with `spawn_agent` and `agent_type: "investigator"` (for a different effort, follow the role override in `~/repos/skills/codex/README.md`) while asking independent questions. If unavailable, report it and investigate locally.
 
 Once you've visited every branch and the user has settled all their decisions, summarize the shared understanding, including routine choices and their assumptions. Ask the user to confirm it before acting.
 
