@@ -17,7 +17,7 @@ On a phone, check that familiar actions fit without redundant text and that icon
 
 In the rendered UI, including prototypes, repeat the main task with a few items and a realistically busy set. Use about 200 varied records when plausible, keeping normal page sizes. On a narrow screen, can someone find the right item among similar matches deep in a list and act without scanning every row? In queues and dashboards, check that routine items cannot bury urgent work or push other tasks out of reach. Report the volume tried and where the task slowed or failed.
 
-At phone width, check that outer padding costs no table width and compact rows still leave controls easy to tap.
+At phone width, check the table against its container. Keep the outer margin of a grouping card, let rows reach its inner edges and keep text comfortably inset. Check that compact rows remain easy to tap.
 
 For paginated lists, use at least two pages of data. With normal page sizes, filter before paging or scrolling for a unique match beyond the initial results. Verify only that record appears. Clear the filter and check the full set returns. For numbered pages, also confirm page two differs, then change the filter there and verify results restart on page one.
 
