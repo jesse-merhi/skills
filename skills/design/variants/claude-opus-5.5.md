@@ -42,6 +42,10 @@ Keep the common task direct. Put controls beside what they change. Separate acti
 
 Show a few choices directly, wrapping or stacking them on narrow screens. Keep routine settings visible and grouped. Reserve labelled disclosures for optional details. Use a dropdown for larger sets of familiar values and search for long lists. Keep the selection visible afterwards. Tabs switch views. Give actions a clear button and repeated items consistent controls.
 
+On phones, prefer a familiar icon alone when its context makes the action obvious, such as + beside a collection title. Keep a clear accessible name and a generous tap target. Label ambiguous or consequential actions visibly.
+
+Give tables and record lists useful filters and pagination by default, including inside tabs and in mobile card views. Skip both for small, fixed sets. Filter the whole collection before paging and return to page one when filters change.
+
 Name the action in the person’s words. Cut instructions for familiar controls, repeated facts and routine follow-up from labels. Show the effect directly where possible, such as “Weekly hours 32 → 40”. If a paragraph explains how to use the screen, try changing the layout or control first.
 
 With help closed, can someone predict the result, recognise what happened and recover? Keep the facts that change their decision beside the action, including scope, unusual requirements and errors. “Saved on this device” can matter even when “Saved” adds nothing. Reserve tooltips for short optional details. Keep accessible names independent of help and make help usable by keyboard and touch.

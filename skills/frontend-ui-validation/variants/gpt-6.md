@@ -11,6 +11,12 @@ Identify what the user does, what should change and what should stay visible. Ch
 
 For audits and edits affecting layout, content or control states, inspect the affected area and neighbouring controls at normal and narrow widths. Compare gaps from outer control edges to dividers or borders with the usual inset. Try the longest credible content, wrapped rows and keyboard focus. Flag cramped gaps even without clipping. Preserve intentional joins.
 
+On a phone, check that familiar actions fit without redundant text and that icon buttons have clear accessible names and easy tap targets.
+
+## Record lists
+
+For each growing list, including in prototypes, use enough records for two pages. Confirm the rows change, then filter from page two for a match found only on page one. Verify the results start on the first page and clearing the filter restores the full set.
+
 ## Transitions and intermediate frames
 
 Exercise the affected flow under realistic latency on supported phone and desktop layouts. Include relevant presses, view switches, typing, filtering and warm revisits. For transitions, reported jumps or dynamic changes to labels, counts, loading states or layout, capture video or a frame strip from the initial state through settling. Inspect intermediate frames for brief jumps, blank flashes between loading steps, empty frames before skeletons, collapsing pickers and flicker on return.
