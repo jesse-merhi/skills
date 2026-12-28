@@ -1,6 +1,6 @@
 # Hand off implementation
 
-Read `AGENTS.md` (`Model turns`) first. It decides which edits to delegate and to which model, and it owns fallbacks, effort caps and the fast-mode ban. This page owns the launch settings. Launch at `medium` effort, or at `high` when `AGENTS.md` calls for it. Report the model used, any fallback, or why delegation was unavailable.
+Read `AGENTS.md` (`Model turns`) first. It decides which edits to delegate and to which model, and it owns fallbacks, effort caps and the fast-mode ban. This page owns the launch settings. When `AGENTS.md` calls for `high`, replace `medium` with `high` in the launch settings below. Report the model used, any fallback, or why delegation was unavailable.
 
 Give the implementer the goal, owned files, constraints and acceptance checks. Name the worktree and say that the agent is the implementer and must edit directly without delegating, because it can load the same project instructions as the coordinator. Include relevant shared and sibling packages in scope so the implementer can follow `coding-standards`' `no-redundant-or-duplicated-code` and refactor touched boundaries cleanly. Let it choose the implementation. Inspect the returned diff and independently verify the result. Keep follow-up edits with the same implementer while it stays available, unless they belong to another row or `AGENTS.md` calls for a fresh attempt at `high`. Give a Sonnet or Sol implementer only really basic edits.
 
