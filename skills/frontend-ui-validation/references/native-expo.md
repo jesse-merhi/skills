@@ -1,6 +1,6 @@
 # Native UI checks
 
-The implementation owner launches the app through the repository's mobile workflow and uses Maestro to exercise the changed screen on a simulator or device. Reuse existing flows instead of introducing a second native harness.
+Launch the app through the repository's mobile workflow and use Maestro to exercise the affected screen on a simulator or device. Reuse existing flows instead of introducing a second native harness.
 
 For routine local iOS UI checks, default to [SimSlim](https://github.com/MobAI-App/simslim) when installed and the task owns a disposable simulator. Use the repository's launcher and profile. If you manage the simulator directly, run `simslim on "$UDID" --no-boot` before first boot on iOS 18.5+ and `simslim verify "$UDID"` after boot. Pass `--profile "$PROFILE"` to both when the project supplies one. Never run `simslim watch` or reconfigure a shared or user-selected simulator.
 
@@ -14,7 +14,7 @@ maestro test <flow.yaml>
 
 For Expo Go, open the development link; standalone/development builds use their bundle/package ID. See [Maestro React Native support](https://docs.maestro.dev/get-started/supported-platform/react-native) and [CLI commands](https://docs.maestro.dev/maestro-cli/maestro-cli-commands-and-options), checked 2026-09-05.
 
-Check the actual interaction, keyboard, scrolling, long content, and relevant failure states. Capture the screen and app logs, and record video for changed screen, tab, sheet, or loading transitions so intermediate frames are checked for blank flashes, pop-in, or layout shifts. Use hardware when gesture feel matters.
+Check the actual interaction, keyboard, scrolling, long content, and relevant failure states. Capture the screen and app logs. Follow [interaction checks](../SKILL.md#transitions-and-intermediate-frames), recording video for affected screen, tab, sheet and loading transitions. Use hardware when gesture feel matters.
 
 Keep Maestro/E2E runs manually triggered. Adding tooling or remote builds, uploads, and cloud tests needs separate authorization.
 
