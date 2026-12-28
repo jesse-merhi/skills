@@ -11,7 +11,7 @@ gh event listen --resource https://github.com/<owner>/<repo>/pull/<number> --tim
   --event com.github.pull_request.check_suite.status.changed.v1,com.github.pull_request.head.changed.v1,com.github.pull_request.state.changed.v1
 ```
 
-For a review, comment or merge conflict, add its type from `gh event listen --help`.
+For a review, comment or merge conflict, add its type from `gh event listen --help`. Inline review comments send no comment event and `gh pr view` omits them, so read those with `gh api repos/<owner>/<repo>/pulls/<number>/comments`.
 
 An event says something changed, not that the wait is over. Each check suite sends its own event, commit statuses from outside services send none, and events missed before attaching or while reconnecting are never replayed. Let the PR itself decide:
 
