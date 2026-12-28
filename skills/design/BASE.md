@@ -46,6 +46,8 @@ On phones, prefer a familiar icon alone when its context makes the action obviou
 
 Give tables and record lists useful filters and pagination by default, including inside tabs and in mobile card views. Skip both for small, fixed sets. Filter the whole collection before paging and return to page one when filters change.
 
+On phones, trim excess vertical padding and avoid stacking horizontal insets. Run tables and their mobile rows to the edges of the available space without outer side padding. Keep cell contents readable, respect safe areas and preserve tap targets.
+
 Use the surrounding spacing scale to leave room between standalone controls and nearby dividers or borders, including after wrapping.
 
 Build with realistic content and check empty, loading, error and narrow-screen states. Keep the next target still when labels, counts or pending states change. Reserve room for dynamic controls and chrome. Keep previous valid content or options visible under subtle progress during refresh or lazy loading. Share one delay timer across chained loading steps to avoid blank flashes. Warm a likely next view on intent only when you observe a loading problem there.
