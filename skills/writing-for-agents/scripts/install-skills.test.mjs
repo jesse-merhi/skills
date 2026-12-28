@@ -4,6 +4,7 @@ import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import test from "node:test";
+import { fileURLToPath } from "node:url";
 
 import { installSkills } from "./install-skills.mjs";
 
@@ -313,6 +314,29 @@ test("switches Fable to Opus through stable links without changing other skills 
   assert.equal(result.linksChanged, 0);
   assert.equal(fs.readFileSync(path.join(current.root, "skills", "personal", "SKILL.md"), "utf8"), "my instructions");
   assert.equal(fs.readFileSync(path.join(current.root, "settings.json"), "utf8"), '{"model":"claude-fable-5[1m]"}\n');
+});
+
+test("Claude installs report a missing or different prompt cache lifetime without editing settings", (t) => {
+  const { root, binDir } = fixture(t);
+  const settings = path.join(root, "settings.json");
+  fs.mkdirSync(root);
+  const install = (...options) => {
+    const run = spawnSync(process.execPath, [fileURLToPath(new URL("../../../install-skills", import.meta.url)), "--harness", "claude", "--model", "opus", "--root", root, "--bin-dir", binDir, "--json", ...options], { encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    assert.equal(JSON.parse(run.stdout).settingsNotice, run.stderr.trim() || undefined);
+    return run.stderr;
+  };
+  assert.match(install("--dry-run"), /setting missing: add "promptCacheTtl": "1h"/u);
+  for (const [contents, notice] of [
+    ['{"model":"opus"}', /setting missing: add "promptCacheTtl": "1h"/u],
+    ['{"promptCacheTtl":"5m"}', /is "5m" .* Ask the user before changing it/u],
+    ['{"promptCacheTtl":', /Could not check/u],
+    ['{"promptCacheTtl":"1h"}', /^$/u],
+  ]) {
+    fs.writeFileSync(settings, contents);
+    assert.match(install(), notice);
+    assert.equal(fs.readFileSync(settings, "utf8"), contents);
+  }
 });
 
 for (const { profile, models, futureModel } of [

@@ -152,6 +152,25 @@ is exactly `fable-orchestrator`. Within `~/.claude/agents/`, remove
 Preserve real files, foreign links, other agent selections, and every other
 setting. Skip this step for other harnesses.
 
+### One-hour prompt cache
+
+Every Claude Code install from this repo requires `"promptCacheTtl": "1h"` at the top
+level of `settings.json` in `~/.claude`, or in `CLAUDE_CONFIG_DIR` for each separate
+profile. Conversations here often pause for more than five minutes while agents and
+checks run. With API-key, cloud-provider or usage-credit billing, the default
+five-minute cache expires in those gaps and the whole conversation is processed
+again at a higher price. Subagents keep their own default. See Anthropic's
+[cache lifetime guide](https://code.claude.com/docs/en/prompt-caching#choose-the-ttl-yourself).
+
+- **Missing:** add it and keep every other setting.
+- **Set to anything else:** ask the user before changing it. Do the same if
+  `CLAUDE_CODE_PROMPT_CACHE_TTL=5m` or `FORCE_PROMPT_CACHING_5M=1` is set in the
+  environment or the `env` settings, because both override it.
+- **Claude Code older than 2.1.242:** it ignores the setting. Tell the user to update.
+
+`./install-skills --harness claude` reports a missing or different value on every
+run, including `--dry-run`. It never edits `settings.json`.
+
 ## 4. Configure Codex interaction
 
 For Codex, enable the native structured question UI in Default mode when the
@@ -551,6 +570,8 @@ Report:
 - skills linked
 - selected model profile and whether it was an exact match or fallback
 - retired Claude Code model-routing hooks removed, absent, or skipped
+- Claude Code's one-hour prompt cache already set, added, left at the user's
+  choice, or skipped
 - existing local skills preserved
 - third-party installs run or skipped
 - repo runtime dependencies installed

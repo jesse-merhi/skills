@@ -2,6 +2,7 @@ import { NodeRuntime, NodeServices } from "@effect/platform-node";
 import * as Console from "effect/Console";
 import * as Effect from "effect/Effect";
 import * as Option from "effect/Option";
+import * as Schema from "effect/Schema";
 import { Command, Flag } from "effect/unstable/cli";
 import crypto from "node:crypto";
 import fs from "node:fs";
@@ -38,6 +39,22 @@ function writeCursorRule(rule, instructions) {
   fs.mkdirSync(path.dirname(rule), { recursive: true });
   fs.writeFileSync(path.join(plugin, ".cursor-plugin", "plugin.json"), `${JSON.stringify({ name: path.basename(plugin), description: "Global agent instructions" }, null, 2)}\n`);
   fs.writeFileSync(rule, cursorRuleHeader + instructions);
+}
+
+const decodeClaudeSettings = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({ promptCacheTtl: Schema.optional(Schema.Unknown) })));
+
+// Only reports the setting. Whoever runs the install adds it, because a different value may be the user's choice.
+function promptCacheNotice(harnessRoot) {
+  const file = path.join(harnessRoot, "settings.json");
+  let lifetime;
+  try {
+    lifetime = decodeClaudeSettings(fs.readFileSync(file, "utf8")).promptCacheTtl;
+  } catch (error) {
+    if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) return `Could not check the required "promptCacheTtl": "1h" setting in ${file}: ${error instanceof Error ? error.message : error}`;
+  }
+  if (lifetime === "1h") return undefined;
+  if (lifetime === undefined) return `Required Claude Code setting missing: add "promptCacheTtl": "1h" to ${file}. See "One-hour prompt cache" in INSTALL.md.`;
+  return `Claude Code's "promptCacheTtl" is ${JSON.stringify(lifetime)} in ${file}, but this setup requires "1h". Ask the user before changing it.`;
 }
 
 function withHarnessInstallationLock(harnessRoot, operation) {
@@ -186,7 +203,10 @@ export function runInstaller() {
       sessionId: Option.getOrUndefined(options.session), requireExact: options.requireExact, dryRun: options.dryRun,
       skillNames: options.skills.length === 0 ? undefined : options.skills,
     }));
-    if (options.json) return yield* Console.log(JSON.stringify(result));
+    const settingsNotice = result.harness === "claude" ? promptCacheNotice(result.root) : undefined;
+    // stderr, so scripts that discard the JSON still show it.
+    if (settingsNotice !== undefined) yield* Console.error(settingsNotice);
+    if (options.json) return yield* Console.log(JSON.stringify({ ...result, settingsNotice }));
     yield* Console.log(`${options.dryRun ? "Would install" : "Installed"} ${result.skillCount} skills for ${result.harness}: ${result.profile}\nRoot: ${result.root}`);
     yield* Console.log(`Commands: ${result.commands.length} in ${result.binDir} (${result.commandsChanged} changed, ${result.commandsRetired} retired)`);
     if (!(process.env.PATH ?? "").split(path.delimiter).some(directory => path.resolve(directory) === result.binDir)) yield* Console.log(`Command directory is not on PATH: ${result.binDir}. No shell configuration was changed.`);
