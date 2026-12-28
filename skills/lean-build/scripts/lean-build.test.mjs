@@ -1,22 +1,28 @@
 import assert from "node:assert/strict";
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { once } from "node:events";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
-import { test } from "node:test";
+import { after, describe, it } from "node:test";
+import { setTimeout } from "node:timers/promises";
 
 import { leanBuild, refuseSharedFolder } from "./lean-build.mjs";
+
+const script = path.join(import.meta.dirname, "lean-build.mjs");
 
 // Stands in for Claude Code. Each launch takes the next step of the scenario and records what it was asked.
 const standIn = `#!${process.execPath}
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
-const root = process.env.SCENARIO;
+import path from "node:path";
+const root = path.dirname(process.cwd());
 const steps = JSON.parse(fs.readFileSync(root + "/steps.json", "utf8"));
 const at = fs.readdirSync(root).filter((name) => name.startsWith("asked-")).length;
 const step = steps[at];
-fs.writeFileSync(root + "/asked-" + at + ".json", JSON.stringify({ args: process.argv.slice(2), prompt: fs.readFileSync(0, "utf8"), temporary: spawnSync("/bin/sh", ["-c", '. "$CLAUDE_ENV_FILE"; printf %s "$TMPDIR"'], { encoding: "utf8" }).stdout }));
+fs.writeFileSync(root + "/asked-" + at + ".json", JSON.stringify({ args: process.argv.slice(2), prompt: fs.readFileSync(0, "utf8"), temporary: process.env.SKILL_SCRATCH }));
 if (step.write) fs.writeFileSync("price.js", step.write);
+if (step.run) spawnSync("/bin/sh", ["-c", step.run], { stdio: "ignore" });
 if (step.create) fs.writeFileSync(step.create, "export {};");
 const usage = { input_tokens: 2, cache_read_input_tokens: 1000, cache_creation_input_tokens: 500 };
 const emit = (event) => console.log(JSON.stringify(event));
@@ -28,18 +34,18 @@ emit({ type: "result", subtype: step.stop ?? "success", is_error: step.stop !== 
 
 const taxCheck = "grep -q withTax price.js || { echo 'error: no tax'; exit 1; }";
 
-async function build(t, steps, { maxUsd = 8, findings, checks = [taxCheck], timeoutMs = 20_000 } = {}) {
+const bin = fs.mkdtempSync(path.join(os.tmpdir(), "lean-build-bin-"));
+fs.writeFileSync(path.join(bin, "claude"), standIn, { mode: 0o755 });
+fs.writeFileSync(path.join(bin, "package.json"), '{"type":"module"}');
+process.env.PATH = `${bin}:${process.env.PATH}`;
+after(() => fs.rmSync(bin, { recursive: true }));
+
+/** A repository whose stand-in sessions take these steps. Each test has its own, so they can run together. */
+function setUp(t, steps, { dirty = false } = {}) {
   const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lean build's-")));
-  const { PATH } = process.env;
-  t.after(() => {
-    process.env.PATH = PATH;
-    fs.rmSync(root, { recursive: true });
-  });
+  t.after(() => fs.rmSync(root, { recursive: true }));
   const repo = path.join(root, "repo");
-  fs.mkdirSync(path.join(root, "bin"));
   fs.mkdirSync(repo);
-  fs.writeFileSync(path.join(root, "bin", "claude"), standIn, { mode: 0o755 });
-  fs.writeFileSync(path.join(root, "package.json"), '{"type":"module"}');
   fs.writeFileSync(path.join(root, "steps.json"), JSON.stringify(steps));
   fs.writeFileSync(path.join(root, "brief.md"), "`totalPrice` in `price.js` must include tax.\n");
   fs.writeFileSync(path.join(repo, "price.js"), "export const totalPrice = 1;\n");
@@ -47,71 +53,114 @@ async function build(t, steps, { maxUsd = 8, findings, checks = [taxCheck], time
   git("init", "-q");
   git("add", "-A");
   git("commit", "-qm", "Start");
-  if (findings !== undefined) fs.writeFileSync(path.join(repo, "price.js"), "export const withTax = 1;\n");
-  Object.assign(process.env, { SCENARIO: root, PATH: `${path.join(root, "bin")}:${PATH}` });
-  const report = await leanBuild({ repo, briefFile: path.join(root, "brief.md"), findings, base: "HEAD", checks, out: path.join(root, "out"), model: "test", maxUsd, timeoutMs });
-  const asked = fs.readdirSync(root).filter((name) => name.startsWith("asked-")).sort().map((name) => JSON.parse(fs.readFileSync(path.join(root, name), "utf8")));
-  for (const launch of asked) launch.settings = JSON.parse(fs.readFileSync(launch.args[launch.args.indexOf("--settings") + 1], "utf8"));
-  return { repo, report, asked };
+  if (dirty) fs.writeFileSync(path.join(repo, "price.js"), "export const withTax = 1;\n");
+  return { root, repo, briefFile: path.join(root, "brief.md"), out: path.join(root, "out") };
 }
 
-test("a failed check goes to a fresh session with the brief, the change so far and the failure", async (t) => {
-  const { report, asked } = await build(t, [{ write: "export const totalPrice = 2;\n", usd: 1 }, { write: "export const withTax = 2;\n", say: "added the tax", usd: 1.5 }]);
-  assert.equal(report.status, "checks pass");
-  assert.equal(report.usd, 2.5);
-  assert.equal(report.sessions[0].requests, 2);
-  assert.match(report.summary, /added the tax/u);
-  assert.match(asked[0].prompt, /price\.js:1:export const totalPrice = 1/u);
-  assert.match(asked[1].prompt, /must include tax[\s\S]*\+export const totalPrice = 2[\s\S]*error: no tax/u);
-  assert.ok(!asked[1].args.includes("--resume"));
-});
+async function build(t, steps, { maxUsd = 8, findings, checks = [taxCheck], timeoutMs = 20_000 } = {}) {
+  const { root, repo, briefFile, out } = setUp(t, steps, { dirty: findings !== undefined });
+  const report = await leanBuild({ repo, briefFile, findings, base: "HEAD", checks, out, model: "test", effort: "medium", maxUsd, timeoutMs });
+  const asked = fs.readdirSync(root).filter((name) => name.startsWith("asked-")).sort().map((name) => JSON.parse(fs.readFileSync(path.join(root, name), "utf8")));
+  for (const launch of asked) launch.settings = JSON.parse(fs.readFileSync(launch.args[launch.args.indexOf("--settings") + 1], "utf8"));
+  return { root, repo, report, asked };
+}
 
-test("review findings are fixed in the existing change, which is checked again", async (t) => {
-  const { report, asked } = await build(t, [{ write: "export const withTax = 2;\n", create: "tax.js" }], { findings: "withTax ignores zero-rated items." });
-  assert.equal(report.status, "checks pass");
-  assert.match(fs.readFileSync(report.diffFile, "utf8"), /\+export \{\};/u, "the diff includes files the change adds");
-  assert.match(asked[0].prompt, /\+export const withTax = 1;[\s\S]*ignores zero-rated items/u);
-});
+const built = { write: "export const withTax = 2;\n" };
 
-test("a check that keeps failing or a spent budget never counts as passing", async (t) => {
-  assert.equal((await build(t, [{ write: "export const totalPrice = 2;\n" }, {}, {}, {}])).report.status, "checks failing");
-  const { report } = await build(t, [{ write: "export const totalPrice = 2;\n", usd: 3 }], { maxUsd: 3 });
-  assert.equal(report.status, "checks failing");
-  assert.match(report.stopped, /spending limit/u);
-  assert.equal((await build(t, [{ stop: "error_max_turns" }])).report.status, "stopped");
-  assert.equal((await build(t, [{}], { checks: ["true"] })).report.status, "stopped", "a session that changed nothing");
-  await assert.rejects(build(t, [], { checks: [""] }), /empty/u);
-});
+describe("lean-build", { concurrency: true }, () => {
+  it("a failed check goes to a fresh session with the brief, the change so far and the failure", async (t) => {
+    const { report, asked } = await build(t, [{ write: "export const totalPrice = 2;\n", usd: 1 }, { write: "export const withTax = 2;\n", say: "added the tax", usd: 1.5 }]);
+    assert.equal(report.status, "checks pass");
+    assert.equal(report.usd, 2.5);
+    assert.equal(report.sessions[0].requests, 2);
+    assert.match(report.summary, /added the tax/u);
+    assert.match(asked[0].prompt, /price\.js:1:export const totalPrice = 1/u);
+    assert.match(asked[1].prompt, /must include tax[\s\S]*\+export const totalPrice = 2[\s\S]*error: no tax/u);
+    assert.ok(!asked[1].args.includes("--resume"));
+  });
 
-test("a check stopped at the time limit fails, even if it exits cleanly or leaves a process behind", async (t) => {
-  for (const check of ["trap 'exit 0' TERM; sleep 60 & wait", "sleep 60 & echo ok", "trap '' TERM; while true; do sleep 1; done"]) {
-    // A budget for one session, so the failure isn't sent to a repair.
-    const { report } = await build(t, [{ write: "export const withTax = 2;\n", usd: 1 }], { checks: [check], timeoutMs: 3000, maxUsd: 1 });
-    assert.equal(report.status, "checks failing", check);
-    assert.equal(report.checks[0].timedOut, true);
-  }
-});
+  it("review findings are fixed in the existing change, which is checked again", async (t) => {
+    const { report, asked } = await build(t, [{ write: "export const withTax = 2;\n", create: "tax.js" }], { findings: "withTax ignores zero-rated items." });
+    assert.equal(report.status, "checks pass");
+    assert.match(fs.readFileSync(report.diffFile, "utf8"), /\+export \{\};/u, "the diff includes files the change adds");
+    assert.match(asked[0].prompt, /\+export const withTax = 1;[\s\S]*ignores zero-rated items/u);
+  });
 
-test("a session cut off before it reports its cost isn't counted as free", async (t) => {
-  const { report } = await build(t, [{ vanish: true }]);
-  assert.equal(report.status, "stopped");
-  assert.equal(report.usdIsComplete, false);
-  assert.equal(report.sessions[0].requests, 2);
-});
+  it("a check that keeps failing or a spent budget never counts as passing", async (t) => {
+    assert.equal((await build(t, [{ write: "export const totalPrice = 2;\n" }, {}, {}, {}])).report.status, "checks failing");
+    const { report } = await build(t, [{ write: "export const totalPrice = 2;\n", usd: 3 }], { maxUsd: 3 });
+    assert.equal(report.status, "checks failing");
+    assert.match(report.stopped, /spending limit/u);
+    assert.equal((await build(t, [{ stop: "error_max_turns" }])).report.status, "stopped");
+    assert.equal((await build(t, [{}], { checks: ["true"] })).report.status, "stopped", "a session that changed nothing");
+    await assert.rejects(build(t, [], { checks: [""] }), /empty/u);
+  });
 
-test("each session gets its own temporary folder and can't touch the one other sessions share", async (t) => {
-  const { asked } = await build(t, [{ write: "export const totalPrice = 2;\n" }, { write: "export const withTax = 2;\n" }]);
-  assert.notEqual(asked[0].temporary, asked[1].temporary);
-  for (const { settings, temporary } of asked) {
-    assert.equal(settings.sandbox.enabled, true);
-    assert.equal(settings.sandbox.allowUnsandboxedCommands, false);
-    assert.deepEqual(settings.sandbox.filesystem.allowWrite, [temporary]);
-    const guard = (command) => spawnSync("/bin/sh", ["-c", settings.hooks.PreToolUse.at(-1).hooks[0].command], { input: JSON.stringify({ tool_input: { command } }) }).status;
-    assert.equal(guard(`rm -r /private/tmp/claude-${process.getuid()}/m`), 2);
-    assert.equal(guard(`cd /tmp && rm claude-${process.getuid()}/m`), 2);
-    assert.equal(guard("rm -rf /tmp/*"), 2);
-    assert.equal(guard("rm -r $TMPDIR/m && grep -rn claude-3-5-sonnet src"), 0);
-  }
-  assert.throws(() => refuseSharedFolder("/private/tmp/claude/checkout"), /Move/u);
-  refuseSharedFolder("/private/tmp/claude-other/checkout");
+  it("a check stopped at the time limit fails, even if it exits cleanly or ignores the signal", async (t) => {
+    for (const check of ["trap 'exit 0' TERM; sleep 60 & wait", "trap '' TERM; while true; do sleep 1; done"]) {
+      // A budget for one session, so the failure isn't sent to a repair.
+      const { report } = await build(t, [{ ...built, usd: 1 }], { checks: [check], timeoutMs: 3000, maxUsd: 1 });
+      assert.equal(report.status, "checks failing", check);
+      assert.equal(report.checks[0].timedOut, true);
+    }
+  });
+
+  it("checks count only for the code that is left at the end", async (t) => {
+    const { report } = await build(t, [built], { checks: [taxCheck, "sleep 0.5; echo broken >> price.js"] });
+    assert.equal(report.status, "stopped");
+    assert.match(report.stopped, /kept changing/u);
+    // A session's leftover process would break the code once the checks have passed.
+    const late = await build(t, [{ ...built, run: "(sleep 2; echo broken > price.js) >/dev/null 2>&1 &" }], { checks: [`${taxCheck}; sleep 1`] });
+    assert.equal(late.report.status, "checks pass");
+    await setTimeout(2500);
+    assert.match(fs.readFileSync(path.join(late.repo, "price.js"), "utf8"), /withTax/u);
+  });
+
+  it("stopping the command stops its check and never leaves a passing report", async (t) => {
+    const { root, repo, briefFile, out } = setUp(t, [built]);
+    const check = "trap 'exit 0' TERM; echo $$ > ../pid; (trap '' TERM; while true; do sleep 0.2; date > ../alive; done) >/dev/null 2>&1 & wait";
+    const args = ["--repo", repo, "--brief", briefFile, "--out", out, "--check", check];
+    const child = spawn(process.execPath, [script, ...args], { stdio: "ignore" });
+    while (!fs.existsSync(path.join(root, "alive"))) await setTimeout(50);
+    child.kill("SIGTERM");
+    await setTimeout(200);
+    child.kill("SIGTERM");
+    assert.deepEqual(await once(child, "exit"), [1, null]);
+    assert.equal(JSON.parse(fs.readFileSync(path.join(out, "report.json"), "utf8")).status, "stopped");
+    fs.rmSync(path.join(root, "alive"));
+    await setTimeout(600);
+    assert.ok(!fs.existsSync(path.join(root, "alive")), "nothing the check started is left");
+    assert.match(spawnSync(process.execPath, [script, ...args], { encoding: "utf8" }).stderr, /new output folder/u);
+  });
+
+  it("a session cut off before it reports its cost isn't counted as free", async (t) => {
+    const { report } = await build(t, [{ vanish: true }]);
+    assert.equal(report.status, "stopped");
+    assert.equal(report.usdIsComplete, false);
+    assert.equal(report.sessions[0].requests, 2);
+    const locked = await build(t, [{ ...built, usd: 0.5, run: "mkdir $SKILL_SCRATCH/cache && touch $SKILL_SCRATCH/cache/file && chmod 500 $SKILL_SCRATCH/cache" }]);
+    assert.equal(locked.report.usd, 0.5, "leftover files don't hide what a session cost");
+  });
+
+  it("each session gets its own temporary folder and can't touch the one other sessions share", async (t) => {
+    const { repo, report, asked } = await build(t, [{ write: "export const totalPrice = 2;\n" }, { write: "export const withTax = 2;\n" }]);
+    assert.notEqual(asked[0].temporary, asked[1].temporary);
+    for (const [index, { settings, temporary }] of asked.entries()) {
+      assert.ok(!fs.existsSync(temporary), "the folder is gone afterwards");
+      assert.equal(settings.sandbox.enabled, true);
+      assert.equal(settings.sandbox.allowUnsandboxedCommands, false);
+      assert.deepEqual(settings.sandbox.filesystem.allowWrite, [path.dirname(temporary)]);
+      assert.ok(settings.sandbox.filesystem.denyWrite.includes(path.join(repo, ".git")));
+      const prelude = path.join(path.dirname(report.diffFile), `${report.sessions[index].label}-env.sh`);
+      const { status, stdout } = spawnSync("/bin/sh", ["-c", '. "$1"; echo ran', "sh", prelude], { encoding: "utf8" });
+      assert.deepEqual([status, stdout], [126, ""], "a command outside the sandbox is stopped");
+      const [hook] = settings.hooks.PreToolUse[0].hooks;
+      assert.equal(hook.onFailure, "block");
+      const guard = (command) => spawnSync("/bin/sh", ["-c", hook.command], { input: JSON.stringify({ tool_input: { command } }) }).status;
+      for (const command of ["rm -r /private/tmp/claude/m", 'rm -rf "/tmp/claude-$(id -u)"', "rm -rf /tmp/cl*", "cd /tmp && rm -rf *", "find /tmp -delete", `rm -r claude-${process.getuid()}/m`]) assert.equal(guard(command), 2, command);
+      for (const command of ["rm -r $TMPDIR/m", "ls src/tmp ./tmp ~/tmp", "grep -rn claude-3-5-sonnet src"]) assert.equal(guard(command), 0, command);
+    }
+    assert.throws(() => refuseSharedFolder("/private/tmp/checkout"), /Move/u);
+    refuseSharedFolder("/private/tmpfiles/checkout");
+  });
 });

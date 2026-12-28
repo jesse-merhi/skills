@@ -4,35 +4,33 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
-const decodeJson = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Any));
+const decodeEvent = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Any));
 
 const factsLimit = 9000;
 const diffLimit = 90_000;
 const failureLimit = 7000;
 const maxCheckRepairs = 3;
-const killAfterMs = 5000;
+const storageLimitMib = 8192;
+const superviseScript = path.join(import.meta.dirname, "../../cleanup/scripts/skill-scratch");
+const guardScript = path.join(import.meta.dirname, "guard-shared-tmp.mjs");
 
 const thrift = `Every request you make rereads this whole conversation, so make few requests and keep what they return small.
 - Do several things per request. Read every range you need with one Bash call (sed -n over several files), and make independent edits together.
 - Search for names first, then read only the ranges that matter. Don't print whole large files, logs or lockfiles.
 - Run only the narrowest test that covers your change, with its output cut to the failures. The full checks, including lint and types, run by themselves after you finish and any failure comes back to you, so don't run them. Commands stop after 3 minutes.
 - Delete only files you created in this session. Put scratch files in $TMPDIR, which is yours alone.
-- Don't commit, push, open pull requests, start other agents or contact anyone.`;
+- Don't commit, stash or run anything else that changes git's own data, and don't push, open pull requests, start other agents or contact anyone.`;
 
 const rules = `You are the implementer. Edit this checkout directly. ${thrift}
 Follow the repository's AGENTS.md. Meet the whole brief, including failure cases, ordering between related records and existing behaviour that must stay. Add or extend the tests that would have caught the problem. Refactor what you touch only when it makes the change simpler.
 When it works, read your whole diff once and cut what the brief doesn't need: spare layers, options, duplicated code, leftovers and tests that would never catch a real fault.
 Finish with a short plain summary: what changed, what you decided, and anything in the brief you could not do or verify.`;
 
-const user = process.getuid?.() ?? 0;
-/** Temporary folders every Claude Code session on the machine shares, and which its sandbox always lets commands write to. */
-const sharedFolders = ["/tmp", "/private/tmp"].flatMap((temporary) => [`${temporary}/claude`, `${temporary}/claude-${user}`]);
-const namesSharedFolder = new RegExp(String.raw`/tmp/+(claude(-${user})?(?![\w-])|\*)|\bclaude-${user}(?![\w-])`, "u");
 const isInside = (folder, parent) => folder === parent || folder.startsWith(`${parent}/`);
 
-/** Sessions may not name the shared folders in a command, so a checkout kept there would be unusable. */
+/** Every Claude Code session on the machine keeps files under /tmp, so sessions here may not name it in a command. A checkout there would be unusable. */
 export function refuseSharedFolder(folder) {
-  if (sharedFolders.some((shared) => isInside(folder, shared))) throw new Error(`Move ${folder} out of the temporary folder that Claude Code sessions share.`);
+  if (["/tmp", "/private/tmp"].some((shared) => isInside(folder, shared))) throw new Error(`Move ${folder} out of /tmp, which Claude Code sessions share.`);
 }
 
 const quote = (text) => `'${text.replaceAll("'", String.raw`'\''`)}'`;
@@ -40,7 +38,7 @@ const quote = (text) => `'${text.replaceAll("'", String.raw`'\''`)}'`;
 const clip = (text, limit) => (text.length <= limit ? text : `${text.slice(0, limit / 3)}\n[... ${text.length - limit} characters cut ...]\n${text.slice(-(limit * 2) / 3)}`);
 
 const git = (repo, args, env = {}) => {
-  const result = spawnSync("git", ["-C", repo, ...args], { encoding: "utf8", maxBuffer: 256_000_000, env: { ...process.env, ...env } });
+  const result = spawnSync("git", ["--no-optional-locks", "-C", repo, ...args], { encoding: "utf8", maxBuffer: 256_000_000, env: { ...process.env, ...env } });
   if (result.status !== 0) throw new Error(`git ${args[0]} failed: ${result.stderr.trim()}`);
   return result.stdout;
 };
@@ -48,41 +46,26 @@ const git = (repo, args, env = {}) => {
 const running = new Set();
 let stopping = false;
 
-/** Signals a process and everything it started. */
-function signal(child, name) {
-  try {
-    process.kill(-child.pid, name);
-  } catch (error) {
-    // The group has already ended. macOS reports that as EPERM while its last process is being cleared away.
-    if (error.code !== "ESRCH" && error.code !== "EPERM") throw error;
-  }
-}
-
-/** Runs one process in a group of its own, and stops the whole group at the time limit. */
-function run(command, args, { cwd, env, input = "", timeoutMs, onOutput }) {
+/**
+ * Runs one process under skill-scratch, which gives it a private temporary folder, stops everything it started however it
+ * ends, even detached processes, and then deletes that folder. `code` is 0 only if all of that worked.
+ */
+function run(command, args, { cwd, env = process.env, input = "", timeoutMs, onOutput }) {
   return new Promise((resolve, reject) => {
     if (stopping) throw new Error("The command was stopped.");
-    const child = spawn(command, args, { cwd, env, stdio: ["pipe", "pipe", "pipe"], detached: true });
+    const child = spawn("python3", [superviseScript, "run", "--max-mib", String(storageLimitMib), "--", command, ...args], { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
     running.add(child);
     let timedOut = false;
-    let kill;
     const timer = setTimeout(() => {
       timedOut = true;
-      signal(child, "SIGTERM");
-      kill = setTimeout(() => {
-        signal(child, "SIGKILL");
-        // A process that left the group can still hold the output open.
-        child.stdout.destroy();
-        child.stderr.destroy();
-      }, killAfterMs);
+      child.kill("SIGTERM");
     }, timeoutMs);
     const finish = () => {
       clearTimeout(timer);
-      clearTimeout(kill);
       running.delete(child);
     };
-    child.stdout.on("data", (chunk) => onOutput(chunk, "stdout"));
-    child.stderr.on("data", (chunk) => onOutput(chunk, "stderr"));
+    child.stdout.on("data", (chunk) => onOutput(chunk, "stdout", child));
+    child.stderr.on("data", (chunk) => onOutput(chunk, "stderr", child));
     // A process that exits without reading its input is judged by its exit and output instead.
     child.stdin.on("error", () => undefined);
     child.on("error", (error) => {
@@ -130,72 +113,100 @@ export function usageOf(events) {
   return total;
 }
 
-/** The limits every session runs under. The user's own settings still load as well, because they can carry required security hooks. */
-export function sessionSettings(scratch) {
+/**
+ * The limits every session runs under. The user's own settings still load, because they can carry required security hooks,
+ * so write access that those settings grant remains.
+ */
+export function sessionSettings({ scratchRoot, gitFolder, outsideMark }) {
   return {
-    // Claude Code needs the shared folder for its own bookkeeping, so the sandbox can't block it. Sessions get a private
-    // TMPDIR instead, and this hook refuses any command that names the shared one. It stops mistakes, not an attacker.
-    hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: `${quote(process.execPath)} ${quote(import.meta.filename)} --guard` }] }] },
-    sandbox: { enabled: true, failIfUnavailable: true, autoAllowBashIfSandboxed: true, allowUnsandboxedCommands: false, filesystem: { allowWrite: [scratch] } },
+    disableAllHooks: false,
+    // The sandbox always lets commands write to the temporary folder that sessions share. This hook refuses commands that
+    // name it. It stops mistakes, not an attacker.
+    hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: `${quote(process.execPath)} ${quote(guardScript)}`, onFailure: "block" }] }] },
+    // A worktree's git folder holds every other worktree's branches and stashes too.
+    permissions: { blockWritesOutsideWorkingDirectories: true, deny: [`Edit(/${gitFolder}/**)`] },
+    sandbox: { enabled: true, failIfUnavailable: true, autoAllowBashIfSandboxed: true, allowUnsandboxedCommands: false,
+      filesystem: { disabled: false, allowWrite: [scratchRoot], denyWrite: [gitFolder, outsideMark, "/tmp/claude", "/private/tmp/claude"] } },
   };
 }
 
 async function runSession({ repo, out, label, prompt, model, effort, budget, timeoutMs }) {
-  // Sessions run shell commands unattended. Give each its own temporary folder, because the usual one is shared with
-  // every other session on the machine, and let nothing outside it and the checkout be written.
-  const scratch = fs.realpathSync(fs.mkdtempSync(path.join(out, `${label}-tmp-`)));
-  // The sandbox resets TMPDIR to the shared folder. Claude Code runs this file before each command, after that reset.
+  // Sessions run shell commands unattended. Each gets a temporary folder of its own inside this one.
+  const scratchRoot = path.join(out, `${label}-tmp`);
+  fs.mkdirSync(scratchRoot, { mode: 0o700 });
+  // Claude Code runs this file before each command. It sets TMPDIR again, because the sandbox resets it to the shared folder.
+  // It also stops a command that isn't sandboxed, such as one in the user's `excludedCommands`: only the sandbox prevents writing the mark.
   const prelude = path.join(out, `${label}-env.sh`);
-  fs.writeFileSync(prelude, `export ${["TMPDIR", "CLAUDE_TMPDIR", "CLAUDE_CODE_TMPDIR"].map((name) => `${name}=${quote(scratch)}`).join(" ")} TMPPREFIX=${quote(`${scratch}/zsh`)}\n`);
+  const outsideMark = path.join(out, `${label}-outside-sandbox`);
+  fs.writeFileSync(prelude, `if (: > ${quote(outsideMark)}) 2>/dev/null; then echo "Refused: this command would run outside the sandbox." >&2; exit 126; fi
+export TMPDIR="$SKILL_SCRATCH" CLAUDE_TMPDIR="$SKILL_SCRATCH" CLAUDE_CODE_TMPDIR="$SKILL_SCRATCH" TMPPREFIX="$SKILL_SCRATCH/zsh"
+`);
   const settings = path.join(out, `${label}-settings.json`);
-  fs.writeFileSync(settings, JSON.stringify(sessionSettings(scratch)));
+  const gitFolder = git(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
+  fs.writeFileSync(settings, JSON.stringify(sessionSettings({ scratchRoot, gitFolder, outsideMark })));
   const args = ["-p", "--model", model, "--effort", effort, "--output-format", "stream-json", "--verbose",
     "--strict-mcp-config", "--disable-slash-commands", "--no-chrome", "--permission-mode", "dontAsk",
-    "--append-system-prompt", rules, "--max-budget-usd", budget.toFixed(2), "--settings", settings,
-    // The sandbox covers shell commands only, so limit the editing tools to the same folders.
-    "--tools", "Bash,Read,Edit,Write", "--allowedTools", `Bash,Read,Edit(/${repo}/**),Edit(/${scratch}/**)`];
-  const env = { ...process.env, CLAUDE_ENV_FILE: prelude,
-    // Use the subscription, never an API key that happens to be set.
-    ANTHROPIC_API_KEY: undefined,
+    "--append-system-prompt", rules, "--max-budget-usd", budget.toFixed(2), "--settings", settings, "--add-dir", scratchRoot,
+    // Bash isn't allowed by name: the sandbox approves what runs inside it, and anything else is refused.
+    "--tools", "Bash,Read,Edit,Write", "--allowedTools", `Read,Edit(/${repo}/**),Edit(/${scratchRoot}/**)`];
+  const env = { ...process.env, CLAUDE_ENV_FILE: prelude, SKILL_SCRATCH_ROOT: scratchRoot,
+    // Use the subscription, never a key that happens to be set, and the effort given above.
+    ANTHROPIC_API_KEY: undefined, ANTHROPIC_AUTH_TOKEN: undefined, CLAUDE_CODE_EFFORT_LEVEL: undefined,
     // The 5-minute cache is cheaper to write than the default 1-hour one, but a longer pause means paying for the whole
     // conversation again. So stop any command after 3 minutes and allow none in the background, whose late notices would also replace the summary.
     CLAUDE_CODE_PROMPT_CACHE_TTL: "5m", BASH_MAX_TIMEOUT_MS: "180000", CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
   const log = path.join(out, `${label}.jsonl`);
-  fs.writeFileSync(log, "");
+  const events = [];
+  let unread = "";
   let stderr = "";
+  let paidKey = false;
   const started = Date.now();
-  const { timedOut } = await run("claude", args, { cwd: repo, env, input: prompt, timeoutMs, onOutput: (chunk, stream) => {
-    if (stream === "stdout") fs.appendFileSync(log, chunk);
-    else stderr += chunk;
-  } });
-  const events = fs.readFileSync(log, "utf8").split("\n").flatMap((line) => {
-    try {
-      return line.startsWith("{") ? [decodeJson(line)] : [];
-    } catch {
-      return []; // Stopping a session can cut its last line short.
+  const { code, timedOut } = await run("claude", args, { cwd: repo, env, input: prompt, timeoutMs, onOutput: (chunk, stream, child) => {
+    if (stream === "stderr") {
+      stderr += chunk;
+      return;
     }
-  });
-  fs.rmSync(scratch, { recursive: true, force: true });
+    fs.appendFileSync(log, chunk);
+    const lines = (unread + chunk).split("\n");
+    unread = lines.pop();
+    for (const line of lines) {
+      if (!line.startsWith("{")) continue;
+      const event = decodeEvent(line);
+      if (event._tag === "None") continue;
+      events.push(event.value);
+      if (event.value.subtype === "init" && (event.value.apiKeySource ?? "none") !== "none") {
+        paidKey = true;
+        child.kill("SIGTERM");
+      }
+    }
+  } });
   const result = events.findLast((event) => event.type === "result");
-  const reason = timedOut ? "it hit the time limit" : result ? result.subtype : `it ended without a result: ${clip(stderr.trim(), 600)}`;
-  return { label, ok: !timedOut && result?.subtype === "success" && !result.is_error, reason, text: result?.result ?? "",
+  const finished = result?.subtype === "success" && !result.is_error;
+  const reason = paidKey ? "Claude Code would have used an API key instead of the subscription."
+    : timedOut ? "it hit the time limit"
+    : finished ? `it could not be cleaned up: ${clip(stderr.trim(), 600)}`
+    : result ? result.subtype
+    : `it ended without a result: ${clip(stderr.trim(), 600)}`;
+  return { label, ok: finished && !timedOut && !paidKey && code === 0, reason, text: result?.result ?? "",
     usd: result?.total_cost_usd ?? null, seconds: Math.round((Date.now() - started) / 1000), models: Object.keys(result?.modelUsage ?? {}), ...usageOf(events) };
 }
 
 async function runCheck({ repo, out, command, index, timeoutMs }) {
   const started = Date.now();
   let output = "";
-  const { code, timedOut } = await run("/bin/sh", ["-c", command], { cwd: repo, timeoutMs, onOutput: (chunk) => { output += chunk; } });
-  if (timedOut) output += "\nerror: this check hit the time limit and was stopped, or left a process running\n";
+  // Checks keep the usual temporary folder, where a project can hold caches and queues that its checks share.
+  const temporary = process.env.TMPDIR === undefined ? ["-u", "TMPDIR"] : [`TMPDIR=${process.env.TMPDIR}`];
+  const { code, timedOut } = await run("env", [...temporary, "bash", "-o", "pipefail", "-c", command], { cwd: repo, timeoutMs, onOutput: (chunk) => { output += chunk; } });
+  if (timedOut) output += "\nerror: this check hit the time limit and was stopped\n";
   fs.writeFileSync(path.join(out, `check-${index}.log`), output);
-  return { command, passed: code === 0 && !timedOut, timedOut, seconds: Math.round((Date.now() - started) / 1000), output };
+  return { command, passed: code === 0 && !timedOut && !stopping, timedOut, seconds: Math.round((Date.now() - started) / 1000), output };
 }
 
 /** The part of a failed check worth paying to read: the lines around each error, then the end. */
 export function failureText(output) {
   const lines = output.replace(/\u001B\[[\d;]*m/gu, "").split("\n");
   const keep = new Set();
-  for (const [index, line] of lines.entries()) if (/\b(error|fail(ed|ure)?|expected|received|✗|✘)\b|\(fail\)|error TS/iu.test(line)) for (let near = index - 3; near <= index + 8; near += 1) keep.add(near);
+  for (const [index, line] of lines.entries()) if (/\b(\w*error|fail(ed|ure)?|expected|received)\b|[✗✘✖]/iu.test(line)) for (let near = index - 3; near <= index + 8; near += 1) keep.add(near);
   for (let index = lines.length - 15; index < lines.length; index += 1) keep.add(index);
   return clip([...keep].filter((index) => index >= 0 && index < lines.length).sort((a, b) => a - b).map((index) => lines[index]).join("\n"), failureLimit);
 }
@@ -211,18 +222,39 @@ function diffOf({ repo, base, out }, ...options) {
     fs.utimesSync(index, written, written);
   }
   git(repo, ["add", "-A", "--intent-to-add"], { GIT_INDEX_FILE: index });
-  const diff = git(repo, ["diff", ...options, base], { GIT_INDEX_FILE: index });
+  const diff = git(repo, ["diff", "--no-ext-diff", "--no-textconv", "--no-color", ...options, base], { GIT_INDEX_FILE: index });
   fs.rmSync(index);
   return diff;
 }
 
+/** Runs every check at once and returns the results, which count only if nothing changed the checkout meanwhile. */
+async function runChecks({ checks, change, timeoutMs }) {
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const before = diffOf(change, "--binary");
+    const results = await Promise.all(checks.map((command, index) => runCheck({ ...change, command, index, timeoutMs })));
+    if (diffOf(change, "--binary") === before) return results;
+  }
+  throw new Error("The checkout kept changing while the checks ran, so they prove nothing about the final code. Use checks that don't edit files.");
+}
+
 /** Builds the brief's change, or with `findings` fixes the change already in the checkout, until its checks pass. */
-export async function leanBuild({ repo, briefFile, findings, base, checks, out, model, effort, maxUsd, timeoutMs }) {
+export async function leanBuild({ repo: folder, briefFile, findings, base, checks, out, model, effort, maxUsd, timeoutMs }) {
+  const repo = git(folder, ["rev-parse", "--show-toplevel"]).trim();
   if (checks.length === 0 || checks.some((check) => !check.trim())) throw new Error("Give at least one check, and no empty ones.");
+  if (findings !== undefined && !findings.trim()) throw new Error("The findings file is empty.");
   if (isInside(out, repo)) throw new Error("Put the output folder outside the checkout, or its logs become part of the change.");
   fs.mkdirSync(out, { recursive: true });
+  if (fs.readdirSync(out).length > 0) throw new Error(`Use a new output folder. ${out} holds another run's results.`);
   if (findings === undefined && git(repo, ["status", "--porcelain"]).trim()) throw new Error("Commit or stash the checkout's changes first, so the diff holds only this change.");
   const brief = fs.readFileSync(briefFile, "utf8");
+  const lock = path.resolve(repo, git(repo, ["rev-parse", "--git-path", "lean-build.lock"]).trim());
+  try {
+    fs.writeFileSync(lock, `${process.pid}\n`, { flag: "wx" });
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+    throw new Error(`Another lean-build is using this checkout. If process ${fs.readFileSync(lock, "utf8").trim()} is gone, delete ${lock}.`, { cause: error });
+  }
+  const save = (report) => fs.writeFileSync(path.join(out, "report.json"), JSON.stringify(report, null, 2));
   const change = { repo, base, out };
   const sessions = [];
   // A session that was cut off may not have reported its cost.
@@ -236,41 +268,60 @@ export async function leanBuild({ repo, briefFile, findings, base, checks, out, 
     return done;
   };
   // Fixes start fresh too. Reopening the builder's session after the checks means paying for its whole conversation again.
-  const fix = (label, work) => session({ label, prompt: `# Brief\n${brief}\n\n# Current diff\n${clip(diffOf(change), diffLimit)}\n\n${work}` });
-  const start = () => {
+  const fix = (label, work, options = {}) => session({ ...options, label, prompt: `# Brief\n${brief}\n\n# Current diff\n${clip(diffOf(change), diffLimit)}\n\n${work}` });
+  const start = async () => {
     if (findings !== undefined) return fix("fix", `# Review findings to fix\n${findings}\n\nCheck each finding against the code. Fix the real ones with the smallest change that settles them, and test each fix. In your summary, answer every finding: fixed or rejected, with the evidence.`);
     const facts = gatherFacts(repo, brief);
     fs.writeFileSync(path.join(out, "facts.md"), facts);
-    return session({ label: "build", prompt: `# Brief\n${brief}\n\n# Facts found by searching (a starting point, not a limit)\n${facts}` });
+    const before = diffOf(change, "--binary");
+    const built = await session({ label: "build", prompt: `# Brief\n${brief}\n\n# Facts found by searching (a starting point, not a limit)\n${facts}` });
+    if (diffOf(change, "--binary") === before) throw new Error("The session changed nothing.");
+    return built;
   };
   let checkResults = [];
+  let passed = false;
   let stopped;
   let summary = "";
+  let changed = "";
+  const diffFile = path.join(out, "change.diff");
   try {
+    save({ status: "running" });
     summary = (await start()).text;
-    if (!diffOf(change).trim()) throw new Error("The session changed nothing.");
-    for (let repairs = 0; ; repairs += 1) {
-      checkResults = await Promise.all(checks.map((command, index) => runCheck({ repo, out, command, index, timeoutMs })));
+    for (let repairs = 0; !passed; repairs += 1) {
+      checkResults = [];
+      checkResults = await runChecks({ checks, change, timeoutMs });
       const failed = checkResults.filter((check) => !check.passed);
-      if (failed.length === 0) break;
+      passed = failed.length === 0;
+      if (passed) break;
       if (repairs === maxCheckRepairs) throw new Error(`Checks still fail after ${maxCheckRepairs} repairs.`);
-      const repair = await fix("repair", `# Checks that failed\n${failed.map((check) => `$ ${check.command}\n${failureText(check.output)}`).join("\n\n")}\n\nThe change is built, and only these checks are left. Fix their cause and don't weaken a check. If a failure comes from the machine and not this change, say so and change nothing. Summarize only what you fixed.`);
+      const repair = await fix("repair", `# Checks that failed\n${failed.map((check) => `$ ${check.command}\n${failureText(check.output)}`).join("\n\n")}\n\nThe change is built, and only these checks are left. Fix their cause and don't weaken a check. If a failure comes from the machine and not this change, say so and change nothing. Summarize only what you fixed.`,
+        // AGENTS.md gives a problem that two fixes at medium didn't solve one attempt at high.
+        repairs === maxCheckRepairs - 1 ? { effort: "high" } : {});
       summary += `\n\n${repair.text}`;
     }
   } catch (error) {
     stopped = error.message;
   }
-  const checksPassed = checkResults.length > 0 && checkResults.every((check) => check.passed);
-  const diffFile = path.join(out, "change.diff");
-  fs.writeFileSync(diffFile, diffOf(change));
+  try {
+    fs.writeFileSync(diffFile, diffOf(change));
+    changed = diffOf(change, "--stat=160").trim();
+  } catch (error) {
+    passed = false;
+    stopped ??= error.message;
+  }
+  if (stopping) {
+    passed = false;
+    stopped = "The command was stopped. The checkout may hold a partial change.";
+  }
   const report = {
-    status: checkResults.length > 0 && !checksPassed ? "checks failing" : stopped ? "stopped" : "checks pass",
+    status: passed ? "checks pass" : checkResults.some((check) => !check.passed) && !stopping ? "checks failing" : "stopped",
     stopped, summary, usd: Number(spent().toFixed(2)), usdIsComplete: sessions.every((done) => done.usd !== null),
     checks: checkResults.map(({ output, ...check }) => check),
     sessions: sessions.map(({ text, ...rest }) => rest),
-    changed: diffOf(change, "--stat=160").trim(), diffFile,
+    changed, diffFile,
   };
-  fs.writeFileSync(path.join(out, "report.json"), JSON.stringify(report, null, 2));
+  save(report);
+  fs.rmSync(lock);
   return report;
 }
 
@@ -278,7 +329,9 @@ const help = `lean-build --brief FILE --out DIR --check 'COMMAND' [--check ...] 
            [--repo DIR] [--base REF] [--model ID] [--effort medium] [--max-usd 8] [--timeout-minutes 30]
 Builds one agreed change in a short Claude session, runs your checks and sends failures to a fresh one. Leaves the change uncommitted.
 --findings fixes the review findings in FILE in the change already in the checkout, instead of building.
---timeout-minutes applies to each session and each check. --max-usd covers every session in the run.`;
+--timeout-minutes applies to each session and each check. --max-usd covers every session in the run.
+Checks run in bash with pipefail, all at once and outside the sandbox. They must not edit the checkout.
+SIGTERM or Ctrl-C stops everything the run started. After SIGKILL, a session or check can keep running.`;
 
 const positive = (name, text) => {
   const value = Number(text);
@@ -286,12 +339,7 @@ const positive = (name, text) => {
   return value;
 };
 
-if (import.meta.main && process.argv[2] === "--guard") {
-  if (namesSharedFolder.test(decodeJson(fs.readFileSync(0, "utf8")).tool_input.command)) {
-    console.error("Other sessions keep files in that temporary folder. Use $TMPDIR, which is yours alone.");
-    process.exitCode = 2;
-  }
-} else if (import.meta.main) {
+if (import.meta.main) {
   const { values } = parseArgs({ options: {
     repo: { type: "string", default: process.cwd() }, brief: { type: "string" }, base: { type: "string", default: "HEAD" }, check: { type: "string", multiple: true, default: [] }, out: { type: "string" },
     model: { type: "string", default: "claude-opus-5-6" }, effort: { type: "string", default: "medium" }, "max-usd": { type: "string", default: "8" }, findings: { type: "string" }, "timeout-minutes": { type: "string", default: "30" }, help: { type: "boolean" } } });
@@ -299,22 +347,17 @@ if (import.meta.main && process.argv[2] === "--guard") {
     console.log(help);
     process.exitCode = values.help ? 0 : 2;
   } else {
-    // Sessions and checks run in groups of their own, so they would outlive this command if it were stopped.
-    for (const name of ["SIGINT", "SIGTERM", "SIGHUP"]) process.once(name, () => {
+    // skill-scratch stops each job's processes when it gets the signal. The run then ends by itself and reports that it was stopped.
+    for (const name of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(name, () => {
       stopping = true;
-      for (const child of running) signal(child, "SIGTERM");
-      setTimeout(() => {
-        for (const child of running) signal(child, "SIGKILL");
-        console.error("Stopped. The checkout may hold a partial change.");
-        process.exit(1);
-      }, killAfterMs);
+      for (const child of running) child.kill("SIGTERM");
     });
     const repo = fs.realpathSync(values.repo);
     fs.mkdirSync(values.out, { recursive: true });
     const out = fs.realpathSync(values.out);
     refuseSharedFolder(repo);
     refuseSharedFolder(out);
-    const report = await leanBuild({ repo, briefFile: values.brief, findings: values.findings && fs.readFileSync(values.findings, "utf8"), base: git(repo, ["rev-parse", values.base]).trim(), checks: values.check, out, model: values.model, effort: values.effort,
+    const report = await leanBuild({ repo, briefFile: values.brief, findings: values.findings === undefined ? undefined : fs.readFileSync(values.findings, "utf8"), base: git(repo, ["rev-parse", values.base]).trim(), checks: values.check, out, model: values.model, effort: values.effort,
       maxUsd: positive("max-usd", values["max-usd"]), timeoutMs: positive("timeout-minutes", values["timeout-minutes"]) * 60_000 });
     console.log(JSON.stringify(report, null, 1));
     process.exitCode = report.status === "checks pass" ? 0 : 1;
