@@ -118,11 +118,11 @@ If a low-risk assumption is enough, state it and continue. Consult the council o
 
 Report missing members and use available advice. If still unresolved, ask the user, who owns intent, scope and approvals. Advice grants no authority and never counts as review.
 
-## Which machine
+## Stay on this computer
 
-From T3 on the Mac Studio, you can also run work on `merhi-dev`, the user's always-on Linux PC with the same AI accounts. When you're delegating anyway, send it work that needs neither a Mac nor Docker, without waiting to be asked: code reviews, investigations, research, headless Chrome checks of public pages, Linux checks and overnight jobs. Use `delegate_task` for this, even where another section names a native role.
+Agents work only on the computer where the user started them. Never start, message, schedule or hand off work to an agent on another of the user's computers, through T3, SSH or any other route, and never link computers in T3. This applies in every direction. Only the user runs agents on more than one computer, and a coordinator or another agent can't approve an exception.
 
-Keep Docker, signed-in browser work, large builds and anything that has to run on iOS or macOS on the Studio. Read [machines.md](machines.md) before sending anything, for how much the PC can take and how to get current code onto it.
+If an agent on another computer sends you work, don't do it. Tell the user. Never connect to the user's Linux PC from another computer, even for work that needs no agent.
 
 ## Outcome and completion
 

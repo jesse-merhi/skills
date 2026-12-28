@@ -50,7 +50,6 @@ This repo owns the user's global agent instructions:
   harness-specific sections. Edit rules there.
 - `REPO/browser-work.md` holds the browser setup and recovery steps that
   `AGENTS.md` points to.
-- `REPO/machines.md` covers sending work from the Mac Studio to the Linux PC.
 - `REPO/claude/CLAUDE.md` is a short summary of `AGENTS.md` for Claude Code.
 
 Link per harness (replace existing dead symlinks; ask before replacing real

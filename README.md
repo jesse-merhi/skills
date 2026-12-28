@@ -99,7 +99,6 @@ that points back to it. `AGENTS.md` wins where they differ. See
 [global](INSTALL.md#claude-code-global-instructions) and
 [project instruction loading](INSTALL.md#claude-code-project-instructions).
 [`browser-work.md`](browser-work.md) holds the browser setup and recovery steps.
-[`machines.md`](machines.md) covers sending work from the Mac Studio to the Linux PC.
 
 For link-based installs, your skills directory stays a real directory and every
 repo skill is one symlink into a generated view. Each harness receives a static

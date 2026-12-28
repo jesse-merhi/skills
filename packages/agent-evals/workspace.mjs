@@ -4,7 +4,7 @@ import path from "node:path";
 
 import { discoverSkills, resolveProfile, selectVariant } from "../../skills/writing-for-agents/scripts/materialize-skill-variants.mjs";
 
-const instructionPaths = ["AGENTS.md", "browser-work.md", "machines.md", "claude", "skills"];
+const instructionPaths = ["AGENTS.md", "browser-work.md", "claude", "skills"];
 const harnessPrompt = "packages/agent-evals/harness-prompt.md";
 
 /**
