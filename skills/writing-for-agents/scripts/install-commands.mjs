@@ -16,6 +16,7 @@ export const commandCatalog = [
   ["detect-handoff-surface", "handoff", "detect-handoff-surface", ["bash"]],
   ["game-dev", "game-dev", "game-dev", ["python3"]],
   ["github-verify-rendered-proof", "pr-proof-pack", "github-verify-rendered-proof", ["sh"]],
+  ["lean-build", "lean-build", "lean-build.mjs"],
   ["pr-net-diff", "pr-proof-pack", "pr-net-diff"],
   ["proof-media", "pr-proof-pack", "proof-media"],
   ["proof-publication", "pr-proof-pack", "proof-publication.mjs"],

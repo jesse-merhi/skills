@@ -1,0 +1,4 @@
+interface:
+  display_name: "Lean Build"
+  short_description: "Build an agreed change in a short, cheap session."
+  default_prompt: "Use $lean-build to build the change we agreed, then verify it and get it reviewed."

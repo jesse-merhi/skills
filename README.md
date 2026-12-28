@@ -208,6 +208,7 @@ Independent reviewers assess the result without inheriting implementation ration
 
 | Skill | What it does |
 | --- | --- |
+| [`lean-build`](skills/lean-build/SKILL.md) | Builds an agreed change in one short, fresh session, runs the checks without a model and sends only failures back, so a long conversation never pays for the building. |
 | [`just-do-it`](skills/just-do-it/SKILL.md) | Delivers one well-defined change through review, proof, and CI. |
 | [`code-review`](skills/code-review/SKILL.md) | Simplifies changes, then uses a single reviewer or a three-model council to assess code and affected UI. In UI polish mode, reviewers score changes against a target. Reports fixes, evidence and reviewer confidence. |
 | [`pr-proof-pack`](skills/pr-proof-pack/SKILL.md) | After finished work is pushed to a PR, checks and refreshes reviewer-visible proof, with before/after tables for UI; never on local commits. |
