@@ -1,17 +1,27 @@
 ---
 name: find-wins
-description: 'Find and rank high-impact improvements across recently used repositories and local projects, or investigate repeated agent tool delays. Use for an on-demand audit across projects.'
+description: 'Find, prototype and rank tenfold improvements across recently used repositories and local projects, or investigate repeated agent tool delays. Use for an on-demand hunt for big wins across projects.'
 metadata:
   source: https://x.com/theo/status/2136193752117252340
 ---
 
 # Find wins
 
-Which changes would give the user the most time back, prevent a recurring mistake or fix a serious problem? Bring back evidence they can act on. A tenfold speedup is a hypothesis. A smaller, frequent win can matter more.
+Assume anything is possible, then try it. For each topic, look for the change that makes something ten times faster, cheaper or more reliable, or removes the need for it. Build a working prototype and measure it. A list of safe tidy-ups means the run fell short, however well proven they are.
 
 - `$find-wins` covers all applicable topics below.
 - `$find-wins tools` investigates only agent tool calls. A named topic, project or date range narrows the run.
 - `$find-wins threads` requests a new T3 thread per applicable topic. Combine with a scope, for example `$find-wins threads tools and CI for the last month`.
+
+## Aim for ten times
+
+Start with what the user is trying to get done and what it costs them today. Then ask what it would look like if it were built today for that purpose alone. Could the step disappear, happen before anyone needs it, reuse an earlier answer, or be decided by code instead of a model or a person?
+
+Choose the boldest idea that would still do the whole job and try it before the safe one. Treat today's design, past decisions and "that's how it works" as things to test. A real constraint is one you hit in the prototype or can show in the evidence. Keep safety, privacy and permission limits.
+
+If the first idea gets twofold, find what now takes the rest of the time and go again. When an attempt fails, record what stopped it and try a different approach. Drop below ten times only after at least two different approaches have been built and measured, and say what would have to change to get there.
+
+Be bold about what to try and strict about what you claim. An idea without proof is a reason to run the experiment, not to leave it out.
 
 ## Scope once
 
@@ -31,23 +41,27 @@ For requested new T3 threads, use `t3_thread_launch` in small parallel batches w
 
 Give each worker its topic below, approved project paths, exclusions, time window, evidence rules, current owners and its own place for results. Separate projects with isolation requirements. No recursive launches. Use only authorized accounts and models, no paid API credits. Coordinate heavy jobs so they do not distort one another. Stop only processes this run started and still owns.
 
-Audit only. Permit private scratch output and safe local measurements. No project edits, production access, installs, settings changes, manual CI, external messages, publication, closures, merges or deletion. Carry these limits into every handoff. Handle separately requested fixes under the project's own approval and verification rules.
+Build and run prototypes freely in private copies of the projects, using invented or already authorized data. During the hunt, leave the projects themselves alone: no edits in their checkouts, pushes or PRs. No production access, installs, settings changes, manual CI, external messages, publication, closures, merges or deletion. Carry these limits and the tenfold aim into every handoff.
+
+When the user asks to apply a win, deliver the whole improvement rather than its smallest slice, under the project's own approval and verification rules.
 
 ## Questions for each topic
 
-1. **Tools.** Which waits keep returning? Pair calls and completions by ID. Group by project, operation and outcome. Deduplicate resumed sessions. Merge overlapping intervals within a session, exclude human waits and distinguish queueing, polling, retries and actual work. Report frequency, typical and worst waits and total blocked agent time. Parallel agents' hours can overlap. A poll while a job runs is rarely all recoverable. Check whether a faster command still catches a real failure.
-2. **Compute.** Where do repeated imports, builds or checks redo unchanged work? Compare cold, unchanged and edited inputs. Separate CPU time, peak memory and elapsed time. Check invalidation.
-3. **CI.** What actually delays merge or release? Trace the longest dependent path across comparable runs. Count retries, queue time and runner cost separately. Preserve required gates.
-4. **Runtime.** Replay an earlier complaint through a complete user action. Include repeated use, realistic scale and a failure path. Check whether a faster start moves the wait to the first interaction.
-5. **Feedback.** Which user corrections recur across independent sessions? Find the narrowest shared cause. Propose a sanitized replay with a known failure and an unseen example to check the fix.
-6. **Tests.** Which slow or flaky tests miss real defects or duplicate protection? Identify the failure that must still be caught. Never target a deletion count.
-7. **Cost.** Count requests, database operations, bytes and paid work per outcome at small and large sizes. Claim money saved only with matching usage and prices.
-8. **Code.** Trace suspect duplication, obsolete paths and misleading checks to callers. Try to find a supported case that still needs them. Prioritize concrete bugs.
-9. **Backlog.** Check open PRs and issues for superseding changes, missing fixes and unique work. Recommend a disposition with evidence. Age alone is insufficient.
+1. **Tools.** What would it take for agents to almost never wait? Which waits keep returning? Pair calls and completions by ID. Group by project, operation and outcome. Deduplicate resumed sessions. Merge overlapping intervals within a session, exclude human waits and distinguish queueing, polling, retries and actual work. Report frequency, typical and worst waits and total blocked agent time. Parallel agents' hours can overlap. A poll while a job runs is rarely all recoverable. Check whether a faster command still catches a real failure.
+2. **Compute.** Could every check on a typical edit finish in seconds? Where do repeated imports, builds or checks redo unchanged work? Compare cold, unchanged and edited inputs. Separate CPU time, peak memory and elapsed time. Check invalidation.
+3. **CI.** Could finished work merge within the hour? What actually delays merge or release? Trace the longest dependent path across comparable runs. Count retries, queue time and runner cost separately. Preserve required gates.
+4. **Runtime.** Could every action feel instant? Replay an earlier complaint through a complete user action. Include repeated use, realistic scale and a failure path. Check whether a faster start moves the wait to the first interaction.
+5. **Feedback.** Which user corrections and hand-typed requests recur across independent sessions, and what would make them unnecessary? Find the shared cause. Propose a sanitized replay with a known failure and an unseen example to check the fix.
+6. **Tests.** If someone broke any important rule, would a test notice? Break them in a private copy and see. Which slow or flaky tests miss real defects or duplicate protection? Identify the failure that must still be caught. Never target a deletion count.
+7. **Cost.** What would the same outcome cost if only new work were paid for? Count requests, database operations, bytes and paid work per outcome at small and large sizes. Claim money saved only with matching usage and prices.
+8. **Code.** Which one design change would make a whole class of bugs impossible? Trace suspect duplication, obsolete paths and misleading checks to callers. Try to find a supported case that still needs them. Prioritize concrete bugs.
+9. **Backlog.** Which unfinished idea would change the most if it were finished? Check open PRs and issues for superseding changes, missing fixes and unique work. Recommend a disposition with evidence. Age alone is insufficient.
 10. **History.** Check actual coverage, retention settings, cleanup jobs, duplicate records and disk growth against the desired history window. Flag gaps without changing retention.
 
 ## Return one shortlist
 
 Collect each result in the assignment list. On repeat runs identify what is new, fixed, regressed or still unverified. Verify the leading claims against the underlying evidence. For noisy comparisons use repeated matched runs and show the spread. Check that a faster shortcut completes equivalent work before calling the difference savings. Reject a speedup that skips work, weakens checks or mishandles failures.
 
-Lead with the best three supported opportunities or fewer. Rank by recurring impact, downside, confidence and effort. Count a shared cause once. Show who waits or what breaks, frequency, measured baseline, potential gain, risk, smallest next step and how to prevent recurrence. Label estimates, local results and shipped changes separately. Link proof and summarize covered, skipped and blocked projects and topics. If nothing holds up, say so.
+Lead with up to three big wins, ranked by how much they would change if they work. State separately how sure you are and why. Show what the prototype did before and after, who benefits, how often, what it risks and what it takes to get the whole gain. Label estimates, local results and shipped changes separately. Count a shared cause once.
+
+Then list serious bugs and smaller wins briefly, and the bold attempts that failed with what stopped them. If the leading idea is a trim to today's design, go back and try a replacement before reporting. Link proof and summarize covered, skipped and blocked projects and topics.
