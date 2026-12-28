@@ -5,11 +5,11 @@ description: 'Validate web or native UI after edits or during audits. Check cont
 
 # UI validation
 
-Identify what the user does, what should change and what should stay visible. Check the rendered UI against those expectations. Treat a suggested cause as a hypothesis until the evidence supports it.
+Identify what the user does, what should change and what should stay visible. Check the rendered UI against those expectations. Treat a suggested cause as a hypothesis until the evidence supports it. For validation-only work, report evidence and recommended repairs without editing.
 
 ## Control spacing
 
-Inspect the affected area and neighbouring controls at normal and narrow widths. Compare gaps from outer control edges to dividers or borders with the usual inset. Try the longest credible content, wrapped rows and keyboard focus. Flag cramped gaps even without clipping. Preserve intentional joins.
+For audits and edits affecting layout, content or control states, inspect the affected area and neighbouring controls at normal and narrow widths. Compare gaps from outer control edges to dividers or borders with the usual inset. Try the longest credible content, wrapped rows and keyboard focus. Flag cramped gaps even without clipping. Preserve intentional joins.
 
 ## Transitions and intermediate frames
 
@@ -23,7 +23,7 @@ For unexpected movement, record the action, largest displacement and where the t
 
 Use the repository's normal launch workflow and the session's approved browser tools.
 
-Check relevant loading, empty, error, keyboard, scrolling, and narrow-screen states, the console and any supplied design references. Repair source when authorized, not the temporary DOM. For validation-only work, report evidence and recommended repairs without editing.
+Check relevant loading, empty, error, keyboard, scrolling, and narrow-screen states, the console and any supplied design references. Repair source when authorized, not the temporary DOM.
 
 For repeatable URL-state captures, use the Playwright helper only if the project already has Playwright and the harness permits it:
 
@@ -35,7 +35,7 @@ URL captures alone cannot verify an interaction.
 
 ## Native
 
-Follow [Native checks](references/native-expo.md) for the changed native flow.
+Follow [Native checks](references/native-expo.md) for the affected native flow.
 
 ## Check the decision
 
