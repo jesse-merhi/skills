@@ -6,7 +6,7 @@ Find the smallest realistic input that makes a decision harder or an action unre
 
 Trace the visible values to their source. Check what imports or the API can supply as well as what the form accepts. Where a limit is unknown, use a believable example and label the assumption. Use synthetic data through the normal fixture, mock or input path. Leave the component and its styles intact for the baseline.
 
-Start with ordinary data. Combine the pressures that can occur together, then isolate the one that causes a failure.
+Start with ordinary data. Combine relevant pressures that can occur together, then isolate the cause. For example, choose among these cases.
 
 - Try a translated action beside a long name, a short name with a missing optional field, and identifiers that differ only at the end.
 - Vary counts across a digit boundary, include the longest status, and try empty, one and a busy but credible list.

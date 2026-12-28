@@ -232,8 +232,7 @@ Independent reviewers assess the result without inheriting implementation ration
 
 | Skill | What it does |
 | --- | --- |
-| [`design`](skills/design/SKILL.md) | Designs and prototypes UI. Ask it to [break UI](skills/design/references/break-ui.md) with realistic data or [fix layout shift](skills/design/references/fix-layout-shift.md) during load and interaction. |
-| [`learn-taste`](skills/learn-taste/SKILL.md) | On request, turns your design feedback into proposed rules and saves the ones you approve. |
+| [`design`](skills/design/SKILL.md) | Designs and prototypes UI. Ask it to [stress-test content](skills/design/references/break-ui.md), [fix layout shifts](skills/design/references/fix-layout-shift.md) or [learn from design feedback](skills/design/references/learn-taste.md). |
 | [`design-critique`](skills/design-critique/SKILL.md) | Challenges a working design from product, visual and usability perspectives. |
 | [`design-technical-diagrams`](skills/design-technical-diagrams/SKILL.md) | Builds and visually validates architecture, lifecycle, sequence, trust-boundary, and decision diagrams. |
 | [`frontend-ui-validation`](skills/frontend-ui-validation/SKILL.md) | Checks rendered spacing, moving targets, responsive states and console errors with screenshots and recordings. |

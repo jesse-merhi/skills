@@ -68,12 +68,7 @@
         {
           "localSkill": "design",
           "relationship": "adapted",
-          "upstreamPaths": ["skills/fix-layout-shift", "skills/break-ui"]
-        },
-        {
-          "localSkill": "learn-taste",
-          "relationship": "adapted",
-          "upstreamPaths": ["skills/learn-taste"]
+          "upstreamPaths": ["skills/fix-layout-shift", "skills/break-ui", "skills/learn-taste"]
         }
       ]
     },

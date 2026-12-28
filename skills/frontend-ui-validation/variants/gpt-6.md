@@ -9,7 +9,7 @@ Identify what the user does, what should change and what should stay visible. Ch
 
 ## Control spacing
 
-Inspect each changed group at normal size and its narrowest supported width, including wrapped rows and keyboard focus where available. Compare the visible gap on each side of a standalone button with nearby controls and the container’s usual inset. Measure from the button border to the divider or panel edge. Internal padding doesn’t count. Flag a sliver of space or a clipped focus ring even if nothing overlaps. Exclude intentionally joined edges.
+At normal and narrow widths, compare the gap from each changed control’s outer edge to nearby dividers or borders with the usual inset. Check wrapped rows and keyboard focus. Flag cramped gaps even without clipping. Preserve intentional joins.
 
 ## Web
 
@@ -19,11 +19,11 @@ Check relevant loading, empty, error, keyboard, scrolling, and narrow-screen sta
 
 ## Transitions and intermediate frames
 
-Exercise the changed controls, including menus, dialogs and forms, under realistic latency on phone and desktop where supported. Include presses, view switches, typing or filtering and warm revisits. Capture video or a frame strip from before input through the response and settling. Inspect intermediate frames for brief jumps, blank flashes between loading steps, empty frames before skeletons, collapsing pickers and flicker on return.
+Exercise changed interactions under realistic latency on supported phone and desktop layouts. Include relevant presses, view switches, typing, filtering and warm revisits. Capture video or a frame strip from before input through the response and settling. Inspect intermediate frames for brief jumps, blank flashes between loading steps, empty frames before skeletons, collapsing pickers and flicker on return.
 
-Track the trigger, the next likely target and a stationary landmark. Check their positions throughout, even when the final frame matches the first. Would the original tap point still hit the intended target? Check safely with hit testing or a reversible local action. A locator can follow a moving target. A passing click or zero cumulative layout shift can miss a jump right after input.
+Track the trigger and next target against a fixed landmark. Check whether the original tap point would still hit, even mid-transition. Use hit testing or a safe local action. A locator can follow a moving target and cumulative layout shift can miss jumps after input.
 
-For unexpected movement, record the action, largest displacement and where the target settled. Distinguish estimates from measurements. Use [Design](../design/SKILL.md) to diagnose shifts and stress-test data that changes the layout.
+For unexpected movement, record the action, largest displacement and where the target settled. Distinguish estimates from measurements. Use [Design](../design/SKILL.md) for unexpected shifts or content that crowds out an action.
 
 For repeatable URL-state captures, use the Playwright helper only if the project already has Playwright and the harness permits it:
 

@@ -1,6 +1,6 @@
 ---
 name: design
-description: 'Use when building or restyling screens or components, prototyping design alternatives, stress-testing UI with real data, fixing layout shifts or reviewing visual design, motion or mobile-web behaviour.'
+description: 'Use to build, prototype, review or stress-test UI, fix layout shifts, assess motion and mobile web behaviour, or learn design preferences on request.'
 metadata:
   license: Preserve the upstream notice in [LICENSE](LICENSE) when redistributing adapted material.
   sources: |
@@ -16,12 +16,15 @@ metadata:
     - adapted from [skills/animate-expo](https://github.com/emilkowalski/skills/tree/64eb3deb9a5fbfa041faf783e0bc3fd635872e9c/skills/animate-expo) — native motion guidance.
     - adapted from [skills/fix-layout-shift](https://github.com/emilkowalski/skills/tree/3ee2f065beba5b627beba0217d79d17b9c2a8423/skills/fix-layout-shift) — diagnosis and replay with existing tools.
     - adapted from [skills/break-ui](https://github.com/emilkowalski/skills/tree/3ee2f065beba5b627beba0217d79d17b9c2a8423/skills/break-ui) — stress cases using existing fixtures.
+    - adapted from [skills/learn-taste](https://github.com/emilkowalski/skills/tree/3ee2f065beba5b627beba0217d79d17b9c2a8423/skills/learn-taste) — user-requested guidance only.
     - Control choices informed by IBM Carbon’s [dropdown](https://www.carbondesignsystem.com/building-blocks/core/components/dropdown/guidelines) and [tooltip](https://www.carbondesignsystem.com/building-blocks/core/components/tooltip/guidelines) guidance.
     - Interface copy informed by [GOV.UK](https://www.gov.uk/service-manual/design/writing-for-user-interfaces) and [Nielsen Norman Group](https://www.nngroup.com/articles/tooltip-guidelines/).
     - Informed by [Anthropic frontend-design](https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md), researched 2026-09-05; not an installed dependency.
 ---
 
 # Design
+
+For an explicit request to extract or save design preferences, use [Learn taste](references/learn-taste.md). Ordinary feedback applies to the current task.
 
 ## Research before choosing a workflow
 
@@ -39,7 +42,7 @@ Preserve the product’s visual language unless the brief asks for a new directi
 
 Keep the common task direct. Put controls beside what they change. Separate actions on the current item from navigation to a collection. Keep advanced settings optional and put them at the step they affect. Let people see the result as they edit without entering the same information twice. Keep the main action reachable as content grows.
 
-Show short choices together. Keep routine settings visible and grouped. Avoid stacks of collapsed rows with arrows that make people open each one to discover their options. Use a compact picker for a familiar value and search for a long list. Keep the selection visible afterwards. Tabs switch views. Give actions a clear button and repeated items consistent controls.
+Show short choices together when people compare them. Keep routine settings visible instead of hiding them behind repeated arrows. Use a compact picker for a familiar value and search for a long list. Keep the selection visible afterwards. Tabs switch views. Give actions a clear button and repeated items consistent controls.
 
 Name the action in the person’s words. Cut instructions for familiar controls, repeated facts and routine follow-up from labels. Show the effect directly where possible, such as “Weekly hours 32 → 40”. If a paragraph explains how to use the screen, try changing the layout or control first.
 
@@ -47,15 +50,15 @@ With help closed, can someone predict the result, recognise what happened and re
 
 When neither the product nor the brief sets a visual direction, avoid these stock defaults: a cream or off-white background, italic accent words in headlines, numbered "01/02/03" section labels, monospace labels, and pill-shaped buttons. When implementing, check the first render: list your other style choices and where each came from, and replace any that are stock rather than drawn from the product or its subject.
 
-Leave visible space between a standalone control’s outer edge and nearby rules or container borders. Use the surrounding row or toolbar’s spacing scale. Give the parent enough padding for the tallest control and its focus ring, even after wrapping. Preserve intentional joins within a segmented control.
+Use the surrounding spacing scale to leave room between standalone controls and nearby dividers or borders, including after wrapping.
 
 Build with realistic content and check empty, loading, error and narrow-screen states. Keep the next target still when labels, counts or pending states change. Reserve room for dynamic controls and chrome. Keep previous valid content or options visible under subtle progress during refresh or lazy loading. Share one delay timer across chained loading steps to avoid blank flashes. Warm a likely next view on intent only when you observe a loading problem there.
 
-Reviews and requests for suggestions are read-only: report observed problems and ideas, not edits. For implementation, use [UI validation](../frontend-ui-validation/SKILL.md) or the project’s own checks. In either case, [check the decision](../frontend-ui-validation/SKILL.md#check-the-decision) in the running product for new workflows and substantial changes.
+Reviews and requests for suggestions are read-only: report observed problems and ideas, not edits. After UI changes, follow [UI validation](../frontend-ui-validation/SKILL.md) using the project’s checks. [Check the decision](../frontend-ui-validation/SKILL.md#check-the-decision) in the running product for new workflows and substantial changes.
 
 ## References
 
-- When data can change the layout or the user asks to stress-test a screen, use [Break UI](references/break-ui.md).
+- For a stress test or when realistic content could obscure information or displace an action, use [Break UI](references/break-ui.md).
 - For jumps, jitter or flicker during loading or interaction, use [Fix layout shift](references/fix-layout-shift.md).
 - For layout and visual decisions, use [interface design](references/frontend.md).
 - For web animation and gestures, use [motion](references/motion.md).

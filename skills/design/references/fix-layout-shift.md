@@ -6,7 +6,7 @@ Start with the reported action and its neighbours. For an app-wide audit, map ro
 
 Use the project’s existing tools. Replay the same data and viewport before and after a repair. Check a phone and a desktop where supported. For load problems start cold with a slow connection, then revisit warm. For interaction problems try focus, selection, pending, success, error and undo where relevant. Let delayed responses arrive.
 
-Watch the recording frame by frame. Compare the trigger and next target with the surrounding page. Keep shifts immediately after input in the investigation even if a performance score excludes them. If the user expands a row, the following rows should move. An unrelated toolbar moving sideways, or the same row jumping again when data arrives, needs an explanation.
+Distinguish requested movement from a jump. Expanding a row moves the following rows. An unrelated toolbar moving sideways, or the same row jumping again when data arrives, needs an explanation.
 
 ## Trace the cause
 

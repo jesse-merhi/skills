@@ -13,7 +13,7 @@ only part of an external workflow earns a permanent place in the skill loop.
 | External | Upstream installation | Upstream project | Pin and review upstream; do not copy it here. |
 
 Current repo-owned forks include `writing-good-tests`, `writing-for-agents`,
-`skill-cleaner`, `speak-fking-english`, `learn-taste`, and the internal references behind the
+`skill-cleaner`, `speak-fking-english`, and the internal references behind the
 `design` router. Their skill files name the source and the behavior that differs
 from upstream. Everything else is repo-owned unless its skill says otherwise.
 
