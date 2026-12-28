@@ -42,12 +42,28 @@ Other claims from the same video: Astra is faster. Opus over-checks, runs slow c
 
 The oracle, council, other implementation and basic edit rows come from the user's earlier choices, not from this video.
 
-Counterevidence: [CursorBench 4.1](https://cursor.com/cursorbench), read 2026-12-22, puts Astra at `high` (62.1%) above every Opus 5.6 setting except `max` (63.9%). At `high`, our setting, Opus scored 61.0% and Neon 63.7%. Average cost per task at `high` was $3.25 for Opus, $4.27 for Astra and $6.54 for Neon. It gives one overall score, so it does not show which model is better at each type of work.
+Counterevidence: [CursorBench 4.1](https://cursor.com/cursorbench), read 2026-12-22, puts Astra at `high` (62.1%) above every Opus 5.6 setting except `max` (63.9%). At `high`, Opus scored 61.0% and Neon 63.7%. Average cost per task at `high` was $3.25 for Opus, $4.27 for Astra and $6.54 for Neon. It gives one overall score, so it does not show which model is better at each type of work.
+
+### Effort
+
+The user chose `medium` by default and `high` for review on 2026-12-28. Before that every role ran at `high`. These public results informed the choice. None has been checked in our own work yet.
+
+| Test | Astra low / medium / high | Opus low / medium / high |
+| --- | --- | --- |
+| [CursorBench 4.1](https://cursor.com/cursorbench), score | 44.5 / 56.5 / 62.1 | 58.9 / 58.6 / 61.0 |
+| CursorBench 4.1, cost per task | $0.71 / $1.86 / $4.27 | $2.27 / $2.56 / $3.25 |
+| [20 coding prompts](https://aicodingdaily.com/subscription-usage), score | 89.0 / 92.1 / 92.9 | 91.1 / 91.6 / 91.2 |
+| 20 coding prompts, share of the 5-hour limit on a $20 plan | 32% / 44% / 93% | 45% / 48% / 54% |
+| Find and fix 105 real bugs, score ([Astra](https://x.com/PawelHuryn/status/2131530399620768067), [Opus](https://x.com/PawelHuryn/status/2135220628999295196)) | 50.3 / 52 / 59.7 | 51.3 / 51 / 52.7 |
+
+- **Review at `high`:** The bug results support it for Astra. For Opus the evidence is mixed: in Theo's 16-task test, `high` and above reportedly scored 5/5 on PR review against 2/5 at `medium` ([secondhand](https://x.com/Yanan83064301/status/2136462540905287902)), but CodeRabbit's catch rate [barely moved between levels](https://vanja.io/opus-5-6-tuning/).
+- **Never `low`:** Astra drops sharply. Opus barely changes, but it saves little over `medium`.
+- **One attempt at `high` when stuck:** This is a judgement. No test of it was found.
 
 ### When a new model releases
 
 1. Read the vendor's prompting and migration guides, then reviews and benchmarks you trust. Note who said what and when.
-2. Go through the table row by row. Propose which rows move and why, including rows where the evidence conflicts. Wait for the user to agree.
+2. Go through the table row by row. Propose which rows move and why, including rows where the evidence conflicts. Check the effort levels too, because the same name can mean a different amount of work on a new model. Wait for the user to agree.
 3. Change the table in `AGENTS.md` first, then the evidence above.
 4. Update the places that must name exact models. They include agent pins, Codex profiles, launch commands, the Gemini CLI paragraph in `INSTALL.md`, and version matching in `materialize-skill-variants.mjs` with its tests. This command finds them, along with some links and history that stay as they are. Adjust the family names if they change:
 

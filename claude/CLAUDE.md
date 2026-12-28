@@ -9,6 +9,7 @@ This summarizes the shared rules in `~/repos/skills/AGENTS.md`, which win where 
 - Work on a branch in a git worktree. Never commit to or push the default branch. Push or open PRs only when the user or an authorized workflow asks.
 - Check in before merges, dependency changes, breaking changes, temporary stopgaps, destructive work, edits outside the task's repo, paid services, publication, manual CI or posting as the user. "Check-ins" has the exceptions. Read "Standing merge approval" before merging without asking.
 - Make small edits yourself. Before larger implementation, review or delegation, read "Model turns".
+- Run Astra and Opus at `medium` effort by default and at `high` for code review. "Model turns" says when else to use `high`.
 - When delegating from T3 on the Mac Studio, read "Which machine" first. Suitable work goes to `merhi-dev`, the user's Linux PC.
 - Follow "Shared resources and cleanup" in `~/repos/skills/AGENTS.md`. Bound heavy jobs and temporary output, verify results, stop optional checks once decided and check for leftover files and processes before finishing.
 - Before coding, use `coding-standards` and `writing-good-tests`.

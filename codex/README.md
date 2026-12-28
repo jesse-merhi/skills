@@ -12,14 +12,14 @@ The profile pins these models. Read [Model turns](../AGENTS.md#model-turns) for 
 
 | Role | Model | Reasoning |
 | --- | --- | --- |
-| Coordinator | GPT-6.3 Astra | high |
-| `implementer` — implementation, test design and repairs | GPT-6.3 Astra | high |
-| `test_executor` — established validation execution | GPT-6.3 Astra | high |
-| `investigator` — bounded investigation and research | GPT-6.3 Astra | high |
+| Coordinator | GPT-6.3 Astra | medium |
+| `implementer` — implementation, test design and repairs | GPT-6.3 Astra | medium |
+| `test_executor` — established validation execution | GPT-6.3 Astra | medium |
+| `investigator` — bounded investigation and research | GPT-6.3 Astra | medium |
 | `findings_reviewer` — independent findings only | GPT-6.3 Astra | high |
-| Unnamed child | GPT-6.3 Astra | high |
+| Unnamed child | GPT-6.3 Astra | medium |
 
-At most four child threads run concurrently. Implement directly by default, and use child threads to run independent parts in parallel. Hand anything bigger than a small edit that the table gives to Claude over through the [implementation handoff](../skills/code-review/references/codex-implementation.md), not a child thread. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role. A really basic edit may use an unnamed child with `gpt-6.2-sol` at `high`.
+At most four child threads run concurrently. Implement directly by default, and use child threads to run independent parts in parallel. Hand anything bigger than a small edit that the table gives to Claude over through the [implementation handoff](../skills/code-review/references/codex-implementation.md), not a child thread. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role. A really basic edit may use an unnamed child with `gpt-6.2-sol` at `medium`.
 
 Report unavailable roles. If a single review can't run on its fallback either, report it incomplete. Follow the implementation handoff when delegation is unavailable. See the official [Codex model guidance](https://learn.chatgpt.com/docs/models).
 
