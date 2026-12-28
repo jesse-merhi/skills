@@ -52,6 +52,8 @@ This repo owns the user's global agent instructions:
   `AGENTS.md` points to.
 - `REPO/machines.md` covers sending work from the Mac Studio to the Linux PC.
 - `REPO/claude/CLAUDE.md` is a short summary of `AGENTS.md` for Claude Code.
+- `~/.config/agents/local.md` is optional and never part of this repo. Users can put
+  private rules for one computer there, and agents read it if it exists.
 
 Link per harness (replace existing dead symlinks; ask before replacing real
 files with local edits):
