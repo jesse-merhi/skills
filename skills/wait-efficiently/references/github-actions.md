@@ -1,7 +1,8 @@
 # GitHub PR and CI waits
 
 - **A pull request on github.com:** listen for events. This saves API quota while nothing changes.
-- **One workflow run, another GitHub host, or no event access:** use a watch command. For one run, ignore `gh`'s hint to listen instead.
+- **One workflow run:** use a watch command. Ignore `gh`'s hint to listen instead.
+- **Another GitHub host, or no event access:** use the fallback below.
 
 ## Listen for PR events
 
@@ -12,15 +13,17 @@ gh event listen --resource https://github.com/<owner>/<repo>/pull/<number> --tim
 
 For a review, comment or merge conflict, add its type from `gh event listen --help`.
 
-An event says something changed, not that the wait is over. Each check suite sends its own event, commit statuses from outside services send none, and events missed before attaching or during a reconnect are never replayed. So repeat this until the PR itself shows the result:
+An event says something changed, not that the wait is over. Each check suite sends its own event, commit statuses from outside services send none, and events missed before attaching or while reconnecting are never replayed. Let the PR itself decide:
 
-1. Start the listener and wait for `Listening for events.` on stderr.
-2. Then read the PR's state, head commit and checks. Finish here if they settle the wait, and stop the listener.
-3. Otherwise wait for the listener to exit. Exit 0 is an event and 8 is the timeout. Both return to step 1.
+1. Start the listener and follow its stderr.
+2. Each time it reports that it is listening, read the PR's state, head commit and whatever you are waiting for, such as checks or a review. It reconnects by itself and reports this again, so read again then too. If the read settles the wait, stop the listener and finish.
+3. When it exits 0 for an event or 8 for the timeout, return to step 1.
 
 Keep the timeout. It is what catches changes that send no event.
 
-If the listener exits 1, read the error. Switch to a watch command when event access is missing, the host is unsupported, the subscription limit is reached or the stream keeps failing. Other agents on the account share its subscriptions, which expire after 24 hours, so don't delete any to make room.
+**Fallback:** stop listening if the listener exits 1 because event access is missing, the host is unsupported or the subscription limit is reached, or if stderr shows it can't attach or keeps losing the stream. It retries network failures until the timeout and then exits 8 as usual, so the exit code alone won't show them. For CI, use a watch command instead. For a review, comment, conflict or merge, read `gh pr view <pr> --json state,headRefOid,mergeable,reviewDecision,reviews,comments` every few minutes until the caller's deadline.
+
+Other agents on the account share its subscriptions, which expire after 24 hours, so don't delete any to make room.
 
 ## Watch commands
 
@@ -37,6 +40,6 @@ Use a 30-second interval unless the caller specifies another. Omit `--required` 
 
 Hold the listener or watch command with the host's tracked-command mechanism. Preserve its exit status and result. `gh pr checks` exit code 8 means pending, not success. With `--json` it exits 0 even while checks are pending, so read each `bucket`.
 
-Resolve the PR's current head and required checks. Before reporting success, reconcile results with the required checks on that head. Empty or partial results are incomplete, and a required check can be missing from the list until late in the run. Required checks must succeed unless the owner explicitly accepts a skipped or neutral result. Recheck the head if it changed during the wait.
+For PR readiness, resolve the PR's current head and required checks. Before reporting success, reconcile results with the required checks on that head. Empty or partial results are incomplete, and a required check can be missing from the list until late in the run. Required checks must succeed unless the owner explicitly accepts a skipped or neutral result. Recheck the head if it changed during the wait.
 
 Report unavailable tools or credentials without changing authentication. Watching does not authorize reruns, cancellation, or repairs.
