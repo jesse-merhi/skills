@@ -140,7 +140,7 @@ export function sessionSettings(scratch) {
   };
 }
 
-async function runSession({ repo, out, label, prompt, model, budget, timeoutMs }) {
+async function runSession({ repo, out, label, prompt, model, effort, budget, timeoutMs }) {
   // Sessions run shell commands unattended. Give each its own temporary folder, because the usual one is shared with
   // every other session on the machine, and let nothing outside it and the checkout be written.
   const scratch = fs.realpathSync(fs.mkdtempSync(path.join(out, `${label}-tmp-`)));
@@ -149,7 +149,7 @@ async function runSession({ repo, out, label, prompt, model, budget, timeoutMs }
   fs.writeFileSync(prelude, `export ${["TMPDIR", "CLAUDE_TMPDIR", "CLAUDE_CODE_TMPDIR"].map((name) => `${name}=${quote(scratch)}`).join(" ")} TMPPREFIX=${quote(`${scratch}/zsh`)}\n`);
   const settings = path.join(out, `${label}-settings.json`);
   fs.writeFileSync(settings, JSON.stringify(sessionSettings(scratch)));
-  const args = ["-p", "--model", model, "--effort", "high", "--output-format", "stream-json", "--verbose",
+  const args = ["-p", "--model", model, "--effort", effort, "--output-format", "stream-json", "--verbose",
     "--strict-mcp-config", "--disable-slash-commands", "--no-chrome", "--permission-mode", "dontAsk",
     "--append-system-prompt", rules, "--max-budget-usd", budget.toFixed(2), "--settings", settings,
     // The sandbox covers shell commands only, so limit the editing tools to the same folders.
@@ -204,7 +204,12 @@ export function failureText(output) {
 function diffOf({ repo, base, out }, ...options) {
   const index = path.join(out, "index");
   const own = path.resolve(repo, git(repo, ["rev-parse", "--git-path", "index"]).trim());
-  if (fs.existsSync(own)) fs.copyFileSync(own, index);
+  if (fs.existsSync(own)) {
+    fs.copyFileSync(own, index);
+    // Git rechecks files changed since the index was written. A newer time on the copy would hide a quick edit of the same length.
+    const written = Math.floor(fs.statSync(own).mtimeMs / 1000);
+    fs.utimesSync(index, written, written);
+  }
   git(repo, ["add", "-A", "--intent-to-add"], { GIT_INDEX_FILE: index });
   const diff = git(repo, ["diff", ...options, base], { GIT_INDEX_FILE: index });
   fs.rmSync(index);
@@ -212,7 +217,7 @@ function diffOf({ repo, base, out }, ...options) {
 }
 
 /** Builds the brief's change, or with `findings` fixes the change already in the checkout, until its checks pass. */
-export async function leanBuild({ repo, briefFile, findings, base, checks, out, model, maxUsd, timeoutMs }) {
+export async function leanBuild({ repo, briefFile, findings, base, checks, out, model, effort, maxUsd, timeoutMs }) {
   if (checks.length === 0 || checks.some((check) => !check.trim())) throw new Error("Give at least one check, and no empty ones.");
   if (isInside(out, repo)) throw new Error("Put the output folder outside the checkout, or its logs become part of the change.");
   fs.mkdirSync(out, { recursive: true });
@@ -225,7 +230,7 @@ export async function leanBuild({ repo, briefFile, findings, base, checks, out, 
   const session = async (options) => {
     const budget = maxUsd - spent();
     if (budget < 0.2) throw new Error(`The $${maxUsd} spending limit is used up.`);
-    const done = await runSession({ repo, out, model, timeoutMs, budget, ...options, label: `${sessions.length + 1}-${options.label}` });
+    const done = await runSession({ repo, out, model, effort, timeoutMs, budget, ...options, label: `${sessions.length + 1}-${options.label}` });
     sessions.push(done);
     if (!done.ok) throw new Error(`${done.label} stopped: ${done.reason}${done.usd === null ? " Its cost is unknown and not in the total." : ""}`);
     return done;
@@ -270,7 +275,7 @@ export async function leanBuild({ repo, briefFile, findings, base, checks, out, 
 }
 
 const help = `lean-build --brief FILE --out DIR --check 'COMMAND' [--check ...] [--findings FILE]
-           [--repo DIR] [--base REF] [--model ID] [--max-usd 8] [--timeout-minutes 30]
+           [--repo DIR] [--base REF] [--model ID] [--effort medium] [--max-usd 8] [--timeout-minutes 30]
 Builds one agreed change in a short Claude session, runs your checks and sends failures to a fresh one. Leaves the change uncommitted.
 --findings fixes the review findings in FILE in the change already in the checkout, instead of building.
 --timeout-minutes applies to each session and each check. --max-usd covers every session in the run.`;
@@ -289,7 +294,7 @@ if (import.meta.main && process.argv[2] === "--guard") {
 } else if (import.meta.main) {
   const { values } = parseArgs({ options: {
     repo: { type: "string", default: process.cwd() }, brief: { type: "string" }, base: { type: "string", default: "HEAD" }, check: { type: "string", multiple: true, default: [] }, out: { type: "string" },
-    model: { type: "string", default: "claude-opus-5-6" }, "max-usd": { type: "string", default: "8" }, findings: { type: "string" }, "timeout-minutes": { type: "string", default: "30" }, help: { type: "boolean" } } });
+    model: { type: "string", default: "claude-opus-5-6" }, effort: { type: "string", default: "medium" }, "max-usd": { type: "string", default: "8" }, findings: { type: "string" }, "timeout-minutes": { type: "string", default: "30" }, help: { type: "boolean" } } });
   if (values.help || !values.brief || !values.out || values.check.length === 0) {
     console.log(help);
     process.exitCode = values.help ? 0 : 2;
@@ -309,7 +314,7 @@ if (import.meta.main && process.argv[2] === "--guard") {
     const out = fs.realpathSync(values.out);
     refuseSharedFolder(repo);
     refuseSharedFolder(out);
-    const report = await leanBuild({ repo, briefFile: values.brief, findings: values.findings && fs.readFileSync(values.findings, "utf8"), base: git(repo, ["rev-parse", values.base]).trim(), checks: values.check, out, model: values.model,
+    const report = await leanBuild({ repo, briefFile: values.brief, findings: values.findings && fs.readFileSync(values.findings, "utf8"), base: git(repo, ["rev-parse", values.base]).trim(), checks: values.check, out, model: values.model, effort: values.effort,
       maxUsd: positive("max-usd", values["max-usd"]), timeoutMs: positive("timeout-minutes", values["timeout-minutes"]) * 60_000 });
     console.log(JSON.stringify(report, null, 1));
     process.exitCode = report.status === "checks pass" ? 0 : 1;
