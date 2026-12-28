@@ -21,7 +21,7 @@ An event says something changed, not that the wait is over. Each check suite sen
 
 Keep the timeout. It is what catches changes that send no event.
 
-**Fallback:** stop listening if the listener exits 1 because event access is missing, the host is unsupported or the subscription limit is reached, or if stderr shows it can't attach or keeps losing the stream. It retries network failures until the timeout and then exits 8 as usual, so the exit code alone won't show them. For CI, use a watch command instead. For a review, comment, conflict or merge, read `gh pr view <pr> --json state,headRefOid,mergeable,reviewDecision,reviews,comments` every few minutes until the caller's deadline.
+**Fallback:** stop listening if the listener exits 1 because event access is missing, the host is unsupported or the subscription limit is reached, or if stderr shows it hasn't attached within a minute or keeps losing the stream. It retries network failures until the timeout and then exits 8 as usual, so the exit code alone won't show them. For CI, use a watch command instead. For a review, comment, conflict or merge, read `gh pr view <pr> --json state,headRefOid,mergeable,reviewDecision,reviews,comments` every few minutes until the caller's deadline.
 
 Other agents on the account share its subscriptions, which expire after 24 hours, so don't delete any to make room.
 
