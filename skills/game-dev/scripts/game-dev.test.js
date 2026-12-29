@@ -27,6 +27,9 @@ elif what == "quiet-after-plain-error":
     print("ERROR: 2 resources still in use.", flush=True)
     time.sleep(6)
     print("test 2")
+elif what == "recursive-export":
+    command = sys.argv[-2]
+    sys.exit(subprocess.call([command, "exec", "--", command, "run", "--", "--export-debug", "turn"]))
 elif what == "hang":
     # The grandchild closes the files it inherits, as Python's children do by default.
     child = subprocess.Popen([sys.executable, "-c", """if True:
@@ -329,6 +332,14 @@ test("commands inside a job use its place, one at a time, but a leftover of an e
   await once(outside, "exit");
   expect((await done)[0]).toBe(0);
 }, 60_000);
+
+test("an export cannot wait on its own lock through an intermediate command", () => {
+  const result = run("run", "--limit", "5", "--", "--export-debug", command, "recursive-export");
+  expect(result.status).toBe(1);
+  expect(result.stdout).toContain("already exporting");
+  expect(existsSync(path.join(folder, "turns"))).toBe(false);
+  expect(run("run", "--", "--export-debug", "turn").status).toBe(0);
+}, 30_000);
 
 test("an export that waits for another one doesn't hold up other jobs", async () => {
   env.GAME_DEV_PLACES = "2";

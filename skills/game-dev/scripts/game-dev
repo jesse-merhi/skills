@@ -330,6 +330,13 @@ def take_place(job):
     outer, _, pid = os.environ.get(INSIDE, "").partition(":")
     with lock_queue():
         inside = re.fullmatch(r"(?:inside-)*place-[0-9]+", outer) and str((holder(outer) or {}).get("pid")) == pid
+        if inside and job["export"]:
+            # An export hook can start another export through intervening exec commands.
+            ancestor = outer
+            while ancestor:
+                if (holder(ancestor) or {}).get("export"):
+                    raise Stopped(1, "this job is already exporting. Run the next export after it finishes")
+                ancestor = ancestor.removeprefix("inside-") if ancestor.startswith("inside-") else ""
     if inside:
         place = wait_for(lambda: lock_one([f"inside-{outer}"]), "another command in the same job, because they share its place")
         record(place, job)
