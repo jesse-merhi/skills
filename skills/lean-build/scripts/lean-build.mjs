@@ -273,7 +273,7 @@ function diffOf({ repo, base, out }, ...options) {
 
 /** The change as it is now. A diff can't show edits inside a submodule, so those can't be checked or reviewed. */
 function snapshot(change) {
-  if (/^[12u] \S+ S.(?:M.|.U)/mu.test(git(change.repo, ["status", "--porcelain=v2", "--ignore-submodules=none"]))) throw new Error("A submodule has uncommitted changes, which the diff can't show. Change the submodule in its own checkout.");
+  if (/^[12u] \S+ S.(?:M.|.U)/mu.test(git(change.repo, ["status", "--porcelain=v2", "--ignore-submodules=none"]))) throw new Error("A submodule has uncommitted changes, which the diff can't show. They were there before, or a session or check made them. Clean the submodule, or change it in its own checkout.");
   return diffOf(change, "--binary");
 }
 
@@ -343,6 +343,8 @@ export async function leanBuild({ repo: folder, briefFile, findings, base, check
   const diffFile = path.join(out, "change.diff");
   try {
     save({ status: "running" });
+    // Refuses a submodule that is already changed before paying for a session.
+    snapshot(change);
     summary = (await start()).text;
     for (let repairs = 0; !passed; repairs += 1) {
       checkResults = [];
