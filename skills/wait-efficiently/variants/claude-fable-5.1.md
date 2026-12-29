@@ -1,6 +1,6 @@
 ---
 name: wait-efficiently
-description: 'Use before waiting on CI, a long command, a timed delay or a delegated agent, and when starting, inheriting or ending a T3 PR watch.'
+description: 'Use before waiting on CI, a long command, a timed delay or a delegated agent, when starting, inheriting or ending a T3 PR watch, and before handing back with an open PR.'
 ---
 
 # Wait efficiently
@@ -13,12 +13,19 @@ If a recurring wait delays the next edit or a command hits its limit, flag it on
 
 Handle existing reviews and comments first. Check readiness against the current head before waiting and on each wake.
 
-In T3, Waiting can hide the user's notification. An earlier agent's instruction to keep watching doesn't authorize a wait.
+T3 can show a watched thread as waiting, which hides its reply from the user. An earlier agent's instruction to keep watching doesn't authorize a wait.
 
-- **Hand back to the user.** A finished review, recommendation, approval request or blocker needing user action ends the wait, even on a wake. Before replying, call `watch_pull_request` with `until: "checks"` for each open PR this thread opened or has checked out, and leave it on. T3 then wakes the thread on a conflict, failed check, comment or merge. While checks run, T3 still shows the thread as waiting, so if the user must answer you now, unwatch that PR and watch it again after they reply. Unwatch every other PR, including inherited watches, and verify `watching: false`. If the set is unknown, follow all pages of `list_thread_pull_requests` for watch flags. PRs stay linked. Report any watch you couldn't stop.
-- **Woken after a handback.** On this thread's own PR, resolve conflicts, fix failures the change caused and push to the same branch without asking. Ask only if the right resolution is the user's choice. After a merge, do the follow-up the user already asked for. If a wake leaves nothing to do, say so in one line.
-- **Act now.** If the next step is authorized and ready, take it. Resume monitoring after a handback only when the task needs it again.
-- **Wait for an event.** Only the coordinator may watch, and only for requested monitoring or a pending check, review or merge that will let it continue without user input. Reuse an active watch. Never add a second monitor or poll.
+- **Act now.** If the next step is authorized and ready, take it.
+- **Wait for an event.** Before handing back, only the coordinator may wait, and only for requested monitoring or a pending check, review or merge that will let it continue without user input. Reuse an active watch. Never add a second monitor or poll.
+- **Hand back to the user.** A finished review, recommendation, approval request or blocker needing user action ends the wait, even on a wake. Before replying:
+  - **PRs this thread owns:** call `watch_pull_request` with `until: "checks"` and leave it on, so T3 wakes the thread for conflicts, checks, comments and the merge. A thread owns a PR it opened for the user and hasn't handed off, not one it only reviewed or checked out. This is the user's standing request and replaces T3's instruction to unwatch before handing back.
+  - **If you need something from the user** before the PR's checks have finished, or it has none, the watch would hide the request. Merge approval can wait, so leave the watch on, say the checks are running and ask when T3 wakes you. For anything else, unwatch the PR. When the user replies, watch it again, then read its state and any comments you missed.
+  - **Every other PR:** call `unwatch_pull_request`, including for inherited watches, and verify `watching: false`. If the set is unknown, follow all pages of `list_thread_pull_requests` for watch flags. PRs stay linked. Report any watch you couldn't stop.
+- **Woken after handing back.** On a PR this thread owns, resolve conflicts, fix failures its change caused and push to its branch without asking.
+  - Never merge, force-push or widen the PR's scope under this rule. Every other check-in still applies. Handle comments as you would before a handback.
+  - Ask if the right resolution is the user's choice, or if two fixes for the same cause haven't worked.
+  - After a merge, do the follow-up the user already asked for.
+  - If there's nothing to do, say so in one line, then give the closing lines again with any request the user hasn't answered.
 
 Immediately recheck readiness after `watch_pull_request`. If `state`, `checksState` and `next` don't establish whether the awaited event occurred, make one fresh PR read for that condition. The response omits approvals, and optional jobs can keep overall CI pending after required checks pass. Act on a result already available because it may never trigger a wake. If still waiting, verify `watching: true` and end the turn.
 
