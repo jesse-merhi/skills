@@ -51,7 +51,7 @@ ${card.pulls.length > 0 ? `<p class="quiet">${card.pulls.map((pull) => `<a href=
     return own.length === 0 ? "" : `<h2>${name} (${own.length})</h2><ul>${own.map(item).join("")}</ul>`;
   };
   const history = log.length === 0 ? "" : `<h2>What the keeper did</h2><ul>${log.slice(-20).reverse()
-    .map((entry) => `<li>${escape(ago(entry.at, now))}: restarted <a href="${escape(link(entry.threadId))}">${escape(entry.title)}</a>${entry.failed ? ", but T3 refused the message" : ""}</li>`).join("")}</ul>`;
+    .map((entry) => `<li>${escape(ago(entry.at, now))}: ${entry.kind === "resume" ? "restarted" : "reported a stuck helper to"} <a href="${escape(link(entry.threadId))}">${escape(entry.title)}</a>${entry.failed ? ", but T3 refused the message" : ""}</li>`).join("")}</ul>`;
   return `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><meta http-equiv="refresh" content="30"><title>Threads</title><style>${css}</style>
 <h1>Threads</h1>${groups.map(section).join("")}${history}</html>`;
 }

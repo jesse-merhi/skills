@@ -68,6 +68,10 @@ export function openT3(file = path.join(home, "userdata/statev2.sqlite")) {
     where status = 'completed' and provider_instance_id = ?`);
   const working = db.prepare(`select 1 from orchestration_v2_projection_subagents
     where thread_id = ? and status in ('pending', 'running', 'waiting') limit 1`);
+  // A helper whose turn was requested but never began. T3 records no error for it, so nothing wakes the thread that asked.
+  const unstarted = db.prepare(`select runs.run_id as id, runs.requested_at, helpers.thread_id as parent, json_extract(helpers.payload_json, '$.title') as title
+    from orchestration_v2_projection_subagents helpers join orchestration_v2_projection_runs runs on runs.thread_id = helpers.child_thread_id
+    where helpers.status in ('pending', 'running') and runs.status in ('preparing', 'starting') and json_extract(runs.payload_json, '$.startedAt') is null`);
   const reviewed = db.prepare(`select 1 from orchestration_v2_projection_subagents
     where thread_id = ? and status = 'completed' and json_extract(payload_json, '$.title') like '%review%' limit 1`);
 
@@ -106,6 +110,7 @@ export function openT3(file = path.join(home, "userdata/statev2.sqlite")) {
   return {
     readThreads: () => threads.all().map(describe),
     readThread: (id) => { const row = oneThread.get(id); return row ? describe(row) : null; },
+    unstartedHelpers: () => unstarted.all().map((helper) => ({ id: helper.id, parent: helper.parent, title: helper.title ?? "untitled", since: time(helper.requested_at) })),
     lastGoodAt: (provider) => time(lastGood.get(provider)?.at),
     waitingOnAgents: (id) => working.get(id) !== undefined,
     hasReview: (id) => reviewed.get(id) !== undefined,

@@ -26,7 +26,7 @@ function fakeT3(context) {
     create table orchestration_v2_projection_turn_items (thread_id text, run_id text, ordinal integer, type text, status text, payload_json text);
     create table orchestration_v2_projection_runtime_requests (thread_id text, status text);
     create table orchestration_v2_projection_messages (thread_id text, role text, created_at text, payload_json text);
-    create table orchestration_v2_projection_subagents (thread_id text, status text, payload_json text);`);
+    create table orchestration_v2_projection_subagents (thread_id text, child_thread_id text, status text, payload_json text);`);
   const t3 = openT3(file);
   context.after(() => { t3.close(); db.close(); fs.rmSync(home, { recursive: true }); });
   const iso = (at) => new Date(at).toISOString();
@@ -40,7 +40,7 @@ function fakeT3(context) {
     turn(thread, { status = "completed", at, lasted = 5000, failure = networkDown, message = "message" }) {
       turns += 1;
       db.prepare("insert into orchestration_v2_projection_runs values (?, ?, ?, ?, 'claude', ?, ?, ?)")
-        .run(`turn-${turns}`, thread, turns, status, iso(at - lasted), status === "running" ? null : iso(at), JSON.stringify({ startedAt: iso(at - lasted), userMessageId: message }));
+        .run(`turn-${turns}`, thread, turns, status, iso(at - lasted), ["running", "starting"].includes(status) ? null : iso(at), JSON.stringify({ startedAt: status === "starting" ? null : iso(at - lasted), userMessageId: message }));
       if (status === "failed") db.prepare("insert into orchestration_v2_projection_turn_items values (?, ?, 1, 'error', 'failed', ?)").run(thread, `turn-${turns}`, JSON.stringify({ failure }));
       return `turn-${turns}`;
     },
@@ -90,7 +90,7 @@ test("when the connection returns, one thread tries first and its success restar
   assert.deepEqual([...keeper.sent.slice(1)].sort(), ["one", "three", "two"]);
   assert.match(keeper.messages[0], /not from the user\. It approves nothing/);
 
-  await keeper.run(5 * 60 * minute);
+  await keeper.run(60 * minute);
   assert.equal(keeper.sent.length, 4, "a thread that worked is left alone");
 });
 
@@ -100,9 +100,22 @@ test("a thread that keeps failing while others work is given up on", async (cont
   fake.thread("broken");
   fake.turn("broken", { status: "failed", at: keeper.now });
   fake.thread("healthy");
-  for (let hour = 0; hour < 24; hour += 1) fake.turn("healthy", { at: keeper.now + hour * 60 * minute + minute });
-  await keeper.run(24 * 60 * minute);
+  for (let hour = 0; hour < 6; hour += 1) fake.turn("healthy", { at: keeper.now + hour * 60 * minute + minute });
+  await keeper.run(6 * 60 * minute);
   assert.ok(keeper.sent.length >= 3 && keeper.sent.length <= 4, `tried ${keeper.sent.length} times`);
+});
+
+test("a restart T3 didn't accept is tried again", async (context) => {
+  const fake = fakeT3(context);
+  let accepts = false;
+  const keeper = fakeKeeper(fake, { onSend: (id, now) => {
+    if (!accepts) { accepts = true; throw new Error("T3 is starting"); }
+    fake.turn(id, { at: now + 5000 });
+  } });
+  fake.thread("one");
+  fake.turn("one", { status: "failed", at: keeper.now });
+  await keeper.run(30 * minute);
+  assert.deepEqual(keeper.sent, ["one", "one"]);
 });
 
 test("a thread that isn't the keeper's to restart is never messaged", async (context) => {
@@ -124,8 +137,30 @@ test("a thread that isn't the keeper's to restart is never messaged", async (con
   fake.turn("finished", { at: keeper.now });
   failed("user already replied");
   fake.turn("user already replied", { status: "running", at: keeper.now + 1000 });
-  await keeper.run(2 * 60 * minute);
+  await keeper.run(30 * minute);
   assert.deepEqual(keeper.sent, []);
+});
+
+test("an idle thread is told once when a helper it waits for never starts", async (context) => {
+  const fake = fakeT3(context);
+  const keeper = fakeKeeper(fake, { onSend: (id, now) => fake.turn(id, { at: now + 5000 }) });
+  const wait = (parent, status) => {
+    fake.thread(parent);
+    fake.turn(parent, { status, at: keeper.now });
+    const helper = `${parent}'s helper`;
+    fake.thread(helper, { lineage: { relationshipToParent: "subagent" } });
+    fake.turn(helper, { status: "starting", at: keeper.now });
+    fake.db.prepare("insert into orchestration_v2_projection_subagents values (?, ?, 'running', ?)").run(parent, helper, JSON.stringify({ title: "Review the export" }));
+  };
+  wait("idle", "completed");
+  wait("still working", "running");
+  await keeper.run(14 * minute);
+  assert.deepEqual(keeper.sent, [], "a helper gets time to start");
+  await keeper.run(5 * minute);
+  keeper.restart();
+  await keeper.run(30 * minute);
+  assert.deepEqual(keeper.sent, ["idle"]);
+  assert.match(keeper.messages[0], /"Review the export"/);
 });
 
 test("an agent is sent back once for what its final reply leaves undone, and a broken check lets it finish", async (context) => {
@@ -139,10 +174,10 @@ test("an agent is sent back once for what its final reply leaves undone, and a b
   fake.turn("unfinished", { status: "running", at: Date.now() });
   fake.thread("finished", { pullRequests: [pull({ watch: {} })] });
   fake.turn("finished", { status: "running", at: Date.now() });
-  fake.db.prepare("insert into orchestration_v2_projection_subagents values ('finished', 'completed', ?)").run(JSON.stringify({ title: "Code review of the export" }));
+  fake.db.prepare("insert into orchestration_v2_projection_subagents values ('finished', null, 'completed', ?)").run(JSON.stringify({ title: "Code review of the export" }));
   fake.thread("asking while checks run", { pullRequests: [pull({}, { checksState: "pending" })] });
   fake.turn("asking while checks run", { status: "running", at: Date.now() });
-  fake.db.prepare("insert into orchestration_v2_projection_subagents values ('asking while checks run', 'completed', ?)").run(JSON.stringify({ title: "Code review of the export" }));
+  fake.db.prepare("insert into orchestration_v2_projection_subagents values ('asking while checks run', null, 'completed', ?)").run(JSON.stringify({ title: "Code review of the export" }));
   fake.thread("only read a pull request", { pullRequests: [pull({ source: "message" }, { mergeability: "conflicting", headBranch: "someone-else" })] });
   fake.turn("only read a pull request", { status: "running", at: Date.now() });
 

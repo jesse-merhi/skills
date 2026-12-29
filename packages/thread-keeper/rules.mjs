@@ -12,9 +12,16 @@ const oldestFailure = 96 * 60 * minute;
 /** A thread that hasn't been tried yet waits no longer than this for others that keep failing. Their fault may be their own. */
 const longestFirstWait = 10 * minute;
 
+/** Nearly every helper starts within seconds. One that hasn't by now almost never does. */
+const helperStart = 15 * minute;
+
 const footer = "\n\nThis is an automatic message from the thread keeper on this computer, not from the user. It approves nothing: anything that needed the user's yes still does.";
 
 export const resumeMessage = (cause) => `Your last turn stopped because ${causeInWords[cause]}. Continue where you left off. A command it started may have finished or still be running, so check before repeating anything that changes state. If you can't tell, say so instead of repeating it.${footer}`;
+
+export const helperMessage = (titles) => `${titles.length === 1 ? "A helper" : "Helpers"} you started never began working: ${titles.map((title) => `"${title}"`).join(", ")}. T3 reports no error for this, so nothing else will wake you. Check once. If it still hasn't started, cancel it and give the same brief to a model that is available. If you no longer need it, cancel it and carry on.${footer}`;
+
+const leaveAlone = (thread, now) => thread.subagent || thread.hidden || thread.question || thread.queued || (thread.snoozedUntil ?? 0) > now;
 
 /**
  * Decides what to do about failed turns. `memory` maps a thread to its tries since it last got anywhere, and is
@@ -34,8 +41,8 @@ export function planResumes({ threads, lastGoodAt, memory, now, reachable = () =
   const mostTries = (provider) => Math.max(...latest.get(provider).map((thread) => memory[thread.id]?.tries ?? 0));
   for (const thread of failed) {
     const cause = causeOf(thread.run.failure);
-    const skip = thread.subagent || thread.hidden || thread.question || thread.queued
-      || memory[thread.id]?.lastRun === thread.run.id || thread.run.stoppedByUser || thread.run.scheduled || (thread.snoozedUntil ?? 0) > now || now - thread.run.endedAt > oldestFailure;
+    const skip = leaveAlone(thread, now) || memory[thread.id]?.lastRun === thread.run.id || thread.run.stoppedByUser || thread.run.scheduled
+      || now - thread.run.endedAt > oldestFailure;
     if (skip) continue;
     // A turn that ran for a while before failing got somewhere, so its failure is a new one.
     const failedAtOnce = thread.run.endedAt - thread.run.startedAt < 2 * minute;
@@ -51,7 +58,18 @@ export function planResumes({ threads, lastGoodAt, memory, now, reachable = () =
     if (!works && probing.has(thread.provider)) continue;
     if (!works) probing.add(thread.provider);
     next[thread.id] = { tries: state.tries + 1, triesWhileWorking: state.triesWhileWorking + (works ? 1 : 0), lastRun: thread.run.id };
-    actions.push({ threadId: thread.id, title: thread.title, why: cause, message: resumeMessage(cause) });
+    actions.push({ kind: "resume", threadId: thread.id, title: thread.title, why: cause, message: resumeMessage(cause) });
   }
   return { actions, memory: next };
+}
+
+/** Tells an idle thread, once for each helper, that a helper it is waiting for never started. `told` holds the helpers already mentioned. */
+export function planHelperNotices({ threads, helpers, told, now }) {
+  const stuck = helpers.filter((helper) => now - helper.since > helperStart);
+  const actions = threads.filter((thread) => thread.run?.status === "completed" && !leaveAlone(thread, now)).flatMap((thread) => {
+    const own = stuck.filter((helper) => helper.parent === thread.id && !told.includes(helper.id));
+    if (own.length === 0) return [];
+    return [{ kind: "helper", threadId: thread.id, title: thread.title, why: "a helper never started", helpers: own.map((helper) => helper.id), message: helperMessage(own.map((helper) => helper.title)) }];
+  }).slice(0, resumesAtOnce);
+  return { actions, told: [...told.filter((id) => stuck.some((helper) => helper.id === id)), ...actions.flatMap((action) => action.helpers)] };
 }
