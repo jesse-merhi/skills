@@ -5,7 +5,7 @@ const lookEveryMs = 2000;
 const trackers = new Set();
 let timer;
 
-/** Every process on the machine, with its environment when asked. Finds none where ps isn't allowed, such as in a sandbox. */
+/** Every process on the machine, with its environment when asked. An empty list means that ps couldn't tell, such as in a sandbox. */
 function listProcesses({ environment = false } = {}) {
   const show = environment ? (process.platform === "darwin" ? ["-axEww"] : ["axeww"]) : ["-ax"];
   const { stdout } = spawnSync("ps", [...show, "-o", "pid=,ppid=,lstart=,command="], { encoding: "utf8", maxBuffer: 256_000_000, env: { ...process.env, LC_ALL: "C" } });
@@ -49,7 +49,7 @@ export function trackProcesses() {
         for (const each of trackers) each.look(processes);
       }, lookEveryMs);
     },
-    /** Kills what is left, and returns whether nothing is. */
+    /** Kills what is left, and returns whether nothing is. If ps can't tell, something may be. */
     end() {
       trackers.delete(tracker);
       if (trackers.size === 0) {
@@ -57,13 +57,15 @@ export function trackProcesses() {
         timer = undefined;
       }
       for (let attempt = 0; attempt < 5; attempt += 1) {
-        const left = tracker.look(listProcesses({ environment: true })).filter((each) => !each.text.endsWith("<defunct>"));
+        const processes = listProcesses({ environment: true });
+        if (processes.length === 0) continue;
+        const left = tracker.look(processes).filter((each) => !each.text.endsWith("<defunct>"));
         if (left.length === 0) return true;
         for (const { pid } of left) {
           try {
             process.kill(pid, "SIGKILL");
           } catch (error) {
-            if (error.code !== "ESRCH") throw error;
+            if (!["ESRCH", "EPERM"].includes(error.code)) throw error;
           }
         }
       }
@@ -76,12 +78,20 @@ export function trackProcesses() {
 /**
  * Processes without a parent that started since `since` and work in one of these folders. On macOS, system programs hide
  * their environment, so one that a short-lived program detached can escape the tracker. It could also be the user's, so
- * this only names it.
+ * this only names it. This command and what launched it can look the same, so they are left out.
  */
 export function orphansIn(folders, since) {
-  const orphans = listProcesses().filter(({ parent, started }) => parent === 1 && Date.parse(started) >= Math.floor(since / 1000) * 1000);
+  const processes = listProcesses();
+  if (processes.length === 0) throw new Error("Couldn't list processes to see whether the run left any.");
+  const byPid = new Map(processes.map((each) => [each.pid, each]));
+  const own = new Set();
+  for (let pid = process.pid; byPid.has(pid) && !own.has(pid); pid = byPid.get(pid).parent) own.add(pid);
+  const orphans = processes.filter(({ pid, parent, started }) => parent === 1 && !own.has(pid) && Date.parse(started) >= Math.floor(since / 1000) * 1000);
   if (orphans.length === 0) return [];
-  const { stdout } = spawnSync("lsof", ["-a", "-d", "cwd", "-p", orphans.map(({ pid }) => pid).join(","), "-Fpn"], { encoding: "utf8" });
-  const places = new Map([...(stdout ?? "").matchAll(/^p(\d+)\n(?:f.*\n)?n(.*)$/gmu)].map(([, pid, place]) => [Number(pid), place]));
+  // macOS keeps lsof in a folder that some PATHs leave out. Without a UTF-8 locale it prints other names escaped.
+  const { stdout, error } = spawnSync("lsof", ["-a", "-d", "cwd", "-p", orphans.map(({ pid }) => pid).join(","), "-Fpn"],
+    { encoding: "utf8", env: { ...process.env, PATH: `${process.env.PATH}:/usr/sbin`, LC_ALL: process.platform === "darwin" ? "en_US.UTF-8" : "C.UTF-8" } });
+  if (error) throw new Error(`Couldn't see where leftover processes work: ${error.message}`);
+  const places = new Map([...stdout.matchAll(/^p(\d+)\n(?:f.*\n)?n(.*)$/gmu)].map(([, pid, place]) => [Number(pid), place]));
   return orphans.filter(({ pid }) => folders.some((folder) => places.get(pid) === folder || places.get(pid)?.startsWith(`${folder}/`)));
 }

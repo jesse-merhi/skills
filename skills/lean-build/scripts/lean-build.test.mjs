@@ -134,6 +134,26 @@ describe("lean-build", { concurrency: true }, () => {
     }
   });
 
+  it("a detached child that keeps a check's output open doesn't hold up the run", async (t) => {
+    const hold = `${process.execPath} -e 'require("node:child_process").spawn(process.execPath, ["-e", "setInterval(() => {}, 1000)"], { detached: true, stdio: "inherit" }).unref()'`;
+    const { report } = await build(t, [built], { checks: [hold] });
+    assert.equal(report.status, "checks pass", report.stopped);
+    assert.equal(report.checks[0].timedOut, false);
+  });
+
+  it("a command started in the background doesn't mistake itself for a leftover", async (t) => {
+    const { root, repo } = setUp(t, []);
+    const found = path.join(root, "found.json");
+    const look = `const { orphansIn } = await import(${JSON.stringify(path.join(import.meta.dirname, "process-tracker.mjs"))});
+for (let tries = 0; process.ppid !== 1 && tries < 30; tries += 1) await new Promise((done) => setTimeout(done, 100));
+const { writeFileSync, renameSync } = await import("node:fs");
+writeFileSync("../part", JSON.stringify(orphansIn([process.cwd()], 0)));
+renameSync("../part", ${JSON.stringify(found)});`;
+    spawnSync("/bin/sh", ["-c", '"$0" --input-type=module -e "$1" >/dev/null 2>&1 &', process.execPath, look], { cwd: repo });
+    for (let tries = 0; !fs.existsSync(found) && tries < 200; tries += 1) await setTimeout(50);
+    assert.deepEqual(JSON.parse(fs.readFileSync(found, "utf8")), []);
+  });
+
   it("stopping the command stops its check and never leaves a passing report", async (t) => {
     const { root, repo, briefFile, out } = setUp(t, [built]);
     const check = "trap 'exit 0' TERM; echo $$ > ../pid; node ../detach.mjs & wait";
@@ -178,7 +198,7 @@ spawn("/bin/sh", ["-c", "trap '' TERM; while true; do sleep 0.2; date > ../alive
       const [hook] = settings.hooks.PreToolUse[0].hooks;
       assert.equal(hook.onFailure, "block");
       const guard = (command) => spawnSync("/bin/sh", ["-c", hook.command], { input: JSON.stringify({ tool_input: { command } }) }).status;
-      for (const command of ["rm -r /TMP/claude/m", "rm -r /private/tmp/claude/m", 'rm -rf "/tmp/claude-$(id -u)"', "rm -rf /tmp/cl*", "cd /tmp && rm -rf *", "find /tmp -delete", `rm -r claude-${process.getuid()}/m`]) assert.equal(guard(command), 2, command);
+      for (const command of ["rm -r /TMP/claude/m", "rm -r /private/tmp/claude/m", 'rm -rf "/tmp/claude-$(id -u)"', "rm -rf /tmp/cl*", "cd /tmp && rm -rf *", "find /tmp -delete", "tar -xf a.tar -C/tmp/claude", `rm -r claude-${process.getuid()}/m`]) assert.equal(guard(command), 2, command);
       for (const command of ["rm -r $TMPDIR/m", "ls src/tmp ./tmp ~/tmp", "grep -rn claude-3-5-sonnet src"]) assert.equal(guard(command), 0, command);
     }
     assert.throws(() => refuseSharedFolder("/private/tmp/checkout"), /Move/u);

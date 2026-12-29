@@ -1,6 +1,7 @@
 import * as Schema from "effect/Schema";
 import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
+import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
@@ -13,6 +14,7 @@ const diffLimit = 90_000;
 const failureLimit = 7000;
 const maxCheckRepairs = 3;
 const storageLimitMib = 8192;
+const outputGraceMs = 10_000;
 const superviseScript = path.join(import.meta.dirname, "../../cleanup/scripts/skill-scratch");
 const guardScript = path.join(import.meta.dirname, "guard-shared-tmp.mjs");
 
@@ -50,7 +52,7 @@ let stopping = false;
 
 /**
  * Runs one process under skill-scratch, which gives it a private temporary folder, stops what it started however it ends
- * and then deletes that folder. `code` is 0 only if all of that worked and nothing the process started is left.
+ * and then deletes that folder. `leftover` says that something it started may still run, and then `code` isn't 0.
  */
 function run(command, args, { cwd, env = process.env, input = "", timeoutMs, onOutput }) {
   return new Promise((resolve, reject) => {
@@ -65,6 +67,8 @@ function run(command, args, { cwd, env = process.env, input = "", timeoutMs, onO
     running.add(stop);
     let timedOut = false;
     let broken;
+    let leftover = false;
+    let grace;
     const timer = setTimeout(() => {
       timedOut = true;
       stop();
@@ -79,6 +83,7 @@ function run(command, args, { cwd, env = process.env, input = "", timeoutMs, onO
     };
     const finish = () => {
       clearTimeout(timer);
+      clearTimeout(grace);
       running.delete(stop);
     };
     child.on("spawn", () => tracker.follow(child.pid));
@@ -90,11 +95,21 @@ function run(command, args, { cwd, env = process.env, input = "", timeoutMs, onO
       finish();
       reject(error);
     });
+    // A detached child can hold the output open, and "close" waits for that. So stop what is left as soon as the job exits,
+    // and stop listening if something that can't be found still holds it.
+    child.on("exit", () => {
+      clearTimeout(timer);
+      leftover = !tracker.end();
+      grace = setTimeout(() => {
+        leftover = true;
+        child.stdout.destroy();
+        child.stderr.destroy();
+      }, outputGraceMs);
+    });
     child.on("close", (code) => {
       finish();
-      const ended = tracker.end();
       if (broken) reject(broken);
-      else resolve({ code: ended ? code : 1, timedOut });
+      else resolve({ code: leftover ? 1 : code, timedOut, leftover });
     });
     child.stdin.end(input);
   });
@@ -133,20 +148,23 @@ export function usageOf(events) {
   return total;
 }
 
+// Claude Code's sandbox lets every session write to these by default.
+const sharedFolders = ["/tmp/claude", "/private/tmp/claude", path.join(os.homedir(), ".npm/_logs"), path.join(os.homedir(), ".claude/debug")];
+
 /**
  * The limits every session runs under. The user's own settings still load, because they can carry required security hooks,
  * so write access that those settings grant remains.
  */
-export function sessionSettings({ scratchRoot, gitFolder, outsideMark }) {
+export function sessionSettings({ repo, scratchRoot, gitFolder, outsideMark }) {
   return {
     disableAllHooks: false,
     // The sandbox always lets commands write to the temporary folder that sessions share. This hook refuses commands that
     // name it. It stops mistakes, not an attacker.
     hooks: { PreToolUse: [{ matcher: "Bash", hooks: [{ type: "command", command: `${quote(process.execPath)} ${quote(guardScript)}`, onFailure: "block" }] }] },
-    // A worktree's git folder holds every other worktree's branches and stashes too.
-    permissions: { blockWritesOutsideWorkingDirectories: true, deny: [`Edit(/${gitFolder}/**)`] },
+    // A worktree's git folder holds every other worktree's branches and stashes too, and its .git file says where that folder is.
+    permissions: { blockWritesOutsideWorkingDirectories: true, deny: [`Edit(/${gitFolder}/**)`, `Edit(/${repo}/.git)`] },
     sandbox: { enabled: true, failIfUnavailable: true, autoAllowBashIfSandboxed: true, allowUnsandboxedCommands: false,
-      filesystem: { disabled: false, allowWrite: [scratchRoot], denyWrite: [gitFolder, outsideMark, "/tmp/claude", "/private/tmp/claude"] } },
+      filesystem: { disabled: false, allowWrite: [scratchRoot], denyWrite: [gitFolder, path.join(repo, ".git"), outsideMark, ...sharedFolders] } },
   };
 }
 
@@ -159,11 +177,11 @@ async function runSession({ repo, out, label, prompt, model, effort, budget, tim
   const prelude = path.join(out, `${label}-env.sh`);
   const outsideMark = path.join(out, `${label}-outside-sandbox`);
   fs.writeFileSync(prelude, `if (: > ${quote(outsideMark)}) 2>/dev/null; then echo "Refused: this command would run outside the sandbox." >&2; exit 126; fi
-export TMPDIR="$SKILL_SCRATCH" CLAUDE_TMPDIR="$SKILL_SCRATCH" CLAUDE_CODE_TMPDIR="$SKILL_SCRATCH" TMPPREFIX="$SKILL_SCRATCH/zsh"
+export TMPDIR="$SKILL_SCRATCH" CLAUDE_TMPDIR="$SKILL_SCRATCH" CLAUDE_CODE_TMPDIR="$SKILL_SCRATCH" TMPPREFIX="$SKILL_SCRATCH/zsh" npm_config_logs_dir="$SKILL_SCRATCH/npm-logs"
 `);
   const settings = path.join(out, `${label}-settings.json`);
   const gitFolder = git(repo, ["rev-parse", "--path-format=absolute", "--git-common-dir"]).trim();
-  fs.writeFileSync(settings, JSON.stringify(sessionSettings({ scratchRoot, gitFolder, outsideMark })));
+  fs.writeFileSync(settings, JSON.stringify(sessionSettings({ repo, scratchRoot, gitFolder, outsideMark })));
   const args = ["-p", "--model", model, "--effort", effort, "--output-format", "stream-json", "--verbose",
     "--strict-mcp-config", "--disable-slash-commands", "--no-chrome", "--permission-mode", "dontAsk",
     "--append-system-prompt", rules, "--max-budget-usd", budget.toFixed(2), "--settings", settings, "--add-dir", scratchRoot,
@@ -183,7 +201,7 @@ export TMPDIR="$SKILL_SCRATCH" CLAUDE_TMPDIR="$SKILL_SCRATCH" CLAUDE_CODE_TMPDIR
   let stderr = "";
   let paidKey = false;
   const started = Date.now();
-  const { code, timedOut } = await run("claude", args, { cwd: repo, env, input: prompt, timeoutMs, onOutput: (chunk, stream, stop) => {
+  const { code, timedOut, leftover } = await run("claude", args, { cwd: repo, env, input: prompt, timeoutMs, onOutput: (chunk, stream, stop) => {
     if (stream === "stderr") {
       stderr += chunk;
       return;
@@ -208,6 +226,7 @@ export TMPDIR="$SKILL_SCRATCH" CLAUDE_TMPDIR="$SKILL_SCRATCH" CLAUDE_CODE_TMPDIR
   const reason = ok ? null
     : paidKey ? "Claude Code would have used an API key instead of the subscription"
     : timedOut ? "it hit the time limit"
+    : leftover ? "it may have left a process running"
     : finished ? `it could not be cleaned up: ${clip(stderr.trim(), 600)}`
     : result ? result.subtype
     : `it ended without a result: ${clip(stderr.trim(), 600)}`;
@@ -220,8 +239,9 @@ async function runCheck({ repo, out, command, index, timeoutMs }) {
   let output = "";
   // Checks keep the usual temporary folder, where a project can hold caches and queues that its checks share.
   const temporary = process.env.TMPDIR === undefined ? ["-u", "TMPDIR"] : [`TMPDIR=${process.env.TMPDIR}`];
-  const { code, timedOut } = await run("env", [...temporary, "bash", "-e", "-o", "pipefail", "-c", command], { cwd: repo, timeoutMs, onOutput: (chunk) => { output += chunk; } });
+  const { code, timedOut, leftover } = await run("env", [...temporary, "bash", "-e", "-o", "pipefail", "-c", command], { cwd: repo, timeoutMs, onOutput: (chunk) => { output += chunk; } });
   if (timedOut) output += "\nerror: this check hit the time limit and was stopped\n";
+  if (leftover) output += "\nerror: this check may have left a process running, so it can't pass\n";
   fs.writeFileSync(path.join(out, `check-${index}.log`), output);
   return { command, passed: code === 0 && !timedOut && !stopping, timedOut, seconds: Math.round((Date.now() - started) / 1000), output };
 }
@@ -251,12 +271,20 @@ function diffOf({ repo, base, out }, ...options) {
   return diff;
 }
 
+/** The change as it is now. A diff can't show edits inside a submodule, so those can't be checked or reviewed. */
+function snapshot(change) {
+  if (/^[12u] \S+ S.(?:M.|.U)/mu.test(git(change.repo, ["status", "--porcelain=v2", "--ignore-submodules=none"]))) throw new Error("A submodule has uncommitted changes, which the diff can't show. Change the submodule in its own checkout.");
+  return diffOf(change, "--binary");
+}
+
 /** Runs every check at once and returns the results, which count only if nothing changed the checkout meanwhile. */
 async function runChecks({ checks, change, timeoutMs }) {
   for (let attempt = 0; attempt < 2; attempt += 1) {
-    const before = diffOf(change, "--binary");
-    const results = await Promise.all(checks.map((command, index) => runCheck({ ...change, command, index, timeoutMs })));
-    if (diffOf(change, "--binary") === before) return results;
+    const before = snapshot(change);
+    const settled = await Promise.allSettled(checks.map((command, index) => runCheck({ ...change, command, index, timeoutMs })));
+    const broken = settled.find(({ status }) => status === "rejected");
+    if (broken) throw broken.reason;
+    if (snapshot(change) === before) return settled.map(({ value }) => value);
   }
   throw new Error("The checkout kept changing while the checks ran, so they prove nothing about the final code. Use checks that don't edit files.");
 }
@@ -342,10 +370,12 @@ export async function leanBuild({ repo: folder, briefFile, findings, base, check
     passed = false;
     stopped = "The command was stopped. The checkout may hold a partial change.";
   }
-  const orphans = orphansIn([repo, out], began).map(({ pid, text }) => `${pid} (${clip(text, 90)})`);
-  if (orphans.length > 0) {
+  try {
+    const orphans = orphansIn([repo, out], began).map(({ pid, text }) => `${pid} (${clip(text, 90)})`);
+    if (orphans.length > 0) throw new Error(`These processes started during the run and may still change the checkout. Stop them if they aren't yours: ${orphans.join(", ")}`);
+  } catch (error) {
     passed = false;
-    stopped = `${stopped ? `${stopped} ` : ""}These processes started during the run and may still change the checkout. Stop them if they aren't yours: ${orphans.join(", ")}`;
+    stopped = stopped ? `${stopped} ${error.message}` : error.message;
   }
   const report = {
     status: passed ? "checks pass" : checkResults.some((check) => !check.passed) && !stopping ? "checks failing" : "stopped",
@@ -367,7 +397,8 @@ Builds one agreed change in a short Claude session, runs your checks and sends f
 --findings fixes the review findings in FILE in the change already in the checkout, instead of building.
 --timeout-minutes applies to each session and each check. --max-usd covers every session in the run.
 Checks run in bash with -e and pipefail, all at once and outside the sandbox. They must not edit the checkout.
-SIGTERM or Ctrl-C stops everything the run started, and the report names any process it can't be sure of. After SIGKILL, a session or check can keep running.`;
+SIGTERM or Ctrl-C stops everything the run started, and a run can't pass while a process it may have started still works in the checkout or DIR.
+It can miss one that detached itself and works elsewhere. After SIGKILL, a session or check can keep running.`;
 
 const positive = (name, text, most) => {
   const value = Number(text);
