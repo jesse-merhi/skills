@@ -178,18 +178,25 @@ different `promptCacheTtl`. They don't check those overrides and never edit
 
 ## 4. Configure Codex interaction
 
-For Codex, enable the native structured question UI in Default mode when the
-installed build supports it:
+For Codex, enable these features when the installed build lists them:
+
+- `default_mode_request_user_input`: the native structured question UI in
+  Default mode.
+- `multi_agent_v2`: the current subagent system. Codex marks the older
+  `multi_agent` as deprecated. Leave `multi_agent` as it is.
+- `secret_auth_storage`: keeps the Codex sign-in in the system keychain
+  instead of a plain file.
 
 ```sh
 codex features list
 codex features enable default_mode_request_user_input
+codex features enable multi_agent_v2
+codex features enable secret_auth_storage
 ```
 
-If `default_mode_request_user_input` is absent from the feature list, report
-that the installed Codex version does not support it and continue installing
-the skills. A new Codex task or app restart may be required before an existing
-session exposes the question UI.
+If a feature is absent from the list, report that the installed Codex version
+does not support it and continue installing the skills. A new Codex task or app
+restart may be required before an existing session picks up the change.
 
 Link `REPO/codex/findings-reviewer.config.toml` to
 `${CODEX_HOME:-$HOME/.codex}/findings-reviewer.config.toml`. Survey the
