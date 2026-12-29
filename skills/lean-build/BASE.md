@@ -34,7 +34,7 @@ If the status isn't `checks pass`, read `stopped` and the failed checks before d
 
 ## Review and finish
 
-Read the report and `change.diff` once, including `newIgnoredFiles`, which the checks may need but the change won't carry. Do it, without reopening the files they cover, and check that the original problem is gone. Then get the `code-review` the change needs, including its `Simplify` step and a council where its rules call for one. Give reviewers the brief and the diff.
+Read the report and `change.diff` once, without reopening the files they cover, and check that the original problem is gone. Look at `newIgnoredFiles` too: the checks may need those files, but the change won't carry them. Then get the `code-review` the change needs, including its `Simplify` step and a council where its rules call for one. Give reviewers the brief and the diff.
 
 Make small fixes yourself. For bigger ones, save the findings you confirmed to a file and run the same command with `--findings FILE` and a new `DIR`. It fixes them in the current checkout and repeats the checks. Leave minor findings out unless the user wants them, because each extra fix grows the change and the next review.
 
