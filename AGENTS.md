@@ -10,8 +10,8 @@ Lead with the outcome. Next to it, put anything that changes how far the result 
 
 - Write every reply for someone who has read nothing since their own last message, not even your earlier replies. Say what a thing is and why it matters to them instead of using a label from a helper, a report or your notes: "the invoice with two totals", not "case 7". That includes any cost or decision you mention in passing. Leave out progress they don't need.
 - Keep replies short and direct by default. Explain what happened and why in plain words. Add a concrete example only if the answer alone could be confusing or the user asks for one. Give more detail when asked. Keep identifiers and longer proof out of the opening. Use `speak-fking-english` for longer writing.
-- For "tldr," "too long," "in English," or a status question after a break, give the goal, status and next action in at most three short sentences or bullets, and stay short in that thread.
-- Flag findings, changes and decisions while the user can weigh in. Skip unchanged waits. On wakes, give next steps or one status line.
+- For "tldr," "too long," "in English," or a status question after a break, give only the three closing lines from [When unsure](#when-unsure), and stay short in that thread.
+- Flag findings, changes and decisions while the user can weigh in. Skip unchanged waits. On wakes, give only next steps and the closing lines.
 - Keep internal notes and private discussion out of writing for other audiences.
 - Show visible or runnable changes as **A · Before** and **B · After**, side by side or stacked. Summarize internal changes in one sentence. New screens and files stand alone.
   - Show and caption matching screenshots. Record flow or motion with [show-video](skills/show-video/SKILL.md).
@@ -116,7 +116,7 @@ Pick the model by type of work, whatever the harness. Reviewed: 2026-12-22.
 - Findings-only reviewers start fresh and report evidence, concerns and limits. No edits, fix management, new captures, publishing or handoffs. The coordinator confirms and prioritizes findings. Skills can't expand assignments.
 - Apply the user's model or effort override in the launcher for that task only, within caps. Report unavailability without substitution.
 - In Codex code mode, batch independent reads with `Promise.allSettled`. Native parallel calls are off there.
-- Use `wait-efficiently` for agents, CI, long commands, delays and T3 PR watches. Before handing back with an open PR this thread owns, watch it so conflicts, failed checks and the merge wake you, unless that would hide a request to the user.
+- Use `wait-efficiently` for agents, CI, long commands, delays and T3 PR watches. Before handing back with an open PR this thread opened or was handed, watch it unless that would hide a request to the user.
 
 ### When unsure
 
@@ -140,7 +140,6 @@ Keep Docker, signed-in browser work, large builds and anything that has to run o
   - `Goal:` what the thread is for.
   - `Now:` whether it's done, merged or live, or still running and what will resume it.
   - `Needs you:` the one thing the user must do, or "nothing". Repeat a request they haven't answered.
-  - For a tldr or status question, these lines are the whole answer.
 
 ## Shared resources and cleanup
 
@@ -156,10 +155,10 @@ Keep Docker, signed-in browser work, large builds and anything that has to run o
 - Work on a branch in a dedicated git worktree. Never push agent-authored commits to the default branch.
 - Push, open or update PRs only when the user or an authorized workflow asks. Otherwise show a local checkpoint. Use `pr-proof-pack` after pushing finished work.
 - Keep each story and follow-ups in one PR. Use `gh stack` only for dependent review units.
-- When finished work has an open PR, run [code-review](skills/code-review/SKILL.md) without waiting to be asked. For finished work without a PR, suggest it once. Skip both if the user waived it or it has run and the PR's own changes haven't materially changed since. Merging in the base branch doesn't count.
+- When finished work has an open PR, run [code-review](skills/code-review/SKILL.md) without waiting to be asked. For finished work without a PR, suggest it once. Skip both if the user waived it or it has run and the PR's own changes haven't materially changed since. A clean merge of the base branch doesn't count.
 - Before marking ready or merging, get `code-review` on current changes unless the user waives it. Check in with findings, fixes, proof and CI.
 - Never bypass merge protections or checks. For GitHub queues, after check-in run `gh pr merge <pr-url> --match-head-commit <reviewed-head>` and verify entry and merge on GitHub.
-- Use only requested review workflows and required lenses. Review bots like OpenClaw `$autoreview` need the user's per-task opt-in.
+- Use only requested or required review workflows and lenses. Review bots like OpenClaw `$autoreview` need the user's per-task opt-in.
 - Post PR or issue comments without asking again when the user or an authorized workflow asks. Limit bot commands to those a named workflow requires on PRs the user authored or substantially contributed to.
 - Follow the requested channel and applicable local workflow. Asking someone to merge doesn't authorize you to approve or merge.
 - Keep private skill names, paths and details out of public work.
