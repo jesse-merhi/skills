@@ -50,7 +50,8 @@ function promptCacheNotice(harnessRoot) {
   try {
     lifetime = decodeClaudeSettings(fs.readFileSync(file, "utf8")).promptCacheTtl;
   } catch (error) {
-    if (!(error instanceof Error && "code" in error && error.code === "ENOENT")) return `Could not check the required "promptCacheTtl": "1h" setting in ${file}: ${error instanceof Error ? error.message : error}`;
+    const missingFile = error instanceof Error && "code" in error && error.code === "ENOENT";
+    if (!missingFile) return `Could not check the required "promptCacheTtl": "1h" setting in ${file}: ${String(error)}`;
   }
   if (lifetime === "1h") return undefined;
   if (lifetime === undefined) return `Required Claude Code setting missing: add "promptCacheTtl": "1h" to ${file}. See "One-hour prompt cache" in INSTALL.md.`;
@@ -204,9 +205,9 @@ export function runInstaller() {
       skillNames: options.skills.length === 0 ? undefined : options.skills,
     }));
     const settingsNotice = result.harness === "claude" ? promptCacheNotice(result.root) : undefined;
-    // stderr, so scripts that discard the JSON still show it.
+    // stderr, so scripts that discard stdout still show it.
     if (settingsNotice !== undefined) yield* Console.error(settingsNotice);
-    if (options.json) return yield* Console.log(JSON.stringify({ ...result, settingsNotice }));
+    if (options.json) return yield* Console.log(JSON.stringify(result));
     yield* Console.log(`${options.dryRun ? "Would install" : "Installed"} ${result.skillCount} skills for ${result.harness}: ${result.profile}\nRoot: ${result.root}`);
     yield* Console.log(`Commands: ${result.commands.length} in ${result.binDir} (${result.commandsChanged} changed, ${result.commandsRetired} retired)`);
     if (!(process.env.PATH ?? "").split(path.delimiter).some(directory => path.resolve(directory) === result.binDir)) yield* Console.log(`Command directory is not on PATH: ${result.binDir}. No shell configuration was changed.`);
