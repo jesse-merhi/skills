@@ -34,25 +34,25 @@ or ~/.codex/hooks.json for Codex:
 
   {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "node ${path.join(import.meta.dirname, "finish-check.mjs")}", "timeout": 20}]}]}}`;
 
-const Saved = Schema.fromJsonString(Schema.Struct({ handled: Schema.Record(Schema.String, Schema.String), told: Schema.Array(Schema.String), log: Schema.Array(Schema.Any) }));
+const Saved = Schema.fromJsonString(Schema.Struct({ tried: Schema.Record(Schema.String, Schema.Any), told: Schema.Array(Schema.String), log: Schema.Array(Schema.Any) }));
 const every = 15_000;
-/** T3 refuses messages while it is closed or starting. */
-const waitAfterRefusal = 60_000;
+/** T3 refuses every message while it is closed, and some threads' messages for reasons of their own. */
+const longestWaitAfterRefusal = 15 * 60_000;
 /** Any answer from the provider's address means the network is back. This sends no credentials and costs nothing. */
 const hostOf = (provider) => (/claude/i.test(provider) ? "https://api.anthropic.com" : "https://chatgpt.com");
 
 export function createKeeper({ t3, send, folder, dryRun = false, only = [], check = answers, clock = Date.now }) {
-  fs.mkdirSync(folder, { recursive: true });
-  const file = path.join(folder, dryRun ? "dry-run.json" : "state.json");
-  const state = fs.existsSync(file) ? structuredClone(Schema.decodeUnknownSync(Saved)(fs.readFileSync(file, "utf8"))) : { handled: {}, told: [], log: [] };
-  const save = () => { fs.writeFileSync(`${file}.partial`, JSON.stringify(state)); fs.renameSync(`${file}.partial`, file); };
+  const file = path.join(folder, "state.json");
+  const state = fs.existsSync(file) ? structuredClone(Schema.decodeUnknownSync(Saved)(fs.readFileSync(file, "utf8"))) : { tried: {}, told: [], log: [] };
+  // A dry run remembers its pretend messages only while it runs.
+  const save = () => { if (dryRun) return; fs.mkdirSync(folder, { recursive: true }); fs.writeFileSync(`${file}.partial`, JSON.stringify(state)); fs.renameSync(`${file}.partial`, file); };
   const paused = () => fs.existsSync(path.join(folder, "paused"));
-  let quietUntil = 0;
+  const refused = new Map();
 
   /** Marks an action as done, and returns how to undo that if the message never arrives. */
-  function record({ kind, threadId, turn, helpers }) {
-    const before = { handled: { ...state.handled }, told: state.told };
-    if (kind === "restart") state.handled[threadId] = turn;
+  function record({ kind, threadId, tried, helpers }) {
+    const before = { tried: { ...state.tried }, told: state.told };
+    if (kind === "restart") state.tried[threadId] = tried;
     else state.told = [...state.told, ...helpers];
     return () => Object.assign(state, before);
   }
@@ -62,17 +62,18 @@ export function createKeeper({ t3, send, folder, dryRun = false, only = [], chec
     state,
     async tick() {
       const now = clock();
-      if (paused() || now < quietUntil) return [];
+      if (paused()) return [];
       const threads = t3.readThreads().filter((thread) => only.length === 0 || only.includes(thread.id));
       const helpers = t3.unstartedHelpers();
       // Forget threads that got somewhere and helpers that are gone.
-      state.handled = Object.fromEntries(threads.filter((thread) => state.handled[thread.id] && thread.run?.status !== "completed").map((thread) => [thread.id, state.handled[thread.id]]));
+      state.tried = Object.fromEntries(threads.filter((thread) => state.tried[thread.id] && thread.run?.status !== "completed").map((thread) => [thread.id, state.tried[thread.id]]));
       state.told = state.told.filter((id) => helpers.some((helper) => helper.id === id));
       const providers = [...new Set(threads.filter((thread) => thread.run?.status === "failed").map((thread) => thread.provider))];
       const up = new Set((await Promise.all(providers.map(async (name) => await check(hostOf(name)) ? name : null))).filter(Boolean));
+      const able = threads.filter((thread) => now >= (refused.get(thread.id)?.until ?? 0));
       const actions = [
-        ...planRestarts({ threads, handled: state.handled, lastGoodAt: t3.lastGoodAt, responded: t3.responded, reachable: (name) => up.has(name), now }),
-        ...planHelperNotices({ threads, helpers, told: state.told, now }),
+        ...planRestarts({ threads: able, tried: state.tried, lastGoodAt: t3.lastGoodAt, lastOutputAt: t3.lastOutputAt, reachable: (name) => up.has(name), now }),
+        ...planHelperNotices({ threads: able, helpers, told: state.told, now }),
       ];
       const done = [];
       for (const { message, ...action } of actions) {
@@ -83,14 +84,21 @@ export function createKeeper({ t3, send, folder, dryRun = false, only = [], chec
         const undo = record(action);
         save();
         if (!dryRun) {
-          try { await send(action.threadId, message); } catch (fault) {
-            undo();
-            save();
-            if (quietUntil === 0) console.error(`T3 isn't taking messages. Trying again every minute. ${fault.message}`);
-            quietUntil = now + waitAfterRefusal;
-            break;
+          try {
+            await send(action.threadId, message);
+            refused.delete(action.threadId);
+          } catch (fault) {
+            const after = t3.readThread(action.threadId);
+            // A command can fail after T3 took the message. A new turn shows that it did.
+            if (!after?.queued && after?.run?.id === current.run.id) {
+              undo();
+              save();
+              const wait = Math.min((refused.get(action.threadId)?.wait ?? 30_000) * 2, longestWaitAfterRefusal);
+              if (!refused.has(action.threadId)) console.error(`T3 didn't take a message for "${action.title}". Trying again later. ${fault.message}`);
+              refused.set(action.threadId, { until: now + wait, wait });
+              continue;
+            }
           }
-          quietUntil = 0;
         }
         done.push({ kind: action.kind, threadId: action.threadId, title: action.title, why: action.why, at: now });
       }
@@ -125,7 +133,7 @@ async function main() {
     // Another site's page can point its own name at this address, so only answer to the local name.
     if (!["127.0.0.1", "localhost"].includes((request.headers.host ?? "").split(":")[0])) { response.writeHead(403).end(); return; }
     try {
-      const page = overviewPage({ threads: t3.readThreads(), log: keeper.state.log, link, now: Date.now(), paused: keeper.paused() });
+      const page = overviewPage({ threads: t3.readThreads(), tried: keeper.state.tried, log: keeper.state.log, link, now: Date.now(), paused: keeper.paused() });
       response.setHeader("content-type", "text/html; charset=utf-8");
       response.end(page);
     } catch (fault) {

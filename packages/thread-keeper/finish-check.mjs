@@ -23,7 +23,7 @@ export async function missingFrom({ thread, reply, hasReview, stuckHelpers, now,
   for (const pull of open) {
     if (pull.conflicting) missing.push(`Pull request #${pull.number} conflicts with its base branch. Resolve that and rerun the checks it affects. If the right resolution is the user's choice, ask them.`);
     // T3 can show a thread that is watching as waiting, which would hide what the reply asks the user for.
-    if (!pull.watched && !status?.needs) missing.push(`Nothing will wake this thread when pull request #${pull.number} conflicts, fails or merges. Call watch_pull_request for ${pull.url} with until "checks", and leave it on when you hand back.`);
+    if (!pull.watched && !pull.watchExhausted && !status?.needs) missing.push(`Nothing will wake this thread when pull request #${pull.number} conflicts, fails or merges. Call watch_pull_request for ${pull.url} with until "checks", and leave it on when you hand back.`);
     if (!hasReview) missing.push(`No code review of pull request #${pull.number} has run in this thread. If the work is finished, run one. If it isn't, or the user waived the review, or it was reviewed elsewhere, say which.`);
   }
   const dead = await deadAddresses(reply, check);
@@ -40,8 +40,8 @@ async function main() {
   // The agent has already been sent back once this turn. A second time could loop.
   if (event.stop_hook_active) return;
   const t3 = openT3();
-  // One Codex server runs many threads, so a hook it starts has only Codex's own session id.
-  const id = process.env.T3CODE_THREAD_ID ?? t3.threadOfSession(event.session_id ?? "");
+  // T3CODE_THREAD_ID won't do: agents started from a thread's shell inherit it, and Codex hooks never get it.
+  const id = t3.threadOfSession(event.session_id ?? "");
   const thread = id === null ? null : t3.readThread(id);
   if (!thread || thread.subagent) return;
   const now = Date.now();

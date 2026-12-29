@@ -6,23 +6,23 @@ export function readStatus(reply) {
   if (!found) return null;
   const clean = (text) => text.replaceAll("**", "").trim();
   const needs = clean(found.needs);
-  // "No code change, but approve the deploy" does need something.
-  return { goal: clean(found.goal), now: clean(found.now), needs: /^(nothing\b|(no|none|n\/a)\W*$)/i.test(needs) ? null : needs };
+  // Only a plain "nothing" counts. "Nothing until you approve the deploy" does need something.
+  return { goal: clean(found.goal), now: clean(found.now), needs: /^(nothing|none|no|n\/a|no action)( (needed|required|yet|for now|right now|from you))*\s*([.!]|$)/i.test(needs) ? null : needs };
 }
 
 /** Addresses on this computer that a reply tells the user to open. Ones inside code blocks are usually commands. */
 export function localAddresses(reply) {
   const prose = (reply ?? "").replaceAll(/```[\s\S]*?```/g, "");
-  return [...new Set((prose.match(/https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?[^\s)\]>"'`*|]*/g) ?? []).map((url) => url.replace(/[.,;:!?]+$/, "")))];
+  return [...new Set((prose.match(/https?:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?(?![:\w$<{])[^\s)\]>"'`*|]*/g) ?? []).map((url) => url.replace(/[.,;:!?]+$/, "")))];
 }
 
-/** Any reply counts, including an error page: this checks that something is serving, not that the page is right. */
+/** Any reply counts, including an error page or a certificate this program doesn't trust: something is serving. */
 export async function answers(url) {
   try {
     await fetch(url, { signal: AbortSignal.timeout(3000), redirect: "manual" });
     return true;
-  } catch {
-    return false;
+  } catch (fault) {
+    return /CERT|SSL|TLS/.test(fault.cause?.code ?? "");
   }
 }
 

@@ -23,7 +23,7 @@ function fakeT3(context) {
   db.exec(`
     create table orchestration_v2_projection_threads (thread_id text, archived_at text, deleted_at text, payload_json text);
     create table orchestration_v2_projection_runs (run_id text, thread_id text, ordinal integer, status text, provider_instance_id text, requested_at text, completed_at text, payload_json text);
-    create table orchestration_v2_projection_turn_items (thread_id text, run_id text, ordinal integer, type text, status text, payload_json text);
+    create table orchestration_v2_projection_turn_items (thread_id text, run_id text, ordinal integer, type text, status text, updated_at text default '', payload_json text);
     create table orchestration_v2_projection_runtime_requests (thread_id text, status text);
     create table orchestration_v2_projection_messages (message_id text, thread_id text, role text, created_at text, payload_json text);
     create table orchestration_v2_projection_subagents (thread_id text, child_thread_id text, status text, payload_json text);
@@ -39,19 +39,20 @@ function fakeT3(context) {
         .run(id, JSON.stringify({ id, title: id, providerInstanceId: "claude", lineage: {}, ...fields }));
     },
     /** `status: "running"` and `"starting"` leave the turn open for `finish`. */
-    turn(thread, { status = "completed", at, lasted = 5000, failure = networkDown, message = "message", continues }) {
+    turn(thread, { status = "completed", at, lasted = 5000, failure = networkDown, message = `message-${turns + 1}`, by = "agent" }) {
       turns += 1;
       const id = `turn-${turns}`;
+      db.prepare("insert into orchestration_v2_projection_messages values (?, ?, 'user', '', ?)").run(message, thread, JSON.stringify({ createdBy: by }));
       const startedAt = status === "starting" ? null : iso(at - (status === "running" ? 0 : lasted));
       db.prepare("insert into orchestration_v2_projection_runs values (?, ?, ?, 'running', 'claude', ?, null, ?)")
-        .run(id, thread, turns, startedAt ?? iso(at), JSON.stringify({ startedAt, userMessageId: message, restartContinuationOfRunId: continues }));
+        .run(id, thread, turns, startedAt ?? iso(at), JSON.stringify({ startedAt, userMessageId: message }));
       if (status === "starting") db.prepare("update orchestration_v2_projection_runs set status = 'starting' where run_id = ?").run(id);
       else if (status !== "running") fake.finish(id, { status, at, failure });
       return id;
     },
     finish(id, { status, at, failure = networkDown }) {
       db.prepare("update orchestration_v2_projection_runs set status = ?, completed_at = ? where run_id = ?").run(status, iso(at), id);
-      if (status === "failed") db.prepare("insert into orchestration_v2_projection_turn_items select thread_id, run_id, 1, 'error', 'failed', ? from orchestration_v2_projection_runs where run_id = ?").run(JSON.stringify({ failure }), id);
+      if (status === "failed") db.prepare("insert into orchestration_v2_projection_turn_items (thread_id, run_id, ordinal, type, status, payload_json) select thread_id, run_id, 1, 'error', 'failed', ? from orchestration_v2_projection_runs where run_id = ?").run(JSON.stringify({ failure }), id);
     },
     reply(thread, text, at) {
       db.prepare("insert into orchestration_v2_projection_messages values (?, ?, 'assistant', ?, ?)").run(`reply-${thread}`, thread, iso(at), JSON.stringify({ text }));
@@ -72,7 +73,7 @@ function fakeKeeper(fake, { outcome = () => ({ status: "completed", after: 5000 
   const start = () => createKeeper({
     t3: fake.t3, folder: path.join(fake.home, "keeper"), clock: () => now, check: async (url) => up(url),
     send: async (id, message) => {
-      if (!accepts()) throw new Error("T3 isn't running");
+      if (!accepts(id)) throw new Error("T3 isn't running");
       sent.push(id);
       messages.push(message);
       const { status, after } = outcome(id);
@@ -83,6 +84,7 @@ function fakeKeeper(fake, { outcome = () => ({ status: "completed", after: 5000 
   return {
     messages, sent,
     get now() { return now; },
+    get tried() { return keeper.state.tried; },
     restart() { keeper = start(); },
     async run(duration) {
       for (const end = now + duration; now < end; now += 15_000) {
@@ -115,20 +117,44 @@ test("when the connection returns, one thread tries first and its success restar
   assert.match(keeper.messages[0], /not from the user\. It approves nothing/);
 });
 
-test("a thread that keeps failing is given up on, however long each try runs, until the user writes again", async (context) => {
+test("a thread that keeps failing while others work is given up on until the user writes again", async (context) => {
   const fake = fakeT3(context);
   const keeper = fakeKeeper(fake, { outcome: () => ({ status: "failed", after: 3 * minute }) });
   fake.thread("broken");
   fake.turn("broken", { status: "failed", at: keeper.now });
-  await keeper.run(12 * 60 * minute);
-  assert.equal(keeper.sent.length, 8);
-  const page = overviewPage({ threads: fake.t3.readThreads(), log: [], link: String, now: keeper.now });
+  fake.thread("healthy");
+  for (let at = keeper.now; at < keeper.now + 6 * 60 * minute; at += minute) fake.turn("healthy", { at });
+  await keeper.run(6 * 60 * minute);
+  assert.equal(keeper.sent.length, 5);
+  const page = overviewPage({ threads: fake.t3.readThreads(), tried: keeper.tried, log: [], link: String, now: keeper.now });
   assert.match(page, /Needs you \(1\)[\s\S]*Restarting it kept failing/);
 
-  fake.db.prepare("insert into orchestration_v2_projection_messages values ('typed', 'broken', 'user', '', ?)").run(JSON.stringify({ createdBy: "user" }));
-  fake.turn("broken", { status: "failed", at: keeper.now, message: "typed" });
+  fake.turn("broken", { status: "failed", at: keeper.now, by: "user" });
   await keeper.run(minute);
-  assert.equal(keeper.sent.length, 9);
+  assert.equal(keeper.sent.length, 6);
+});
+
+test("threads stopped by a long outage all restart when it ends", async (context) => {
+  const fake = fakeT3(context);
+  let online = false;
+  const keeper = fakeKeeper(fake, { outcome: () => ({ status: online ? "completed" : "failed", after: 3 * minute }) });
+  for (const id of ["one", "two", "three"]) { fake.thread(id); fake.turn(id, { status: "failed", at: keeper.now }); }
+  await keeper.run(10 * 60 * minute);
+  assert.ok(keeper.sent.length < 20, `tried ${keeper.sent.length} times during the outage`);
+  online = true;
+  await keeper.run(90 * minute);
+  assert.ok(fake.t3.readThreads().every((thread) => thread.run.status === "completed"));
+});
+
+test("one thread T3 won't message doesn't hold up the others", async (context) => {
+  const fake = fakeT3(context);
+  const keeper = fakeKeeper(fake, { accepts: (id) => id !== "refused" });
+  fake.thread("fine");
+  fake.turn("fine", { status: "failed", at: keeper.now });
+  fake.thread("refused");
+  fake.turn("refused", { status: "failed", at: keeper.now + 1000 });
+  await keeper.run(5 * minute);
+  assert.deepEqual(keeper.sent, ["fine"]);
 });
 
 test("messages T3 won't take are sent once it does", async (context) => {
@@ -144,8 +170,8 @@ test("messages T3 won't take are sent once it does", async (context) => {
   fake.helper("waiting", { child: "helper", title: "Review the export" });
   await keeper.run(40 * minute);
   open = true;
-  await keeper.run(10 * minute);
-  assert.deepEqual(keeper.sent, ["stopped", "waiting"]);
+  await keeper.run(20 * minute);
+  assert.deepEqual([...keeper.sent].sort(), ["stopped", "waiting"]);
 });
 
 test("a thread that isn't the keeper's to message is left alone", async (context) => {
@@ -158,12 +184,12 @@ test("a thread that isn't the keeper's to message is left alone", async (context
   failed("subagent", { lineage: { relationshipToParent: "subagent" } });
   failed("settled", { settledOverride: "settled" });
   failed("snoozed", { snoozedUntil: "2026-02-01T00:00:00Z" });
-  const scheduled = failed("scheduled", {}, { message: "scheduled-task-message:1" });
-  fake.turn("scheduled", { status: "failed", at: keeper.now, message: "message:restart-continuation:1", continues: scheduled });
+  failed("scheduled", {}, { message: "scheduled-task-message:1" });
+  fake.turn("scheduled", { status: "failed", at: keeper.now });
   failed("asking");
   fake.db.prepare("insert into orchestration_v2_projection_runtime_requests values ('asking', 'pending')").run();
   const stopped = failed("stopped by the user");
-  fake.db.prepare("insert into orchestration_v2_projection_turn_items values ('stopped by the user', ?, 2, 'run_interrupt_request', 'completed', '{}')").run(stopped);
+  fake.db.prepare("insert into orchestration_v2_projection_turn_items (thread_id, run_id, ordinal, type, status, payload_json) values ('stopped by the user', ?, 2, 'run_interrupt_request', 'completed', '{}')").run(stopped);
   fake.thread("finished");
   fake.turn("finished", { at: keeper.now });
   failed("user already replied");
@@ -218,6 +244,10 @@ test("an agent is sent back once for what its final reply leaves undone, and a b
   fake.thread("asking", { pullRequests: [pull({})] });
   fake.turn("asking", { status: "running", at: Date.now() });
   fake.helper("asking", { status: "completed", title: "Code review of the export" });
+  // T3 ended this watch because only comments kept arriving. A new one would start the loop again.
+  fake.thread("talked out", { pullRequests: [pull({ endedWatch: { wakes: 10 } })] });
+  fake.turn("talked out", { status: "running", at: Date.now() });
+  fake.helper("talked out", { status: "completed", title: "Code review of the export" });
   fake.thread("only read a pull request", { pullRequests: [pull({ source: "message" }, { mergeability: "conflicting", headBranch: "someone-else" })] });
   fake.turn("only read a pull request", { status: "running", at: Date.now() });
 
@@ -226,12 +256,14 @@ test("an agent is sent back once for what its final reply leaves undone, and a b
   fake.turn("helper", { status: "starting", at: Date.now() - 60 * minute });
   fake.helper("unfinished", { child: "helper", title: "Check the export" });
   fake.helper("unfinished", { status: "completed", title: "Build preview page" });
-  fake.db.prepare("insert into orchestration_v2_projection_provider_threads values ('unfinished', '', ?)").run(JSON.stringify({ nativeThreadRef: { nativeId: "codex-session" } }));
+  for (const thread of ["unfinished", "finished", "asking", "talked out", "only read a pull request"]) {
+    fake.db.prepare("insert into orchestration_v2_projection_provider_threads values (?, '', ?)").run(thread, JSON.stringify({ nativeThreadRef: { nativeId: `${thread}'s session` } }));
+  }
 
   const finish = (thread, reply, { again = false, home = fake.home } = {}) => {
     const { status, stdout } = spawnSync(process.execPath, [path.join(import.meta.dirname, "finish-check.mjs")], {
-      encoding: "utf8", env: { ...process.env, T3CODE_HOME: home, T3CODE_THREAD_ID: thread },
-      input: JSON.stringify({ session_id: "codex-session", stop_hook_active: again, last_assistant_message: reply }),
+      encoding: "utf8", env: { ...process.env, T3CODE_HOME: home, T3CODE_THREAD_ID: "unfinished" },
+      input: JSON.stringify({ session_id: `${thread}'s session`, stop_hook_active: again, last_assistant_message: reply }),
     });
     assert.equal(status, 0);
     return stdout === "" ? null : JSON.parse(stdout);
@@ -240,12 +272,13 @@ test("an agent is sent back once for what its final reply leaves undone, and a b
 
   const sentBack = finish("unfinished", `Done. Try it at ${used}`);
   assert.equal(sentBack.decision, "block");
-  assert.deepEqual(finish(undefined, `Done. Try it at ${used}`), sentBack, "Codex gives the hook only its own session id");
+  assert.equal(finish("another agent", "Done."), null, "an agent started from the thread's shell isn't the thread");
   for (const expected of [/"Check the export" never began/, /#7 conflicts/, /watch_pull_request/, /No code review/, new RegExp(used), /Goal:/]) assert.match(sentBack.reason, expected);
   assert.equal(finish("unfinished", "Done.", { again: true }), null);
   assert.equal(finish("finished", `Done.${closing}`), null);
   assert.equal(finish("asking", `Done.${closing.replace("nothing", "Say whether to merge")}`), null, "a watch would hide the question");
   assert.match(finish("asking", `Done.${closing}`).reason, /watch_pull_request/);
+  assert.equal(finish("talked out", `Done.${closing}`), null);
   assert.equal(finish("only read a pull request", "It looks fine."), null);
   assert.equal(finish("unfinished", "Done.", { home: path.join(fake.home, "missing") }), null);
 });

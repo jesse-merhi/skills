@@ -14,6 +14,7 @@ const PullRequest = Schema.Struct({
   number: Schema.Number,
   source: Schema.String,
   watch: optional(Schema.Any),
+  endedWatch: optional(Schema.Struct({ wakes: optional(Schema.Number) })),
   snapshot: Schema.NullOr(Schema.Struct({
     state: Schema.String,
     title: optional(Schema.String),
@@ -41,6 +42,9 @@ const ErrorItem = Schema.fromJsonString(Schema.Struct({
 const decodeThread = Schema.decodeUnknownSync(Thread);
 const decodeError = Schema.decodeUnknownSync(ErrorItem);
 
+/** T3 ends a watch after this many wakes for comments alone, so that two bots can't reply to each other forever. */
+const commentWakeLimit = 10;
+
 const time = (value) => (value ? Date.parse(value) : null);
 
 /**
@@ -60,11 +64,13 @@ export function openT3(file = path.join(home, "userdata/statev2.sqlite")) {
     left join orchestration_v2_projection_messages messages on messages.message_id = json_extract(runs.payload_json, '$.userMessageId')
     where runs.thread_id = ? and (runs.status = 'completed' or json_extract(messages.payload_json, '$.createdBy') = 'user')`);
   const failures = db.prepare("select count(*) as count from orchestration_v2_projection_runs where thread_id = ? and status = 'failed' and ordinal >= ?");
-  // T3 continues a turn its own restart cut off under a new message, so look past those for how the work began.
-  const startedBy = db.prepare(`select json_extract(payload_json, '$.userMessageId') as message from orchestration_v2_projection_runs
-    where thread_id = ? and ordinal <= ? and json_extract(payload_json, '$.restartContinuationOfRunId') is null order by ordinal desc limit 1`);
-  const output = db.prepare(`select 1 from orchestration_v2_projection_turn_items
-    where thread_id = ? and run_id = ? and type in ('assistant_message', 'reasoning', 'command_execution', 'dynamic_tool', 'file_change') limit 1`);
+  // T3's restarts, finished helpers and watched pull requests also start turns, so look back to the user or schedule that began the work.
+  const startedBy = db.prepare(`select messages.message_id as message from orchestration_v2_projection_runs runs
+    join orchestration_v2_projection_messages messages on messages.message_id = json_extract(runs.payload_json, '$.userMessageId')
+    where runs.thread_id = ? and runs.ordinal <= ? and (messages.message_id like 'scheduled-task-message:%' or json_extract(messages.payload_json, '$.createdBy') = 'user')
+    order by runs.ordinal desc limit 1`);
+  const output = db.prepare(`select max(updated_at) as at from orchestration_v2_projection_turn_items
+    where thread_id = ? and run_id = ? and type in ('assistant_message', 'reasoning', 'command_execution', 'dynamic_tool', 'file_change')`);
   const byNativeId = db.prepare(`select thread_id from orchestration_v2_projection_provider_threads
     where json_extract(payload_json, '$.nativeThreadRef.nativeId') = ? order by updated_at desc limit 1`);
   const queued = db.prepare("select 1 from orchestration_v2_projection_runs where thread_id = ? and status = 'queued' limit 1");
@@ -102,7 +108,8 @@ export function openT3(file = path.join(home, "userdata/statev2.sqlite")) {
       // T3 also links pull requests a thread only read about. Its own are those it opened or has checked out.
       pullRequests: (thread.pullRequests ?? []).filter((link) => link.snapshot
         && (link.source === "created" || (thread.branch && link.snapshot.headBranch === thread.branch)))
-        .map((link) => ({ url: link.url, number: link.number, watched: Boolean(link.watch), title: link.snapshot.title ?? "",
+        .map((link) => ({ url: link.url, number: link.number, watched: Boolean(link.watch),
+          watchExhausted: !link.watch && (link.endedWatch?.wakes ?? 0) >= commentWakeLimit, title: link.snapshot.title ?? "",
           state: link.snapshot.state, draft: Boolean(link.snapshot.isDraft), checks: link.snapshot.checksState ?? null,
           conflicting: link.snapshot.mergeability === "conflicting" })),
       reply: reply ? { text: reply.text, at: time(reply.created_at) } : null,
@@ -125,7 +132,7 @@ export function openT3(file = path.join(home, "userdata/statev2.sqlite")) {
     readThreads: () => threads.all().map(describe),
     readThread: (id) => { const row = oneThread.get(id); return row ? describe(row) : null; },
     lastGoodAt: (provider) => time(lastGood.get(provider)?.at),
-    responded: (thread) => output.get(thread.id, thread.run.id) !== undefined,
+    lastOutputAt: (thread) => time(output.get(thread.id, thread.run.id).at),
     threadOfSession: (id) => byNativeId.get(id)?.thread_id ?? null,
     workingHelpers: (id) => working.all(id).map((helper) => helper.child),
     hasReview: (id) => finishedHelpers.all(id).some((helper) => /\breview\b/i.test(helper.title ?? "")),

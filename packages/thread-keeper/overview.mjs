@@ -18,7 +18,7 @@ function closingQuestion(reply) {
 
 const pullText = (pull) => `#${pull.number} ${pull.state === "open" ? pull.draft ? "draft" : "open" : pull.state}${pull.state !== "open" ? "" : pull.conflicting ? ", conflicts" : pull.checks === "failing" ? ", checks failing" : ""}`;
 
-export function describeThread(thread, now, paused) {
+export function describeThread(thread, tried, now, paused) {
   const status = readStatus(thread.reply?.text);
   const card = { id: thread.id, title: thread.title, goal: status?.goal ?? null, now: status?.now ?? null, needs: null,
     pulls: thread.pullRequests.map((pull) => ({ url: pull.url, text: pullText(pull) })), when: ago(thread.run?.endedAt ?? thread.run?.startedAt ?? now, now) };
@@ -27,7 +27,7 @@ export function describeThread(thread, now, paused) {
   if (run === "failed") {
     if (thread.run.stoppedByUser) return { ...card, group: "rest", now: "You stopped it" };
     const stopped = `Stopped because ${causeInWords[causeOf(thread.run.failure)]}`;
-    const outlook = restartOutlook(thread, now);
+    const outlook = restartOutlook(thread, tried, now);
     if (outlook === "will restart" && !paused) return { ...card, group: "stuck", now: stopped };
     const why = outlook === "gave up" ? "Restarting it kept failing" : "It won't restart by itself";
     return { ...card, group: "you", now: stopped, needs: `${why}. Open it and decide what to do` };
@@ -45,8 +45,8 @@ const css = `:root{color-scheme:light dark;font:16px/1.5 system-ui}body{max-widt
 h1{font-size:1.4rem}h2{font-size:1.1rem;margin-top:2rem}ul{list-style:none;padding:0}li{border-top:1px solid color-mix(in srgb,currentColor 20%,transparent);padding:.75rem 0}
 p{margin:.15rem 0}.quiet{opacity:.7}a{color:inherit}`;
 
-export function overviewPage({ threads, log, link, now, paused = false }) {
-  const cards = threads.filter((thread) => !thread.subagent && (thread.snoozedUntil ?? 0) <= now).map((thread) => describeThread(thread, now, paused));
+export function overviewPage({ threads, tried = {}, log, link, now, paused = false }) {
+  const cards = threads.filter((thread) => !thread.subagent && (thread.snoozedUntil ?? 0) <= now).map((thread) => describeThread(thread, tried[thread.id], now, paused));
   const item = (card) => `<li><p><a href="${escape(link(card.id))}"><strong>${escape(card.title)}</strong></a> <span class="quiet">${escape(card.when)}</span></p>
 ${card.needs ? `<p><strong>Needs you:</strong> ${escape(card.needs)}</p>` : ""}${card.goal ? `<p>Goal: ${escape(card.goal)}</p>` : ""}${card.now ? `<p>Now: ${escape(card.now)}</p>` : ""}
 ${card.pulls.length > 0 ? `<p class="quiet">${card.pulls.map((pull) => `<a href="${escape(pull.url)}">${escape(pull.text)}</a>`).join(" · ")}</p>` : ""}</li>`;

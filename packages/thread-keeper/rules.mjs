@@ -2,10 +2,10 @@ import { causeInWords, causeOf, retryable } from "./failures.mjs";
 import { readStatus } from "./status.mjs";
 
 const minute = 60_000;
-/** Waits before each restart, counted from the user's last message or the last finished turn. After these it gives up. */
-const waits = [15_000, minute, 3 * minute, 10 * minute, 30 * minute, 60 * minute, 60 * minute, 60 * minute];
-/** Once the provider works for other threads there's no outage left to wait out. */
-const longestWaitWhenWorking = 3 * minute;
+/** Waits between tries while a provider looks down, enough to outlast a day. Its stopped threads share them. */
+const waitsWhenDown = [15_000, minute, 3 * minute, 10 * minute, 30 * minute, ...Array.from({ length: 24 }, () => 60 * minute)];
+/** Waits between tries while the provider works for other threads. The fault is then this thread's own, so it gives up sooner. */
+const waitsWhenWorking = [15_000, 3 * minute, 10 * minute, 30 * minute, 60 * minute];
 /** A thread that hasn't been tried yet waits no longer than this for others that keep failing. Their fault may be their own. */
 const longestFirstWait = 10 * minute;
 /** Threads that restart together compete for the same computer, so a long queue drains over a few minutes. */
@@ -26,39 +26,43 @@ export const neverStarted = (helper, now) => now - helper.since > helperStart;
 /** Whether the keeper may start a turn here at all. T3 delivers a message as the answer to an open question, so never then. */
 export const mayMessage = (thread, now) => !(thread.subagent || thread.hidden || thread.question || thread.queued || thread.run?.scheduled || thread.run?.stoppedByUser || (thread.snoozedUntil ?? 0) > now);
 
+/** Tries that failed while the provider worked. The user's next message starts the count again. */
+const ownTries = (thread, tried) => (thread.run.failures > 1 ? tried?.whileWorking ?? 0 : 0);
+
 /** What will happen to a failed thread. The overview shows the same answer the keeper acts on. */
-export function restartOutlook(thread, now) {
+export function restartOutlook(thread, tried, now) {
   if (!mayMessage(thread, now) || !retryable.has(causeOf(thread.run.failure)) || now - thread.run.endedAt > oldestFailure) return "left alone";
-  return thread.run.failures > waits.length ? "gave up" : "will restart";
+  return thread.run.failures > waitsWhenDown.length || ownTries(thread, tried) >= waitsWhenWorking.length ? "gave up" : "will restart";
 }
 
 /**
- * Picks the failed threads to restart now. `handled` maps each thread to the failed turn it was last restarted from.
+ * Picks the failed threads to restart now. `tried` maps each thread to the failed turn it was last restarted from.
  * Pure, so recorded history can be replayed through it.
  */
-export function planRestarts({ threads, handled, lastGoodAt, responded, reachable, now }) {
-  const failed = threads.filter((thread) => thread.run?.status === "failed" && restartOutlook(thread, now) === "will restart" && handled[thread.id] !== thread.run.id)
+export function planRestarts({ threads, tried, lastGoodAt, lastOutputAt, reachable, now }) {
+  const failed = threads.filter((thread) => thread.run?.status === "failed" && restartOutlook(thread, tried[thread.id], now) === "will restart" && tried[thread.id]?.turn !== thread.run.id)
     .sort((a, b) => b.run.endedAt - a.run.endedAt);
   // A restart that is still running and hasn't produced anything says nothing yet about whether the provider works.
-  const inFlight = threads.filter((thread) => handled[thread.id] && ["preparing", "starting", "running"].includes(thread.run?.status) && now - thread.run.startedAt < helperStart);
-  const answering = new Set(inFlight.filter(responded).map((thread) => thread.provider));
+  const inFlight = threads.filter((thread) => tried[thread.id] && ["preparing", "starting", "running"].includes(thread.run?.status) && now - thread.run.startedAt < helperStart);
   const trying = new Set(inFlight.map((thread) => thread.provider));
   const actions = [];
   for (const thread of failed) {
     if (actions.length >= messagesAtOnce) break;
     const { provider, run } = thread;
-    const works = answering.has(provider) || (lastGoodAt(provider) ?? 0) > run.endedAt;
+    const answered = Math.max(lastGoodAt(provider) ?? 0, ...inFlight.filter((other) => other.provider === provider).map((other) => lastOutputAt(other) ?? 0));
+    const works = answered > run.endedAt;
     // While a provider looks down, one thread tries for all of them. Its success releases the others.
     if (!works && trying.has(provider)) continue;
     const others = failed.filter((other) => other.provider === provider);
     const mostFailures = Math.max(...others.map((other) => other.run.failures));
-    const whenDown = run.failures === 1 ? Math.min(waits[mostFailures - 1], longestFirstWait) : waits[run.failures - 1];
-    const ready = works ? run.endedAt + Math.min(waits[run.failures - 1], longestWaitWhenWorking) : others[0].run.endedAt + whenDown;
+    const sharedWait = waitsWhenDown[mostFailures - 1];
+    const whileWorking = ownTries(thread, tried[thread.id]);
+    const ready = works ? run.endedAt + waitsWhenWorking[whileWorking] : others[0].run.endedAt + (run.failures === 1 ? Math.min(sharedWait, longestFirstWait) : sharedWait);
     // Trying while the network is down would only fill the thread with errors.
     if (now < ready || !reachable(provider)) continue;
     trying.add(provider);
     const cause = causeOf(run.failure);
-    actions.push({ kind: "restart", threadId: thread.id, title: thread.title, why: cause, turn: run.id, message: resumeMessage(cause) });
+    actions.push({ kind: "restart", threadId: thread.id, title: thread.title, why: cause, tried: { turn: run.id, whileWorking: whileWorking + (works ? 1 : 0) }, message: resumeMessage(cause) });
   }
   return actions;
 }
