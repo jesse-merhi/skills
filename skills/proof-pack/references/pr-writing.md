@@ -1,17 +1,17 @@
 # PR writing
 
-Give the PR a title that describes the outcome. Use `speak-fking-english` for the opening, explanation and proof captions. Make the experienced problem and fix clear before implementation detail.
+Give the PR a title that describes the outcome. Use `speak-fking-english` for the opening, explanation and proof captions. Put the requested outcome, additional changes and consequential open issues above the proof. Keep details that affect review or rollout visible.
 
 Adapt this template's headings and detail to the change.
 
 ```md
-**Problem:** <What is going wrong or getting in someone's way?>
+<What got in the way and what can people do now?>
 
-**Fix:** <What changes for them?>
+<What else changed and why? Include relevant choices and deferred findings here or beside the affected change.>
 
 ## Proof
 
-<Place any useful explanation diagram before the practical evidence.>
+<Group evidence by outcome. Place any useful explanation diagram before the practical evidence.>
 
 <For UI screenshots or short values:>
 

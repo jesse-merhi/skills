@@ -1,0 +1,4 @@
+interface:
+  display_name: "Proof Pack"
+  short_description: "Show what changed and how it was verified in chat or a PR"
+  default_prompt: "Use $proof-pack to explain what changed, show the evidence and flag what remains unverified."

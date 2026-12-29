@@ -27,7 +27,7 @@ Before every push or CI trigger, pass all locally reproducible checks on the rev
 
 Before GitHub writes, verify the active login against the GitHub username the user confirmed for this work. Sign-in alone isn't confirmation. Before pushing to an existing PR or changing its details or readiness, also verify the user authored it. If unclear or mismatched, pause the affected action and ask.
 
-Once review and local checks pass, push the branch, open a draft or update the user's existing PR, then publish [PR proof](../pr-proof-pack/SKILL.md) for the final diff. For an approved dependent stack, apply these steps to each PR.
+Once review and local checks pass, push the branch, open a draft or update the user's existing PR, then publish [PR proof](../proof-pack/SKILL.md) for the final diff. For an approved dependent stack, apply these steps to each PR.
 
 ## 4. Verify readiness
 

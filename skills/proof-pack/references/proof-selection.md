@@ -1,6 +1,6 @@
 # Proof selection
 
-Start from the PR's main claim and select one or more pieces of evidence that lets a reviewer verify the claims easily. Tests, builds, CI, and validator runs are not considered easy to review evidence.
+For each changed behavior, show the smallest example that lets a reviewer see the result. Identify gaps. Passing tests, builds, CI and validators are supporting checks.
 
 ## Comparisons
 

@@ -290,7 +290,13 @@ export function planSkillVariants({ sourceRoot, model, requireExact = false, ski
   if (skillNames !== undefined && (skillNames.length === 0 || skillNames.some((name) => !discovered.some((skill) => skill.name === name)))) {
     throw new Error("selected skills must be a nonempty list of known skill names");
   }
-  const skills = discovered.filter((skill) => skillNames === undefined || skillNames.includes(skill.name))
+  const selected = new Set(skillNames);
+  // The legacy prompt links to proof-pack, which now owns its commands.
+  if (selected.has("pr-proof-pack") || selected.has("proof-pack")) {
+    selected.add("pr-proof-pack");
+    selected.add("proof-pack");
+  }
+  const skills = discovered.filter((skill) => skillNames === undefined || selected.has(skill.name))
     .map((skill) => ({ ...skill, selection: selectVariant(skill, profile) }));
   if (requireExact && !exact) {
     throw new Error(`complete exact skill coverage is required for ${model}`);

@@ -32,7 +32,7 @@ export function remainingAssets(receipt, current) {
   return receipt.assets.filter(asset => current.body.includes(asset.reference));
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   const { values, positionals } = parseArgs({ allowPositionals: true, options: {
     pr: { type: "string" }, body: { type: "string" }, asset: { type: "string", multiple: true },
     state: { type: "string" }, help: { type: "boolean" }

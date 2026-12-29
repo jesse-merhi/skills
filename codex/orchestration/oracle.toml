@@ -27,6 +27,10 @@ name = "just-do-it"
 enabled = false
 
 [[skills.config]]
+name = "proof-pack"
+enabled = false
+
+[[skills.config]]
 name = "pr-proof-pack"
 enabled = false
 
