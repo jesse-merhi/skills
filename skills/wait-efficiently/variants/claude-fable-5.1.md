@@ -23,7 +23,7 @@ Immediately recheck readiness after `watch_pull_request`. If `state`, `checksSta
 
 On merge queue entry, verify the entry and combined run in GitHub. T3 can report queue removal even when the PR's own checks are green.
 
-For a specific CI run or a host without a native PR monitor, use one [GitHub watch command](references/github-actions.md).
+For a specific CI run or a host without a native PR monitor, read [GitHub PR and CI waits](references/github-actions.md). It prefers `gh event listen` for PRs on github.com and says what to use when that isn't available.
 
 ## Tasks and sessions
 

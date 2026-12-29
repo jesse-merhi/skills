@@ -1,4 +1,4 @@
 interface:
   display_name: "Find wins"
-  short_description: "Find tenfold improvements across your projects"
-  default_prompt: "Use $find-wins to start a new T3 thread for each relevant topic across my recent projects and try for tenfold improvements, with prototypes and measurements."
+  short_description: "Hunt for hidden speedups and recurring failures"
+  default_prompt: "Use $find-wins across my recent projects. Find the hidden 10× win. Show me where the time goes, prove each win with a working prototype, challenge the findings and rank them by impact and risk."

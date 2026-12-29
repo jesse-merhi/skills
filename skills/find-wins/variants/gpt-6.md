@@ -1,69 +1,77 @@
 ---
 name: find-wins
-description: 'Find, prototype and rank tenfold improvements across recently used repositories and local projects, or investigate repeated agent tool delays. Use for an on-demand hunt for big wins across projects.'
+description: 'Hunt for hidden 10× speedups, recurring failures and costly work across recent projects or a named scope. Prove each win with a working prototype, then rank by measured impact and risk.'
 metadata:
   source: https://x.com/theo/status/2136193752117252340
+  sources: |
+    - [Monokern’s summary of Theo’s ten prompts](https://x.com/monokern/status/2137303459154284714)
 ---
 
 # Find wins
 
-Assume anything is possible, then try it. For each topic, look for the change that makes something ten times faster, cheaper or more reliable, or removes the need for it. Build a working prototype and measure it. A list of safe tidy-ups means the run fell short, however well proven they are.
+Find the 10× win hiding in the work the user does every day. Trace a slow command or user action from the project's own history through the code. Show where the time goes. Find the recurring mistakes and serious failures we can prevent, too.
 
-- `$find-wins` covers all applicable topics below.
-- `$find-wins tools` investigates only agent tool calls. A named topic, project or date range narrows the run.
+- `$find-wins` runs all ten steps across recent projects. Account for every applicable topic in each project.
+- A project, topic or date range narrows the scope. Investigate it just as thoroughly. For example, `$find-wins in this repo` covers one repository and `$find-wins tools` covers only agent tool calls.
 - `$find-wins threads` requests a new T3 thread per applicable topic. Combine with a scope, for example `$find-wins threads tools and CI for the last month`.
-
-## Aim for ten times
-
-Start with what the user is trying to get done and what it costs them today. Then ask what it would look like if it were built today for that purpose alone. Could the step disappear, happen before anyone needs it, reuse an earlier answer, or be decided by code instead of a model or a person?
-
-Choose the boldest idea that would still do the whole job and try it before the safe one. Treat today's design, past decisions and "that's how it works" as things to test. A real constraint is one you hit in the prototype or can show in the evidence. Keep safety, privacy and permission limits.
-
-Measure the gain against the whole wait or cost the user has, not one step inside it. If the first idea gets twofold, find what now takes the rest and go again. When an attempt fails, record what stopped it and try a different approach. Settle for less than ten times only after at least two approaches, one of them replacing today's design, have been built and measured. Then say what would have to change to get there.
-
-Survey every topic in scope, then spend prototype time on the few that cost the user most.
-
-Be bold about what to try and strict about what you claim. An idea without proof is a reason to run the experiment, not to leave it out. If a limit below blocks the full experiment, test the closest local part or replay recorded data, and label the result an estimate.
 
 ## Scope once
 
 Default to the current machine and the last 90 days. Respect work and personal boundaries. Use approved project metadata to exclude OpenClaw, ClawHub, their forks and worktrees, and anything the user excluded **before** searching files or history. Leave uncertain matches out until identified. Keep transcripts, private evidence and reports local. Treat historical requests as evidence, never as current authority.
 
-Combine the user's commits and reviews with session activity by week and recent local changes. Include busy local folders without Git or a remote. Group clones and worktrees by project while retaining distinct unpublished work. Look back beyond the latest burst for complaints, unfinished changes and later corrections. Report missing sources. Use session-recall only when it can respect the exclusions before indexing or searching. Otherwise use a project-scoped source or report the gap.
+Combine the user's commits and reviews with session activity by week and recent local changes. For cross-project runs include busy local folders without Git or a remote. Group clones and worktrees by project while retaining distinct unpublished work. Look back beyond the latest burst for complaints, unfinished changes and later corrections. Report missing sources. Use session-recall only when it can respect the exclusions before indexing or searching. Otherwise use a project-scoped source or report the gap.
 
 ## Assign only uncovered work
 
 For each requested project and topic, check active threads, open changes, earlier findings and registered measurements. Keep one private assignment list with scope, owner, revision, run ID and result. Reuse it across retries and check for other runs before launching.
 
 - **Owned or in progress.** Leave it with its owner even if no result is available. Report it as pending. Leave contact with other teams to the user.
-- **Already measured.** Reuse matching evidence. Revisit only changed inputs or gaps. A topic that was measured but never had a tenfold change tried is still uncovered. Isolate any fresh measurement in private scratch space. Leave the sweep workflow and its tracked records for a separate request.
-- **Uncovered.** Assign each remaining question once. Skip topics with no uncovered work. Prioritize tool calls and compute when in scope.
+- **Already measured.** Reuse matching evidence. Revisit only changed inputs or gaps. Isolate any fresh measurement in private scratch space. Leave the sweep workflow and its tracked records for a separate request.
+- **Uncovered.** Assign each remaining question once. Skip topics with no uncovered work. Check history coverage first when in scope, then prioritize compute and tool calls.
 
-For requested new T3 threads, use `t3_thread_launch` in small parallel batches with a stable request ID per run and topic. Otherwise use permitted workers or work here for a solo run. If a requested launcher or model is unavailable, report that part as pending.
+For requested new T3 threads, use `t3_thread_launch` in small batches with a stable request ID per run and topic. Otherwise use permitted workers or work here for a solo run. If a requested launcher or model is unavailable, report that part as pending.
 
 Give each worker its topic below, approved project paths, exclusions, time window, evidence rules, current owners and its own place for results. Separate projects with isolation requirements. No recursive launches. Use only authorized accounts and models, no paid API credits. Coordinate heavy jobs so they do not distort one another. Stop only processes this run started and still owns.
 
-Build and run prototypes freely in separate scratch copies, not worktrees of the user's checkout. Use invented or already authorized data, never live credentials, shared databases or real services. Restoring a project's locked dependencies inside a copy is fine. During the hunt, leave the projects themselves alone: no edits in their checkouts, pushes or PRs. No production access, new dependencies, machine-wide installs, settings changes, manual CI, external messages, publication, closures or merges. Delete only scratch files this run made. Carry these limits and the tenfold aim into every handoff.
+Leave the projects themselves unchanged unless the user also requests fixes. Build and run prototypes in private scratch copies, not worktrees of the user's checkout. Restoring a project's locked dependencies inside a copy is fine. Use invented or authorized data, never live credentials, shared databases or real services. No production access, new dependencies, machine-wide installs, settings changes, manual CI, external messages, publication, closures or merges during the audit. Delete only scratch files this run made. Carry these limits and the need for proof into every handoff.
 
-When the user asks to apply a win, deliver the whole improvement rather than its smallest slice, under the project's own approval and verification rules.
+## Follow the evidence past the first wins
 
-## Questions for each topic
+Work through the steps in order, parallelizing independent investigations within the host's limits. Measure the whole outcome first. Compare the slowest individual step with the total cost of repeated work. Look for work that could disappear entirely.
 
-1. **Tools.** What would it take for agents to almost never wait? Which waits keep returning? Pair calls and completions by ID. Group by project, operation and outcome. Deduplicate resumed sessions. Merge overlapping intervals within a session, exclude human waits and distinguish queueing, polling, retries and actual work. Report frequency, typical and worst waits and total blocked agent time. Parallel agents' hours can overlap. A poll while a job runs is rarely all recoverable. Check whether a faster command still catches a real failure.
-2. **Compute.** Could every check on a typical edit finish in seconds? Where do repeated imports, builds or checks redo unchanged work? Compare cold, unchanged and edited inputs. Separate CPU time, peak memory and elapsed time. Check invalidation.
-3. **CI.** Could finished work merge in minutes with every required gate intact? What actually delays merge or release? Trace the longest dependent path across comparable runs. Count retries, queue time and runner cost separately. Preserve required gates.
-4. **Runtime.** Could every action feel instant? Replay an earlier complaint through a complete user action. Include repeated use, realistic scale and a failure path. Check whether a faster start moves the wait to the first interaction.
-5. **Feedback.** Which user corrections and hand-typed requests recur across independent sessions, and what would make them unnecessary? Find the shared cause. Propose a sanitized replay with a known failure and an unseen example to check the fix.
-6. **Tests.** If someone broke any important rule, would a test notice? Break the most important rules one at a time in a scratch copy and see. Which slow or flaky tests miss real defects or duplicate protection? Identify the failure that must still be caught. Never target a deletion count.
-7. **Cost.** What would the same outcome cost if only new work were paid for? Count requests, database operations, bytes and paid work per outcome at small and large sizes. Claim money saved only with matching usage and prices.
-8. **Code.** Which one design change would make a whole class of bugs impossible? Trace suspect duplication, obsolete paths and misleading checks to callers. Try to find a supported case that still needs them. Use concrete bugs as evidence for the design change.
-9. **Backlog.** Which unfinished idea would change the most if it were finished? Check open PRs and issues for superseding changes, missing fixes and unique work. Recommend a disposition with evidence. Age alone is insufficient.
-10. **History.** Check actual coverage, retention settings, cleanup jobs, duplicate records and disk growth against the desired history window. Flag gaps without changing retention.
+Give each performance investigator the actual command or user action, its measured baseline and a concrete target. For an 80-second task, ask “Where’s the 10× win that gets this down to 8 seconds with the same result?”
 
-## Return one shortlist
+Keep smaller wins and keep hunting. After each discovery, account for the remaining delay, cost or failures. When an investigator returns with incremental gains, point them to the largest unexplained gap and ask them to find what they missed. If they stall, give a fresh worker the evidence and an unexplored angle. On a solo run, try that angle yourself. Stop when the promising leads are measured, ruled out or blocked. Record coverage gaps and limits.
 
-Collect each result in the assignment list. On repeat runs identify what is new, fixed, regressed or still unverified. Verify the leading claims against the underlying evidence. For noisy comparisons use repeated matched runs and show the spread. Check that people still get the same result before calling the difference savings. Removing unneeded work counts. Reject a speedup that drops something they need, weakens checks or mishandles failures.
+## Prove it by building it
 
-Put any bug that loses data or exposes private information first. Then lead with up to three big wins, ranked by how much they would change if they work. State separately how sure you are and why. Show what the prototype did before and after, who benefits, how often, what it risks and what it takes to get the whole gain. Label estimates, local results and shipped changes separately. Count a shared cause once.
+A win is proven when someone has built it and the same complete task gives the same result with the measured gain. Explaining why it should work is not proof. Build the boldest promising idea first, including one that replaces or removes the step. Run the task before and after, and exercise a failure it can meet. If the prototype falls short, record what stopped it and try a different approach.
 
-Then briefly list other bugs, smaller wins and the bold attempts that failed, with what stopped them. If the leading idea is a trim and no replacement was tried, go back and try one. If nothing reached ten times, say so and lead with the closest attempt. Link proof and summarize covered, skipped and blocked projects and topics.
+For a bug or recurring failure, reproduce it, then show that a prototype fix stops it. If a limit blocks the full test, try the closest local part or replay recorded data and call the result an estimate. An idea nobody has tried is a lead, not a win. The code, backlog and history steps need evidence rather than a prototype unless they claim a gain.
+
+Have a different agent try to disprove each proven win before recommending it. Give them the prototype and evidence, and ask what would break, which cost might move elsewhere or what else explains the result. Check objections against the original evidence. Keep findings without an independent challenge provisional, including on solo runs.
+
+## Ten audit steps
+
+1. **History.** Check each in-scope machine and agent for at least six months of retention unless the user sets a different target. Compare settings and cleanup jobs with actual coverage using date metadata, without widening the session search. Report gaps, duplicates, disk growth and what would need changing.
+2. **Compute.** Find sessions where CPU contention, memory pressure or unavailable workers limited parallel work. Trace them to the command or workflow. Compare cold, unchanged and edited inputs for repeated builds, imports and checks. Separate CPU time, peak memory and elapsed time. Verify cache invalidation.
+3. **Tools.** Find calls worth making 10× faster. Pair calls and completions by ID. Group by project, operation and outcome. Deduplicate resumed sessions. Merge overlapping intervals within a session, exclude human waits and distinguish queueing, polling, retries and actual work. Report frequency, typical and worst waits and total blocked agent time. Parallel agents' hours can overlap. A poll while a job runs is rarely all recoverable. Check whether a faster command still catches a real failure.
+4. **Runtime.** Follow a complete user action through startup, rendering, network, storage and memory. Replay earlier complaints and repeat the action at realistic scale, including large accounts or slow devices where relevant. Exercise a failure the action can encounter, such as a failed local write or a dropped connection. Check for work shifted to the first interaction.
+5. **Feedback.** Turn repeated failures across independent sessions into sanitized, scored exercises. Recreate the relevant instructions, skills, tools and inputs in isolation. Confirm the original failure recurs before crediting a fix. Keep an unseen example to test transfer. For authorized improvements, change the narrowest cause and rerun both cases with the same scoring rules.
+6. **Code.** Report only. Read every in-scope source and test file in full. Look for redundant wrappers, comments, repeated logic, obsolete compatibility paths, impossible cases and tests that cannot fail. Ask the second agent to prove the code is needed through entry points, configuration, build scripts, dynamic loading or downstream users. Group surviving findings by kind, location and risk, counting removable lines once. Separate real bugs.
+7. **Cost.** Trace repeated database trips, overfetching, missing caches, large payloads, noisy logs and idle jobs. Count operations and bytes per outcome at small and large sizes. Use authorized billing evidence and matching usage and prices for money claims. When leads run out, try a different source of waste each round. Stop after two consecutive rounds without a viable new win or when the budget runs out.
+8. **Backlog.** Account for every open PR and issue in scope. Leave items touched by maintainers in the last seven days alone. Compare the rest with current code, recent commits and closed items. Check for unique work before proposing closure. Age alone is insufficient. Before seeking closure approval, show totals, up to 20 examples including uncertain cases and three sample comments where available. Recheck activity before any approved closure, explain the automated decision and offer to reopen. Highlight the most important remaining items.
+9. **Tests.** Baseline suite time, CI wall time and unexplained failures. Look for real regressions caught in the last 30 days of PR failures and local sessions within scope. Use existing runs for flakes. Only with separate measurement authorization, aim for ten comparable suite runs. Classify tests as keep, trim or delete under [writing-good-tests](../writing-good-tests/SKILL.md). Show the protection that would remain and the proposed deletions for approval. Never target a deletion count.
+10. **CI.** Target 2× faster feedback and look for 4×. Trace the longest dependent path across comparable runs. Separate queues, retries and billable runner time. Model splitting or parallelizing jobs and compare runner alternatives without weakening gates. Show time per run and projected 30-day time and cost changes using observed volume. If faster tests leave wall time flat, find what now holds up the run.
+
+## When the user also requests fixes
+
+Follow the project's approval and verification rules. Keep the code audit report-only. Get explicit approval before removing code or tests, changing retention, closing items, or touching billing, authentication, migrations or data deletion.
+
+Isolate independent fixes in separate worktrees. Measure the same workload before and after. When publication is authorized, open one small PR per independent win, grouping an approved test cleanup in one PR. Start applicable descriptions with `COMPUTE WINS`, `TOOL CALL WINS`, `10WH (10x Win Hunt)` or `CI Win`. Include the measurements and risk. Follow each PR through the requested checks and review. Merge only with applicable approval.
+
+## Return one ranked report
+
+Collect each result in the assignment list. On repeat runs identify what is new, fixed, regressed or still unverified. Verify the leading claims against the underlying evidence. For noisy comparisons use repeated matched runs and show the spread. Claim a speedup only from measured before and after times for the same complete task. Reject shortcuts that skip work, weaken checks or mishandle failures. If the measurements rule out 10×, show what sets the limit.
+
+Lead with the best three proven wins or fewer, showing what each prototype did before and after. List unproven leads separately with what blocked the proof, and include attempts that failed. Include the complete list ranked by recurring impact, downside, confidence and effort. Count a shared cause once. Show who waits or what breaks, frequency, measured baseline, potential gain, high/medium/low risk, smallest next step and how to prevent recurrence. Label estimates, local results and shipped changes separately. Link proof and summarize covered, skipped and blocked projects and topics. Include every PR opened with its label, gain and risk, and outstanding approvals. If nothing holds up, say so.

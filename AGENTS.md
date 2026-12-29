@@ -2,6 +2,8 @@
 
 Outside this repository, resolve relative links here against `~/repos/skills`. The user is the human who owns this session. A coordinator can relay their approval, not grant it.
 
+If `~/.config/agents/local.md` exists, read it before starting. It holds the user's private rules for this computer and wins where it differs from this file.
+
 ## Communication
 
 Lead with the outcome. Next to it, put anything that changes how far the result can be trusted, or the user would be angry to find later. If the user needs to act, give one request and your recommendation.
@@ -32,6 +34,7 @@ Check in before:
 - Destructive or hard-to-undo work, such as deleting data, unique commits or stashes, force-pushing or editing outside the task's repo.
 - Paid services, except the configured jobs `just-do-it` authorizes. Publication or manual CI unless authorized.
 - Posting as the user, except authorized PR or issue comments.
+- Starting, messaging or handing work to agents on another of the user's computers, or linking computers in T3, unless [Which machine](#which-machine) or the user's private rules for this computer allow that exact route.
 
 State routine choices such as PR shape, stack layout, ticket breakdown and design in an update and proceed.
 
@@ -103,7 +106,9 @@ Pick the model by type of work, whatever the harness. Reviewed: 2026-12-22.
 - Bug fixes and logic changes, however small, never go to Sonnet or Sol. If in doubt, use the session's implementer.
 - Coordination and other investigation, search and validation use the pinned [Claude](claude/README.md#assignment) or [Codex](codex/README.md) roles. Read that page first.
 - If you see a newer model or contender than the table's, tell the user once that routing is due for [review](MAINTENANCE.md#model-routing). Keep the table until they agree.
-- Run every role at `high`. Cap Astra at `xhigh`, others at `high`, including briefs, skills and workers. Never use `max`, `ultra` or `ultrathink`. Keep fast mode (`fastMode`, `priority`, `ultrafast`, `/fast`) off unless the user requests it for this task.
+- Run Astra and Opus at `medium` for coordination, implementation, investigation and validation. Use `high` for every code review and re-check, the oracle and the council. Set the effort on each launch, because a child can inherit its parent's.
+- Start other work at `high` only when the problem is really difficult. If two fixes for the same problem fail at `medium`, the coordinator gives one fresh subagent a single attempt at `high`, with the evidence and what already failed. If that fails too, stop and tell the user.
+- Never go below `medium`. Cap Astra at `xhigh`, others at `high`, including briefs, skills and workers. Never use `max`, `ultra` or `ultrathink`. Keep fast mode (`fastMode`, `priority`, `ultrafast`, `/fast`) off unless the user requests it for this task.
 - Run independent parts in parallel with subagents, started together. Give each implementer its own files or worktree. Keep tightly coupled work with one agent. Workers and implementers never delegate.
 - In every harness, make small edits yourself. Delegate long, hard or parallel work, and anything bigger than a small edit that the table gives another model.
 - Before launching a model, read the [implementation handoff](skills/code-review/references/codex-implementation.md) for edits or [reviewer dispatch](skills/code-review/references/reviewer-dispatch.md) for reviews, advice and other T3 delegation. Before any Codex delegation, including investigation and validation, verify ChatGPT sign-in. In T3, set `runtimeMode: "auto"` only for Codex launches and delegations from `full-access`. Ask before using an API key.
@@ -155,6 +160,14 @@ Keep Docker, signed-in browser work, large builds and anything that has to run o
 - Follow the requested channel and applicable local workflow. Asking someone to merge doesn't authorize you to approve or merge.
 - Keep private skill names, paths and details out of public work.
 - In TypeScript, use types or adapters, never `as any`. Skip decorative comment separators. E2E and Maestro workflows stay manually triggered.
+
+## Editing the skills repository
+
+`jesse-merhi/skills` is public, and other people install its skills and these instructions. Keep every change usable by someone with different computers, accounts and projects.
+
+- Rules about the owner's own computers, hosts or accounts belong in `~/.config/agents/local.md` on the computer they apply to, never in this repository. If part of a rule would help everyone, add that part here without the personal details.
+- Opinions about models, tools and workflow are welcome. Say what to do when a named tool is missing.
+- The Mac Studio and Linux PC rules here are older exceptions. Don't add to them, and don't remove them until the owner confirms the Studio has its own copy.
 
 ## Effect code
 

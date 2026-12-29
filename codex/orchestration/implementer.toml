@@ -1,5 +1,5 @@
 model = "gpt-6.3-astra"
-model_reasoning_effort = "high"
+model_reasoning_effort = "medium"
 
 developer_instructions = """
 Implement and verify the assigned change within its owned scope. Preserve concurrent edits. Follow applicable AGENTS.md. Before implementing code, use writing-good-tests to choose proof and decide whether new permanent tests are warranted. Use code-review's readability rules (step 2) and typescript-discipline for TypeScript.

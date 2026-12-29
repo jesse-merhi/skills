@@ -42,11 +42,19 @@ Keep the common task direct. Put controls beside what they change. Separate acti
 
 Show a few choices directly, wrapping or stacking them on narrow screens. Keep routine settings visible and grouped. Reserve labelled disclosures for optional details. Use a dropdown for larger sets of familiar values and search for long lists. Keep the selection visible afterwards. Tabs switch views. Give actions a clear button and repeated items consistent controls.
 
+On phones, prefer a familiar icon alone when its context makes the action obvious, such as + beside a collection title. Keep a clear accessible name and a generous tap target. Label ambiguous or consequential actions visibly.
+
+Give tables and record lists useful filters and pagination by default, including inside tabs and in mobile card views. Skip both for small, fixed sets. Filter the whole collection before paging and return to page one when filters change.
+
 Name the action in the person’s words. Cut instructions for familiar controls, repeated facts and routine follow-up from labels. Show the effect directly where possible, such as “Weekly hours 32 → 40”. If a paragraph explains how to use the screen, try changing the layout or control first.
 
 With help closed, can someone predict the result, recognise what happened and recover? Keep the facts that change their decision beside the action, including scope, unusual requirements and errors. “Saved on this device” can matter even when “Saved” adds nothing. Reserve tooltips for short optional details. Keep accessible names independent of help and make help usable by keyboard and touch.
 
 When neither the product nor the brief sets a visual direction, avoid these stock defaults: a cream or off-white background, italic accent words in headlines, numbered "01/02/03" section labels, monospace labels, and pill-shaped buttons. When implementing, check the first render: list your other style choices and where each came from, and replace any that are stock rather than drawn from the product or its subject.
+
+On phones, align neighbouring icon and text buttons at the same compact height through shared responsive sizes. Trim excess padding inside buttons and around the group. Keep a visible gap to nearby edges and generous tap targets that don’t overlap.
+
+Avoid stacked side insets on phones. Keep cards and their outer margins where they group related content. Let table rows and dividers span the inside of their container, with one comfortable inset for cell content. Use screen-wide rows only when the list itself spans the screen. Respect safe areas and preserve tap targets.
 
 Use the surrounding spacing scale to leave room between standalone controls and nearby dividers or borders, including after wrapping.
 
@@ -56,7 +64,7 @@ Reviews and requests for suggestions are read-only: report observed problems and
 
 ## References
 
-- For a requested stress test or when content crowds controls or hides information, use [Break UI](references/break-ui.md).
+- When designing or changing a collection that can grow, [stress-test the task](references/break-ui.md) at realistic volume. Also use this check on request or when content crowds controls or hides information.
 - For jumps, jitter or flicker, use the [interaction checks](../frontend-ui-validation/SKILL.md#transitions-and-intermediate-frames) even during diagnosis, then [trace the cause](references/fix-layout-shift.md).
 - Only when explicitly asked to turn feedback into reusable guidance, use [Learn taste](references/learn-taste.md) with [Writing for agents](../writing-for-agents/SKILL.md). Ordinary feedback applies to the current task.
 - For layout and visual decisions, use [interface design](references/frontend.md).
