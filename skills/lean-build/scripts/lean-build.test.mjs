@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { spawn, spawnSync } from "node:child_process";
 import { once } from "node:events";
 import fs from "node:fs";
-import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { setTimeout } from "node:timers/promises";
@@ -13,7 +12,7 @@ const script = path.join(import.meta.dirname, "lean-build.mjs");
 
 // Stands in for Claude Code. Each launch takes the next step of the scenario and records what it was asked.
 const standIn = `#!${process.execPath}
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 const root = path.dirname(process.cwd());
@@ -23,6 +22,7 @@ const step = steps[at];
 fs.writeFileSync(root + "/asked-" + at + ".json", JSON.stringify({ args: process.argv.slice(2), prompt: fs.readFileSync(0, "utf8"), temporary: process.env.SKILL_SCRATCH }));
 if (step.write) fs.writeFileSync("price.js", step.write);
 if (step.run) spawnSync("/bin/sh", ["-c", step.run], { stdio: "ignore" });
+if (step.detach) spawn(step.detach[0], step.detach.slice(1), { stdio: "ignore", detached: true }).unref();
 if (step.create) fs.writeFileSync(step.create, "export {};");
 const usage = { input_tokens: 2, cache_read_input_tokens: 1000, cache_creation_input_tokens: 500 };
 const emit = (event) => console.log(JSON.stringify(event));
@@ -34,7 +34,10 @@ emit({ type: "result", subtype: step.stop ?? "success", is_error: step.stop !== 
 
 const taxCheck = "grep -q withTax price.js || { echo 'error: no tax'; exit 1; }";
 
-const bin = fs.mkdtempSync(path.join(os.tmpdir(), "lean-build-bin-"));
+// The command refuses folders under /tmp, which is where Linux and sandboxed sessions keep temporary files.
+const base = path.join(import.meta.dirname, "../../../node_modules/.cache");
+fs.mkdirSync(base, { recursive: true });
+const bin = fs.mkdtempSync(path.join(base, "lean-build-bin-"));
 fs.writeFileSync(path.join(bin, "claude"), standIn, { mode: 0o755 });
 fs.writeFileSync(path.join(bin, "package.json"), '{"type":"module"}');
 process.env.PATH = `${bin}:${process.env.PATH}`;
@@ -42,7 +45,7 @@ after(() => fs.rmSync(bin, { recursive: true }));
 
 /** A repository whose stand-in sessions take these steps. Each test has its own, so they can run together. */
 function setUp(t, steps, { dirty = false } = {}) {
-  const root = fs.realpathSync(fs.mkdtempSync(path.join(os.tmpdir(), "lean build's-")));
+  const root = fs.realpathSync(fs.mkdtempSync(path.join(base, "lean build's-")));
   t.after(() => fs.rmSync(root, { recursive: true }));
   const repo = path.join(root, "repo");
   fs.mkdirSync(repo);
@@ -94,34 +97,52 @@ describe("lean-build", { concurrency: true }, () => {
     assert.equal((await build(t, [{ stop: "error_max_turns" }])).report.status, "stopped");
     assert.equal((await build(t, [{}], { checks: ["true"] })).report.status, "stopped", "a session that changed nothing");
     await assert.rejects(build(t, [], { checks: [""] }), /empty/u);
+    assert.equal((await build(t, [{ ...built, usd: 1 }], { checks: ["false; echo ok"], maxUsd: 1 })).report.status, "checks failing");
   });
 
   it("a check stopped at the time limit fails, even if it exits cleanly or ignores the signal", async (t) => {
-    for (const check of ["trap 'exit 0' TERM; sleep 60 & wait", "trap '' TERM; while true; do sleep 1; done"]) {
+    await Promise.all(["trap 'exit 0' TERM; sleep 60 & wait", "trap '' TERM; while true; do sleep 1; done"].map(async (check) => {
       // A budget for one session, so the failure isn't sent to a repair.
-      const { report } = await build(t, [{ ...built, usd: 1 }], { checks: [check], timeoutMs: 3000, maxUsd: 1 });
+      const { report } = await build(t, [{ ...built, usd: 1 }], { checks: [check], timeoutMs: 20_000, maxUsd: 1 });
       assert.equal(report.status, "checks failing", check);
       assert.equal(report.checks[0].timedOut, true);
-    }
+    }));
   });
 
   it("checks count only for the code that is left at the end", async (t) => {
     const { report } = await build(t, [built], { checks: [taxCheck, "sleep 0.5; echo broken >> price.js"] });
     assert.equal(report.status, "stopped");
     assert.match(report.stopped, /kept changing/u);
-    // A session's leftover process would break the code once the checks have passed.
-    const late = await build(t, [{ ...built, run: "(sleep 2; echo broken > price.js) >/dev/null 2>&1 &" }], { checks: [`${taxCheck}; sleep 1`] });
+    // Leftover processes would break the code once the checks have passed. skill-scratch can't see the detached one.
+    const breakLater = "while [ ! -e ../go ]; do sleep 0.1; done; echo broken > price.js";
+    const breakLaterInNode = 'setInterval(() => { if (fs.existsSync("../go")) fs.writeFileSync("price.js", "broken"); }, 100)';
+    const late = await build(t, [{ ...built, run: `(${breakLater}) >/dev/null 2>&1 &`, detach: [process.execPath, "-e", breakLaterInNode] }]);
     assert.equal(late.report.status, "checks pass");
-    await setTimeout(2500);
+    fs.writeFileSync(path.join(late.root, "go"), "");
+    await setTimeout(1000);
     assert.match(fs.readFileSync(path.join(late.repo, "price.js"), "utf8"), /withTax/u);
+    // macOS hides whose this one is.
+    const unsure = await build(t, [{ ...built, detach: ["/bin/sh", "-c", breakLater] }]);
+    if (unsure.report.status === "checks pass") {
+      fs.writeFileSync(path.join(unsure.root, "go"), "");
+      await setTimeout(1000);
+      assert.match(fs.readFileSync(path.join(unsure.repo, "price.js"), "utf8"), /withTax/u);
+    } else {
+      const named = /may still change the checkout.*?(\d+) \(\/bin\/sh/u.exec(unsure.report.stopped);
+      assert.ok(named, JSON.stringify(unsure.report));
+      process.kill(Number(named[1]), "SIGKILL");
+    }
   });
 
   it("stopping the command stops its check and never leaves a passing report", async (t) => {
     const { root, repo, briefFile, out } = setUp(t, [built]);
-    const check = "trap 'exit 0' TERM; echo $$ > ../pid; (trap '' TERM; while true; do sleep 0.2; date > ../alive; done) >/dev/null 2>&1 & wait";
+    const check = "trap 'exit 0' TERM; echo $$ > ../pid; node ../detach.mjs & wait";
+    fs.writeFileSync(path.join(root, "detach.mjs"), `import { spawn } from "node:child_process";
+spawn("/bin/sh", ["-c", "trap '' TERM; while true; do sleep 0.2; date > ../alive; done"], { stdio: "ignore", detached: true });
+`);
     const args = ["--repo", repo, "--brief", briefFile, "--out", out, "--check", check];
     const child = spawn(process.execPath, [script, ...args], { stdio: "ignore" });
-    while (!fs.existsSync(path.join(root, "alive"))) await setTimeout(50);
+    while (!fs.existsSync(path.join(root, "alive")) && child.exitCode === null) await setTimeout(50);
     child.kill("SIGTERM");
     await setTimeout(200);
     child.kill("SIGTERM");
@@ -138,7 +159,7 @@ describe("lean-build", { concurrency: true }, () => {
     assert.equal(report.status, "stopped");
     assert.equal(report.usdIsComplete, false);
     assert.equal(report.sessions[0].requests, 2);
-    const locked = await build(t, [{ ...built, usd: 0.5, run: "mkdir $SKILL_SCRATCH/cache && touch $SKILL_SCRATCH/cache/file && chmod 500 $SKILL_SCRATCH/cache" }]);
+    const locked = await build(t, [{ ...built, usd: 0.5, run: 'cd "$SKILL_SCRATCH" && mkdir cache && touch cache/file && chmod 500 cache' }]);
     assert.equal(locked.report.usd, 0.5, "leftover files don't hide what a session cost");
   });
 
@@ -157,7 +178,7 @@ describe("lean-build", { concurrency: true }, () => {
       const [hook] = settings.hooks.PreToolUse[0].hooks;
       assert.equal(hook.onFailure, "block");
       const guard = (command) => spawnSync("/bin/sh", ["-c", hook.command], { input: JSON.stringify({ tool_input: { command } }) }).status;
-      for (const command of ["rm -r /private/tmp/claude/m", 'rm -rf "/tmp/claude-$(id -u)"', "rm -rf /tmp/cl*", "cd /tmp && rm -rf *", "find /tmp -delete", `rm -r claude-${process.getuid()}/m`]) assert.equal(guard(command), 2, command);
+      for (const command of ["rm -r /TMP/claude/m", "rm -r /private/tmp/claude/m", 'rm -rf "/tmp/claude-$(id -u)"', "rm -rf /tmp/cl*", "cd /tmp && rm -rf *", "find /tmp -delete", `rm -r claude-${process.getuid()}/m`]) assert.equal(guard(command), 2, command);
       for (const command of ["rm -r $TMPDIR/m", "ls src/tmp ./tmp ~/tmp", "grep -rn claude-3-5-sonnet src"]) assert.equal(guard(command), 0, command);
     }
     assert.throws(() => refuseSharedFolder("/private/tmp/checkout"), /Move/u);

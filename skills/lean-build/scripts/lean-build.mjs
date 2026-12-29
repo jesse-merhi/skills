@@ -4,6 +4,8 @@ import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
+import { orphansIn, trackProcesses } from "./process-tracker.mjs";
+
 const decodeEvent = Schema.decodeUnknownOption(Schema.fromJsonString(Schema.Any));
 
 const factsLimit = 9000;
@@ -47,25 +49,41 @@ const running = new Set();
 let stopping = false;
 
 /**
- * Runs one process under skill-scratch, which gives it a private temporary folder, stops everything it started however it
- * ends, even detached processes, and then deletes that folder. `code` is 0 only if all of that worked.
+ * Runs one process under skill-scratch, which gives it a private temporary folder, stops what it started however it ends
+ * and then deletes that folder. `code` is 0 only if all of that worked and nothing the process started is left.
  */
 function run(command, args, { cwd, env = process.env, input = "", timeoutMs, onOutput }) {
   return new Promise((resolve, reject) => {
     if (stopping) throw new Error("The command was stopped.");
-    const child = spawn("python3", [superviseScript, "run", "--max-mib", String(storageLimitMib), "--", command, ...args], { cwd, env, stdio: ["pipe", "pipe", "pipe"] });
-    running.add(child);
+    const tracker = trackProcesses();
+    const child = spawn("python3", [superviseScript, "run", "--max-mib", String(storageLimitMib), "--", command, ...args], { cwd, env: { ...env, ...tracker.environment }, stdio: ["pipe", "pipe", "pipe"] });
+    // Look before stopping, while each process still has its parent.
+    const stop = () => {
+      tracker.look();
+      child.kill("SIGTERM");
+    };
+    running.add(stop);
     let timedOut = false;
+    let broken;
     const timer = setTimeout(() => {
       timedOut = true;
-      child.kill("SIGTERM");
+      stop();
     }, timeoutMs);
+    const pass = (stream) => (chunk) => {
+      try {
+        onOutput(chunk, stream, stop);
+      } catch (error) {
+        broken ??= error;
+        stop();
+      }
+    };
     const finish = () => {
       clearTimeout(timer);
-      running.delete(child);
+      running.delete(stop);
     };
-    child.stdout.on("data", (chunk) => onOutput(chunk, "stdout", child));
-    child.stderr.on("data", (chunk) => onOutput(chunk, "stderr", child));
+    child.on("spawn", () => tracker.follow(child.pid));
+    child.stdout.on("data", pass("stdout"));
+    child.stderr.on("data", pass("stderr"));
     // A process that exits without reading its input is judged by its exit and output instead.
     child.stdin.on("error", () => undefined);
     child.on("error", (error) => {
@@ -74,7 +92,9 @@ function run(command, args, { cwd, env = process.env, input = "", timeoutMs, onO
     });
     child.on("close", (code) => {
       finish();
-      resolve({ code, timedOut });
+      const ended = tracker.end();
+      if (broken) reject(broken);
+      else resolve({ code: ended ? code : 1, timedOut });
     });
     child.stdin.end(input);
   });
@@ -152,6 +172,8 @@ export TMPDIR="$SKILL_SCRATCH" CLAUDE_TMPDIR="$SKILL_SCRATCH" CLAUDE_CODE_TMPDIR
   const env = { ...process.env, CLAUDE_ENV_FILE: prelude, SKILL_SCRATCH_ROOT: scratchRoot,
     // Use the subscription, never a key that happens to be set, and the effort given above.
     ANTHROPIC_API_KEY: undefined, ANTHROPIC_AUTH_TOKEN: undefined, CLAUDE_CODE_EFFORT_LEVEL: undefined,
+    // Claude Code lets sessions write the notes that later sessions load, even outside the folders they may change.
+    CLAUDE_CODE_DISABLE_AUTO_MEMORY: "1",
     // The 5-minute cache is cheaper to write than the default 1-hour one, but a longer pause means paying for the whole
     // conversation again. So stop any command after 3 minutes and allow none in the background, whose late notices would also replace the summary.
     CLAUDE_CODE_PROMPT_CACHE_TTL: "5m", BASH_MAX_TIMEOUT_MS: "180000", CLAUDE_CODE_DISABLE_BACKGROUND_TASKS: "1" };
@@ -161,7 +183,7 @@ export TMPDIR="$SKILL_SCRATCH" CLAUDE_TMPDIR="$SKILL_SCRATCH" CLAUDE_CODE_TMPDIR
   let stderr = "";
   let paidKey = false;
   const started = Date.now();
-  const { code, timedOut } = await run("claude", args, { cwd: repo, env, input: prompt, timeoutMs, onOutput: (chunk, stream, child) => {
+  const { code, timedOut } = await run("claude", args, { cwd: repo, env, input: prompt, timeoutMs, onOutput: (chunk, stream, stop) => {
     if (stream === "stderr") {
       stderr += chunk;
       return;
@@ -176,18 +198,20 @@ export TMPDIR="$SKILL_SCRATCH" CLAUDE_TMPDIR="$SKILL_SCRATCH" CLAUDE_CODE_TMPDIR
       events.push(event.value);
       if (event.value.subtype === "init" && (event.value.apiKeySource ?? "none") !== "none") {
         paidKey = true;
-        child.kill("SIGTERM");
+        stop();
       }
     }
   } });
   const result = events.findLast((event) => event.type === "result");
   const finished = result?.subtype === "success" && !result.is_error;
-  const reason = paidKey ? "Claude Code would have used an API key instead of the subscription."
+  const ok = finished && !timedOut && !paidKey && code === 0;
+  const reason = ok ? null
+    : paidKey ? "Claude Code would have used an API key instead of the subscription"
     : timedOut ? "it hit the time limit"
     : finished ? `it could not be cleaned up: ${clip(stderr.trim(), 600)}`
     : result ? result.subtype
     : `it ended without a result: ${clip(stderr.trim(), 600)}`;
-  return { label, ok: finished && !timedOut && !paidKey && code === 0, reason, text: result?.result ?? "",
+  return { label, ok, reason, text: result?.result ?? "",
     usd: result?.total_cost_usd ?? null, seconds: Math.round((Date.now() - started) / 1000), models: Object.keys(result?.modelUsage ?? {}), ...usageOf(events) };
 }
 
@@ -196,7 +220,7 @@ async function runCheck({ repo, out, command, index, timeoutMs }) {
   let output = "";
   // Checks keep the usual temporary folder, where a project can hold caches and queues that its checks share.
   const temporary = process.env.TMPDIR === undefined ? ["-u", "TMPDIR"] : [`TMPDIR=${process.env.TMPDIR}`];
-  const { code, timedOut } = await run("env", [...temporary, "bash", "-o", "pipefail", "-c", command], { cwd: repo, timeoutMs, onOutput: (chunk) => { output += chunk; } });
+  const { code, timedOut } = await run("env", [...temporary, "bash", "-e", "-o", "pipefail", "-c", command], { cwd: repo, timeoutMs, onOutput: (chunk) => { output += chunk; } });
   if (timedOut) output += "\nerror: this check hit the time limit and was stopped\n";
   fs.writeFileSync(path.join(out, `check-${index}.log`), output);
   return { command, passed: code === 0 && !timedOut && !stopping, timedOut, seconds: Math.round((Date.now() - started) / 1000), output };
@@ -245,7 +269,7 @@ export async function leanBuild({ repo: folder, briefFile, findings, base, check
   if (isInside(out, repo)) throw new Error("Put the output folder outside the checkout, or its logs become part of the change.");
   fs.mkdirSync(out, { recursive: true });
   if (fs.readdirSync(out).length > 0) throw new Error(`Use a new output folder. ${out} holds another run's results.`);
-  if (findings === undefined && git(repo, ["status", "--porcelain"]).trim()) throw new Error("Commit or stash the checkout's changes first, so the diff holds only this change.");
+  if (findings === undefined && git(repo, ["status", "--porcelain", "--untracked-files=all"]).trim()) throw new Error("Commit or stash the checkout's changes first, so the diff holds only this change.");
   const brief = fs.readFileSync(briefFile, "utf8");
   const lock = path.resolve(repo, git(repo, ["rev-parse", "--git-path", "lean-build.lock"]).trim());
   try {
@@ -256,6 +280,10 @@ export async function leanBuild({ repo: folder, briefFile, findings, base, check
   }
   const save = (report) => fs.writeFileSync(path.join(out, "report.json"), JSON.stringify(report, null, 2));
   const change = { repo, base, out };
+  const began = Date.now();
+  const ignoredFiles = () => git(repo, ["ls-files", "--others", "--ignored", "--exclude-standard", "--directory"]).split("\n").filter(Boolean);
+  const ignoredBefore = new Set(ignoredFiles());
+  const newIgnored = new Set();
   const sessions = [];
   // A session that was cut off may not have reported its cost.
   const spent = () => sessions.reduce((sum, session) => sum + (session.usd ?? 0), 0);
@@ -264,7 +292,8 @@ export async function leanBuild({ repo: folder, briefFile, findings, base, check
     if (budget < 0.2) throw new Error(`The $${maxUsd} spending limit is used up.`);
     const done = await runSession({ repo, out, model, effort, timeoutMs, budget, ...options, label: `${sessions.length + 1}-${options.label}` });
     sessions.push(done);
-    if (!done.ok) throw new Error(`${done.label} stopped: ${done.reason}${done.usd === null ? " Its cost is unknown and not in the total." : ""}`);
+    for (const file of ignoredFiles()) if (!ignoredBefore.has(file)) newIgnored.add(file);
+    if (!done.ok) throw new Error(`${done.label} stopped: ${done.reason}${done.usd === null ? ". Its cost is unknown and not in the total." : ""}`);
     return done;
   };
   // Fixes start fresh too. Reopening the builder's session after the checks means paying for its whole conversation again.
@@ -313,12 +342,19 @@ export async function leanBuild({ repo: folder, briefFile, findings, base, check
     passed = false;
     stopped = "The command was stopped. The checkout may hold a partial change.";
   }
+  const orphans = orphansIn([repo, out], began).map(({ pid, text }) => `${pid} (${clip(text, 90)})`);
+  if (orphans.length > 0) {
+    passed = false;
+    stopped = `${stopped ? `${stopped} ` : ""}These processes started during the run and may still change the checkout. Stop them if they aren't yours: ${orphans.join(", ")}`;
+  }
   const report = {
     status: passed ? "checks pass" : checkResults.some((check) => !check.passed) && !stopping ? "checks failing" : "stopped",
     stopped, summary, usd: Number(spent().toFixed(2)), usdIsComplete: sessions.every((done) => done.usd !== null),
     checks: checkResults.map(({ output, ...check }) => check),
     sessions: sessions.map(({ text, ...rest }) => rest),
     changed, diffFile,
+    // The checks may need these, but git ignores them, so the change won't carry them.
+    newIgnoredFiles: [...newIgnored].slice(0, 50),
   };
   save(report);
   fs.rmSync(lock);
@@ -326,16 +362,16 @@ export async function leanBuild({ repo: folder, briefFile, findings, base, check
 }
 
 const help = `lean-build --brief FILE --out DIR --check 'COMMAND' [--check ...] [--findings FILE]
-           [--repo DIR] [--base REF] [--model ID] [--effort medium] [--max-usd 8] [--timeout-minutes 30]
+           [--repo DIR] [--base REF] [--model ID] [--effort medium|high] [--max-usd 8] [--timeout-minutes 30]
 Builds one agreed change in a short Claude session, runs your checks and sends failures to a fresh one. Leaves the change uncommitted.
 --findings fixes the review findings in FILE in the change already in the checkout, instead of building.
 --timeout-minutes applies to each session and each check. --max-usd covers every session in the run.
-Checks run in bash with pipefail, all at once and outside the sandbox. They must not edit the checkout.
-SIGTERM or Ctrl-C stops everything the run started. After SIGKILL, a session or check can keep running.`;
+Checks run in bash with -e and pipefail, all at once and outside the sandbox. They must not edit the checkout.
+SIGTERM or Ctrl-C stops everything the run started, and the report names any process it can't be sure of. After SIGKILL, a session or check can keep running.`;
 
-const positive = (name, text) => {
+const positive = (name, text, most) => {
   const value = Number(text);
-  if (!(value > 0)) throw new Error(`--${name} needs a number above 0.`);
+  if (!(value > 0 && value <= most)) throw new Error(`--${name} needs a number above 0 and up to ${most}.`);
   return value;
 };
 
@@ -350,15 +386,16 @@ if (import.meta.main) {
     // skill-scratch stops each job's processes when it gets the signal. The run then ends by itself and reports that it was stopped.
     for (const name of ["SIGINT", "SIGTERM", "SIGHUP"]) process.on(name, () => {
       stopping = true;
-      for (const child of running) child.kill("SIGTERM");
+      for (const stop of running) stop();
     });
+    if (!["medium", "high"].includes(values.effort)) throw new Error("--effort is medium or high.");
     const repo = fs.realpathSync(values.repo);
     fs.mkdirSync(values.out, { recursive: true });
     const out = fs.realpathSync(values.out);
     refuseSharedFolder(repo);
     refuseSharedFolder(out);
     const report = await leanBuild({ repo, briefFile: values.brief, findings: values.findings === undefined ? undefined : fs.readFileSync(values.findings, "utf8"), base: git(repo, ["rev-parse", values.base]).trim(), checks: values.check, out, model: values.model, effort: values.effort,
-      maxUsd: positive("max-usd", values["max-usd"]), timeoutMs: positive("timeout-minutes", values["timeout-minutes"]) * 60_000 });
+      maxUsd: positive("max-usd", values["max-usd"], 1000), timeoutMs: positive("timeout-minutes", values["timeout-minutes"], 1440) * 60_000 });
     console.log(JSON.stringify(report, null, 1));
     process.exitCode = report.status === "checks pass" ? 0 : 1;
   }
