@@ -217,7 +217,7 @@ Independent reviewers assess the result without inheriting implementation ration
 
 | Skill | What it does |
 | --- | --- |
-| [`writing-good-tests`](skills/writing-good-tests/SKILL.md) | Applies during coding and review: integration first, real stores for backend proof, temporary checks for investigation, and permanent unit tests only by exception. |
+| [`writing-good-tests`](skills/writing-good-tests/SKILL.md) | Prioritizes integration tests with real stores and end-to-end tests for complete journeys. Uses temporary checks for investigation. Requires explicit user approval before adding any unit test. |
 | [`typescript-discipline`](skills/typescript-discipline/SKILL.md) | Shared types, validation at boundaries, safe narrowing, no `as any`. |
 | [`coding-standards`](skills/coding-standards/SKILL.md) | Applies standards using native checks and local guidance, records honest coverage, and translates unfamiliar stacks on demand. |
 
