@@ -18,7 +18,7 @@ This summarizes the shared rules in `~/repos/skills/AGENTS.md`, which win where 
 - Before coding, use `coding-standards` and `writing-good-tests`.
 - Use `design` for workflows, control choices, layout issues, UI stress tests and explicit requests to learn design preferences. Critique new workflows and substantial changes with `design-critique`. Use `frontend-ui-validation` for UI audits and after UI edits. See "Implementation design".
 - For user-facing features, show how someone starting from their task would discover the feature without knowing its name and find it again weeks later. See "Implementation design".
-- Before handing back with an open PR this thread opened or was handed, use `wait-efficiently` to keep watching it.
-- When finished work has an open PR, get `code-review` on current changes without waiting to be asked, and always before marking it ready or merging, unless the user waives it.
+- Before handing back with an open PR this thread opened or was handed, use `wait-efficiently` to keep watching it, unless that would hide a request the user can act on before checks finish.
+- When finished work has an open PR, get `code-review` on current changes without waiting to be asked, and always before marking it ready or merging, unless the user waives it. For finished work without a PR, suggest it once.
 - Before browser work, read "Browser work in T3 Code" in T3 Code or "Claude Code" elsewhere.
 - Pause for the user at password, passkey, two-factor, CAPTCHA, payment, permission and consent prompts, except those "Sign-ins and prompts" lets you handle on the Mac Studio. On every machine, stop for payments, CAPTCHAs and codes sent to the user's phone.

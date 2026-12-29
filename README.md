@@ -154,7 +154,8 @@ Two ways one gets used:
   conditions rather than summaries.
 - **You name it.** Use `$skill-name` in Codex, `/skill-name` in Claude Code, or
   say "use `grilling` on this" in either harness. Codex waits for you to name
-  `code-review` or `just-do-it` before invoking them.
+  `just-do-it`. It runs `code-review` when you name it or when
+  [AGENTS.md](AGENTS.md#working-rules) calls for it.
 
 `code-review` owns single-reviewer and council reviews. UI polish scoring lives in its `references/ui-polish.md`. Model-writing guidance and installer scripts live under `writing-for-agents`.
 
