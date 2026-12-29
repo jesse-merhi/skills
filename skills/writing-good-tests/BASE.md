@@ -8,6 +8,10 @@ metadata:
 
 # Writing Good Tests
 
+Validate the software through its supported interfaces. Default to integration tests with real first-party collaborators and stores. Use end-to-end tests for complete user journeys and UI or native interactions. Keep the smallest suite that reliably protects those outcomes.
+
+**Do not add a unit test without the user's explicit approval.** Before proposing one, show which consequential regression would slip through, why integration or end-to-end tests cannot reasonably catch it, and how you know the expected result independently. Complexity, purity, many edge cases or a faster isolated test do not justify an exception.
+
 Start with the failure and the proof already in place. Preserve explicitly required tests and checks. For every other permanent test, including E2E, identify a credible, consequential, non-obvious regression that existing proof would miss without it. Keep it when that protection is worth maintaining. Otherwise retire it or record why no test is needed. No test or deletion quota.
 
 Keep complete journeys that prove useful actions and lasting results. Prefer clear code to dedicated tests for configuration, plumbing, routine helpers and obvious guards. A unique branch, prior bug, sensitive category, coverage percentage, failing mutant or runner entry alone does not justify a test.
@@ -27,8 +31,6 @@ When retiring the last low-value check, say what loses coverage and why. Do not 
 When choosing or proposing a test boundary, explain in one line which failure the test would expose and which outcome still needs other evidence.
 
 Trace real callers and supported inputs through the changed contract. Inspect nearby tests and all working changes, including deletions. Invented rejection inputs prove nothing. Build small fixtures from application definitions; do not alter production behavior to fit them or add test-only seams.
-
-Prefer integration through existing interfaces with real first-party collaborators and relevant stores. Use E2E for complete journeys and UI/native binding. Unit tests are exceptional: require the value case, an independently specified result and cases integration cannot reasonably exercise. Purity or a dense matrix alone is insufficient.
 
 Use temporary scripts, scratch tests and manual checks for investigation. Keep results with the task; remove temporary checks before delivery. Validate stable setup with its parser/linter and a smoke check. Follow repository policy for instruction exercises and linter validation; do not test skill prose or linter internals.
 
