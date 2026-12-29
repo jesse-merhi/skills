@@ -38,9 +38,9 @@ Use [design-critique](../design-critique/SKILL.md) on working prototypes before 
 
 Preserve the product’s visual language unless the brief asks for a new direction. Avoid examples the user has rejected.
 
-Reuse the product’s own table, dropdown, filter, tabs, panel and icons before building new ones. If a shared component falls short, extend it so every page gets the same one.
+Reuse the product’s own table, dropdown, filter, tabs, panel and icons before building new ones. If a shared component falls short, extend it where the product owns it and check the other places that use it.
 
-Group content inside a card with spacing and headings, without another card, border or tinted panel. Centre icons on the first line of the text beside them, give items in a row the same height and keep padding even.
+Group content inside a card with spacing and headings, without another card, outline or tinted panel. Lines between rows are fine. Centre icons on the first line of the text beside them, give items in a row the same height and keep padding even.
 
 Keep the common task direct. Put controls beside what they change. Separate actions on the current item from navigation to a collection. Keep advanced settings optional and put them at the step they affect. Let people see the result as they edit without entering the same information twice. Keep the main action reachable as content grows.
 

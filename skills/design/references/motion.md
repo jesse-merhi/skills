@@ -2,7 +2,7 @@
 
 ## Purpose and timing
 
-Motion should explain feedback, state, spatial continuity, or direct manipulation. Keep repeated expert actions instant or restrained; occasional panels can move more, and rare celebrations can be expressive. Let menus, panels and disclosures open and close with a short transition people can see, rather than snapping.
+Motion should explain feedback, state, spatial continuity, or direct manipulation. Keep repeated expert actions instant or restrained; occasional panels can move more, and rare celebrations can be expressive. Otherwise, let menus, panels and disclosures open and close with a short visible transition rather than snapping. Keep it brief for menus people use constantly.
 
 Give immediate press feedback; commit the action through the control's normal activation so dragging away can cancel and keyboard activation still works. Do not wait for an entrance to finish before accepting input.
 
