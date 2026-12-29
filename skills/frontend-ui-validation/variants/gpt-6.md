@@ -11,7 +11,7 @@ Identify what the user does, what should change and what should stay visible. Ch
 
 For audits and edits affecting layout, content or control states, inspect the affected area and neighbouring controls at normal and narrow widths. Compare gaps from outer control edges to dividers or borders with the usual inset. Try the longest credible content, wrapped rows and keyboard focus. Flag cramped gaps even without clipping. Preserve intentional joins.
 
-On a phone, check that familiar actions fit without redundant text and that icon buttons have clear accessible names and easy tap targets.
+On a phone, compare button heights, internal padding and space to nearby borders. Keep familiar actions concise and icon buttons clearly named for assistive technology. Tap near the facing edges of neighbouring controls to check that each activates only its own action.
 
 ## Collections that can grow
 

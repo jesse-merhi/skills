@@ -52,7 +52,9 @@ With help closed, can someone predict the result, recognise what happened and re
 
 When neither the product nor the brief sets a visual direction, avoid these stock defaults: a cream or off-white background, italic accent words in headlines, numbered "01/02/03" section labels, monospace labels, and pill-shaped buttons. When implementing, check the first render: list your other style choices and where each came from, and replace any that are stock rather than drawn from the product or its subject.
 
-On phones, trim excess vertical padding and avoid stacked side insets. Keep cards and their outer margins where they group related content. Let table rows and dividers span the inside of their container, with one comfortable inset for cell content. Use screen-wide rows only when the list itself spans the screen. Respect safe areas and preserve tap targets.
+On phones, align neighbouring icon and text buttons at the same compact height through shared responsive sizes. Trim excess padding inside buttons and around the group. Keep a visible gap to nearby edges and generous tap targets that don’t overlap.
+
+Avoid stacked side insets on phones. Keep cards and their outer margins where they group related content. Let table rows and dividers span the inside of their container, with one comfortable inset for cell content. Use screen-wide rows only when the list itself spans the screen. Respect safe areas and preserve tap targets.
 
 Use the surrounding spacing scale to leave room between standalone controls and nearby dividers or borders, including after wrapping.
 

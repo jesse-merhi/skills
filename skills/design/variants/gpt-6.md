@@ -46,7 +46,9 @@ On phones, prefer a familiar icon alone when its context makes the action obviou
 
 Give tables and record lists useful filters and pagination by default, including inside tabs and in mobile card views. Skip both for small, fixed sets. Filter the whole collection before paging and return to page one when filters change.
 
-On phones, trim excess vertical padding and avoid stacked side insets. Keep cards and their outer margins where they group related content. Let table rows and dividers span the inside of their container, with one comfortable inset for cell content. Use screen-wide rows only when the list itself spans the screen. Respect safe areas and preserve tap targets.
+On phones, align neighbouring icon and text buttons at the same compact height through shared responsive sizes. Trim excess padding inside buttons and around the group. Keep a visible gap to nearby edges and generous tap targets that don’t overlap.
+
+Avoid stacked side insets on phones. Keep cards and their outer margins where they group related content. Let table rows and dividers span the inside of their container, with one comfortable inset for cell content. Use screen-wide rows only when the list itself spans the screen. Respect safe areas and preserve tap targets.
 
 Use the surrounding spacing scale to leave room between standalone controls and nearby dividers or borders, including after wrapping.
 

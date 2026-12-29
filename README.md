@@ -252,7 +252,7 @@ Independent reviewers assess the result without inheriting implementation ration
 | --- | --- |
 | [`writing-for-agents`](skills/writing-for-agents/SKILL.md) | How to write skills, `AGENTS.md`, and `CLAUDE.md` so the instruction actually changes behaviour. Read this before adding a skill. |
 | [`skill-cleaner`](skills/skill-cleaner/SKILL.md) | Audits installed skill roots for duplicates, unused skills, and prompt-budget pressure, with safety checks before deleting. |
-| [`find-wins`](skills/find-wins/SKILL.md) | Ranks opportunities across recent projects. Use `$find-wins tools` for agent delays or `$find-wins threads` for a new T3 thread per topic. |
+| [`find-wins`](skills/find-wins/SKILL.md) | Runs a ten-step audit across recent projects for hidden speedups, recurring failures and wasted work. Narrow the same audit with `$find-wins in this repo` or `$find-wins tools`. Use `$find-wins threads` for a new T3 thread per topic. Fixes and PRs require a separate request. |
 | [`sweep`](skills/sweep/SKILL.md) | Runs recurring codebase sweeps from [`.sweeps/sweeps.json`](.sweeps/sweeps.json), measures a baseline, and verifies approved changes against guardrails. |
 | [`cleanup`](skills/cleanup/SKILL.md) | Limits temporary output per job and removes disposable files from finished or abandoned work. Preserves saved work and shared services. Archives the session when asked. |
 | [`wait-efficiently`](skills/wait-efficiently/SKILL.md) | Waits on commands, CI, and subagents through native event-driven mechanisms instead of burning tokens on heartbeats. |
