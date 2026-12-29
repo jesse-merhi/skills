@@ -61,7 +61,8 @@ Before coding or review, use `coding-standards` in **Read expectations** mode. P
 
 ## Implementation design
 
-- For a new workflow or a substantial interaction or visual change, use [design](skills/design/SKILL.md) to research the interaction before choosing a direction. Use [design-critique](skills/design-critique/SKILL.md) on the working design before handoff. Simple repairs can reuse the established pattern.
+- Use [design](skills/design/SKILL.md) for workflows, control choices, layout issues, UI stress tests and explicit requests to learn design preferences. For new workflows or substantial UI changes, research the interaction first and use [design-critique](skills/design-critique/SKILL.md) before handoff. Simple repairs can reuse existing patterns.
+- Use [frontend-ui-validation](skills/frontend-ui-validation/SKILL.md) for UI audits and after UI edits. Reviewers reuse the implementer’s evidence.
 - When designing, building or reviewing a user-facing feature, start where someone in the intended role would need it. Show how they could discover it without knowing its name and find it again weeks later. Start the prototype or walkthrough from their normal starting point, without shortcuts or coaching.
 - Before broad edits or promising live proof, check that the accounts, tools and devices the work needs are available. Fix safe local blockers. Report shared-host blockers immediately.
 - Capture the baseline before editing when A/B screenshots or video would help.
@@ -105,7 +106,9 @@ Pick the model by type of work, whatever the harness. Reviewed: 2026-12-22.
 - Bug fixes and logic changes, however small, never go to Sonnet or Sol. If in doubt, use the session's implementer.
 - Coordination and other investigation, search and validation use the pinned [Claude](claude/README.md#assignment) or [Codex](codex/README.md) roles. Read that page first.
 - If you see a newer model or contender than the table's, tell the user once that routing is due for [review](MAINTENANCE.md#model-routing). Keep the table until they agree.
-- Run every role at `high`. Cap Astra at `xhigh`, others at `high`, including briefs, skills and workers. Never use `max`, `ultra` or `ultrathink`. Keep fast mode (`fastMode`, `priority`, `ultrafast`, `/fast`) off unless the user requests it for this task.
+- Run Astra and Opus at `medium` for coordination, implementation, investigation and validation. Use `high` for every code review and re-check, the oracle and the council. Set the effort on each launch, because a child can inherit its parent's.
+- Start other work at `high` only when the problem is really difficult. If two fixes for the same problem fail at `medium`, the coordinator gives one fresh subagent a single attempt at `high`, with the evidence and what already failed. If that fails too, stop and tell the user.
+- Never go below `medium`. Cap Astra at `xhigh`, others at `high`, including briefs, skills and workers. Never use `max`, `ultra` or `ultrathink`. Keep fast mode (`fastMode`, `priority`, `ultrafast`, `/fast`) off unless the user requests it for this task.
 - Run independent parts in parallel with subagents, started together. Give each implementer its own files or worktree. Keep tightly coupled work with one agent. Workers and implementers never delegate.
 - In every harness, make small edits yourself. Delegate long, hard or parallel work, and anything bigger than a small edit that the table gives another model.
 - Before launching a model, read the [implementation handoff](skills/code-review/references/codex-implementation.md) for edits or [reviewer dispatch](skills/code-review/references/reviewer-dispatch.md) for reviews, advice and other T3 delegation. Before any Codex delegation, including investigation and validation, verify ChatGPT sign-in. In T3, set `runtimeMode: "auto"` only for Codex launches and delegations from `full-access`. Ask before using an API key.
@@ -176,4 +179,4 @@ Use T3's `preview_*` for public browsing, shopping and forms, even if the user w
 
 ## Claude Code
 
-Outside T3, use Claude Chrome with the [Sign-ins and prompts](#sign-ins-and-prompts) rules and this [guide](browser-work.md#claude-code-outside-t3-code). If unavailable, report the blocker. Don't install another browser harness, change authentication or bypass connection consent. Answering a prompt those rules let you handle isn't a bypass. The UI implementer follows `frontend-ui-validation`. Reviewers and proof-pack authors reuse its evidence.
+Outside T3, use Claude Chrome with the [Sign-ins and prompts](#sign-ins-and-prompts) rules and this [guide](browser-work.md#claude-code-outside-t3-code). If unavailable, report the blocker. Don't install another browser harness, change authentication or bypass connection consent. Answering a prompt those rules let you handle isn't a bypass.

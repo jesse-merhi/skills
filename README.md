@@ -232,10 +232,10 @@ Independent reviewers assess the result without inheriting implementation ration
 
 | Skill | What it does |
 | --- | --- |
-| [`design`](skills/design/SKILL.md) | The single visible design router; it loads internal production-UI, interaction, motion-review, or explicit-prototype guidance as needed. |
+| [`design`](skills/design/SKILL.md) | Designs and prototypes UI. Ask it to [stress-test content](skills/design/references/break-ui.md), [fix layout shifts](skills/design/references/fix-layout-shift.md) or [learn from design feedback](skills/design/references/learn-taste.md). |
 | [`design-critique`](skills/design-critique/SKILL.md) | Challenges a working design from product, visual and usability perspectives. |
 | [`design-technical-diagrams`](skills/design-technical-diagrams/SKILL.md) | Builds and visually validates architecture, lifecycle, sequence, trust-boundary, and decision diagrams. |
-| [`frontend-ui-validation`](skills/frontend-ui-validation/SKILL.md) | The visual gate: Playwright screenshots, overflow and clipping checks, responsive states, console errors. |
+| [`frontend-ui-validation`](skills/frontend-ui-validation/SKILL.md) | Checks rendered spacing, moving targets, responsive states and console errors with screenshots and recordings. |
 | [`game-dev`](skills/game-dev/SKILL.md) | Keeps a game to its owner's decisions, copies real movement, and proves changes on film, with a command that runs and films Godot safely beside other agents. |
 
 ### Communication
@@ -251,7 +251,7 @@ Independent reviewers assess the result without inheriting implementation ration
 | --- | --- |
 | [`writing-for-agents`](skills/writing-for-agents/SKILL.md) | How to write skills, `AGENTS.md`, and `CLAUDE.md` so the instruction actually changes behaviour. Read this before adding a skill. |
 | [`skill-cleaner`](skills/skill-cleaner/SKILL.md) | Audits installed skill roots for duplicates, unused skills, and prompt-budget pressure, with safety checks before deleting. |
-| [`find-wins`](skills/find-wins/SKILL.md) | Ranks opportunities across recent projects. Use `$find-wins tools` for agent delays or `$find-wins threads` for a new T3 thread per topic. |
+| [`find-wins`](skills/find-wins/SKILL.md) | Runs a ten-step audit across recent projects for hidden speedups, recurring failures and wasted work. Narrow the same audit with `$find-wins in this repo` or `$find-wins tools`. Use `$find-wins threads` for a new T3 thread per topic. Fixes and PRs require a separate request. |
 | [`sweep`](skills/sweep/SKILL.md) | Runs recurring codebase sweeps from [`.sweeps/sweeps.json`](.sweeps/sweeps.json), measures a baseline, and verifies approved changes against guardrails. |
 | [`cleanup`](skills/cleanup/SKILL.md) | Limits temporary output per job and removes disposable files from finished or abandoned work. Preserves saved work and shared services. Archives the session when asked. |
 | [`wait-efficiently`](skills/wait-efficiently/SKILL.md) | Waits on commands, CI, and subagents through native event-driven mechanisms instead of burning tokens on heartbeats. |
