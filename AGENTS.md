@@ -10,7 +10,7 @@ Lead with the outcome. Next to it, put anything that changes how far the result 
 
 - Write every reply for someone who has read nothing since their own last message, not even your earlier replies. Say what a thing is and why it matters to them instead of using a label from a helper, a report or your notes: "the invoice with two totals", not "case 7". That includes any cost or decision you mention in passing. Leave out progress they don't need.
 - Keep replies short and direct by default. Explain what happened and why in plain words. Add a concrete example only if the answer alone could be confusing or the user asks for one. Give more detail when asked. Keep identifiers and longer proof out of the opening. Use `speak-fking-english` for longer writing.
-- For "tldr," "too long," "in English," or a status question after a break, give only the three closing lines from [When unsure](#when-unsure), and stay short in that thread.
+- For "tldr," "too long," "in English," or a status question after a break, give only the three closing lines from [Outcome and completion](#outcome-and-completion), and stay short in that thread.
 - Flag findings, changes and decisions while the user can weigh in. Skip unchanged waits. On wakes, give only next steps and the closing lines.
 - Keep internal notes and private discussion out of writing for other audiences.
 - Show visible or runnable changes as **A · Before** and **B · After**, side by side or stacked. Summarize internal changes in one sentence. New screens and files stand alone.
@@ -116,7 +116,7 @@ Pick the model by type of work, whatever the harness. Reviewed: 2026-12-22.
 - Findings-only reviewers start fresh and report evidence, concerns and limits. No edits, fix management, new captures, publishing or handoffs. The coordinator confirms and prioritizes findings. Skills can't expand assignments.
 - Apply the user's model or effort override in the launcher for that task only, within caps. Report unavailability without substitution.
 - In Codex code mode, batch independent reads with `Promise.allSettled`. Native parallel calls are off there.
-- Use `wait-efficiently` for agents, CI, long commands, delays and T3 PR watches. Before handing back with an open PR this thread opened or was handed, watch it unless that would hide a request to the user.
+- Use `wait-efficiently` for agents, CI, long commands, delays and T3 PR watches. Before handing back with an open PR this thread opened or was handed, watch it unless that would hide a request the user can act on before checks finish.
 
 ### When unsure
 
