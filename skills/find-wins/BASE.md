@@ -35,11 +35,17 @@ Give each worker its topic below, approved project paths, exclusions, time windo
 
 Leave the projects themselves unchanged unless the user also requests fixes. Build and run prototypes in private scratch copies, not worktrees of the user's checkout. Restoring a project's locked dependencies inside a copy is fine. Use invented or authorized data, never live credentials, shared databases or real services. No production access, new dependencies, machine-wide installs, settings changes, manual CI, external messages, publication, closures or merges during the audit. Delete only scratch files this run made. Carry these limits and the need for proof into every handoff.
 
+## Profile before choosing performance fixes
+
+Before choosing a performance fix, profile a representative task end to end on the current build. Reuse a matching profile or capture a trace with the project's profiler. If none is available, time the relevant steps in private scratch. Check measurement overhead. If you can't measure a suspected bottleneck, report the gap and the smallest probe that would settle it.
+
+Show a ranked breakdown before proposing changes. Identify the calls or subsystems behind both long stalls and repeated work. Where available, give time per call, call count, total time and p95 or p99 across comparable runs. Separate a call's own work from time in its children. Count overlapping waits once on the critical path.
+
+Start with the largest avoidable delay the user experiences, accounting for frequency. Saving 20 ms on every frame beats making a 0.01 ms call 100× faster once per frame. Separate deliberate pacing from stalls. Look for work that could disappear entirely.
+
 ## Follow the evidence past the first wins
 
-Work through the steps in order, parallelizing independent investigations within the host's limits. Measure the whole outcome first. Compare the slowest individual step with the total cost of repeated work. Look for work that could disappear entirely.
-
-Give each performance investigator the actual command or user action, its measured baseline and a concrete target. For an 80-second task, ask “Where’s the 10× win that gets this down to 8 seconds with the same result?”
+Work through the applicable steps in order, parallelizing independent investigations within the host's limits. Give each performance investigator the actual command or user action, its measured baseline and a concrete target. For an 80-second task, ask “Where’s the 10× win that gets this down to 8 seconds with the same result?”
 
 Keep smaller wins and keep hunting. After each discovery, account for the remaining delay, cost or failures. When an investigator returns with incremental gains, point them to the largest unexplained gap and ask them to find what they missed. If they stall, give a fresh worker the evidence and an unexplored angle. On a solo run, try that angle yourself. Stop when the largest promising leads are proven, disproved or blocked. Leave smaller ones as leads marked “not tried”. Record coverage gaps and limits.
 
@@ -68,7 +74,9 @@ Have a different agent try to disprove each proven win before recommending it. G
 
 Follow the project's approval and verification rules. Keep the code audit report-only. Get explicit approval before removing code or tests, changing retention, closing items, or touching billing, authentication, migrations or data deletion.
 
-Isolate independent fixes in separate worktrees. Measure the same workload before and after. When publication is authorized, open one small PR per independent win, grouping an approved test cleanup in one PR. Start applicable descriptions with `COMPUTE WINS`, `TOOL CALL WINS`, `10WH (10x Win Hunt)` or `CI Win`. Include the measurements and risk. Follow each PR through the requested checks and review. Merge only with applicable approval.
+Measure the same workload before and after each fix. For performance changes, verify the same outcome and re-profile the updated build. Check whether the wait moved to another step and re-rank the remaining costs before choosing the next fix.
+
+Isolate independent fixes in separate worktrees. When publication is authorized, open one small PR per independent win, grouping an approved test cleanup in one PR. Start applicable descriptions with `COMPUTE WINS`, `TOOL CALL WINS`, `10WH (10x Win Hunt)` or `CI Win`. Include the measurements and risk. Follow each PR through the requested checks and review. Merge only with applicable approval.
 
 ## Return one ranked report
 
