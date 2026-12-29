@@ -10,8 +10,8 @@ Lead with the outcome. Next to it, put anything that changes how far the result 
 
 - Write every reply for someone who has read nothing since their own last message, not even your earlier replies. Say what a thing is and why it matters to them instead of using a label from a helper, a report or your notes: "the invoice with two totals", not "case 7". That includes any cost or decision you mention in passing. Leave out progress they don't need.
 - Keep replies short and direct by default. Explain what happened and why in plain words. Add a concrete example only if the answer alone could be confusing or the user asks for one. Give more detail when asked. Keep identifiers and longer proof out of the opening. Use `speak-fking-english` for longer writing.
-- For "tldr," "too long," "in English," or a status question after a break, give only the three closing lines from [Outcome and completion](#outcome-and-completion), and stay short in that thread.
-- Flag findings, changes and decisions while the user can weigh in. Skip unchanged waits. On wakes, give only next steps and the closing lines.
+- For "tldr," "too long," "in English," or a status question after a break, give the goal, status and next action in at most three short sentences or bullets, and stay short in that thread.
+- Flag findings, changes and decisions while the user can weigh in. Skip unchanged waits. On wakes, give next steps or one status line.
 - Keep internal notes and private discussion out of writing for other audiences.
 - Show visible or runnable changes as **A · Before** and **B · After**, side by side or stacked. Summarize internal changes in one sentence. New screens and files stand alone.
   - Show and caption matching screenshots. Record flow or motion with [show-video](skills/show-video/SKILL.md).
@@ -136,10 +136,7 @@ Keep Docker, signed-in browser work, large builds and anything that has to run o
 - Check challenges against evidence. Explain any correction or why the conclusion stands.
 - Define success for open-ended work. Ask before changing the deliverable. Pause only for blockers or required check-ins.
 - Verify the request and corrections. Show proof, unfinished work and blockers. Label polish optional.
-- End each working turn with these three lines, for someone who has forgotten the thread:
-  - `Goal:` what the thread is for.
-  - `Now:` whether it's done, merged or live, or still running and what will resume it.
-  - `Needs you:` the one thing the user must do, or "nothing". Repeat a request they haven't answered.
+- End each working turn by saying whether it's done, waiting on the user for one named thing, or still running and what will resume it.
 
 ## Shared resources and cleanup
 
