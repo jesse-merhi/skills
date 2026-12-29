@@ -53,9 +53,20 @@ export function openT3(file = path.join(home, "userdata/statev2.sqlite")) {
   const threads = db.prepare(`select payload_json from orchestration_v2_projection_threads
     where archived_at is null and deleted_at is null and json_extract(payload_json, '$.settledOverride') is not 'settled'`);
   const oneThread = db.prepare("select payload_json from orchestration_v2_projection_threads where thread_id = ?");
-  const lastRun = db.prepare(`select run_id, status, requested_at, completed_at, json_extract(payload_json, '$.startedAt') as started_at,
-    json_extract(payload_json, '$.userMessageId') as message_id from orchestration_v2_projection_runs
-    where thread_id = ? and status <> 'queued' order by ordinal desc limit 1`);
+  const lastRun = db.prepare(`select run_id, ordinal, status, requested_at, completed_at, json_extract(payload_json, '$.startedAt') as started_at
+    from orchestration_v2_projection_runs where thread_id = ? and status <> 'queued' order by ordinal desc limit 1`);
+  // The last turn of a thread that finished or that the user started. Failures since then are the ones restarting hasn't fixed.
+  const freshStart = db.prepare(`select max(runs.ordinal) as ordinal from orchestration_v2_projection_runs runs
+    left join orchestration_v2_projection_messages messages on messages.message_id = json_extract(runs.payload_json, '$.userMessageId')
+    where runs.thread_id = ? and (runs.status = 'completed' or json_extract(messages.payload_json, '$.createdBy') = 'user')`);
+  const failures = db.prepare("select count(*) as count from orchestration_v2_projection_runs where thread_id = ? and status = 'failed' and ordinal >= ?");
+  // T3 continues a turn its own restart cut off under a new message, so look past those for how the work began.
+  const startedBy = db.prepare(`select json_extract(payload_json, '$.userMessageId') as message from orchestration_v2_projection_runs
+    where thread_id = ? and ordinal <= ? and json_extract(payload_json, '$.restartContinuationOfRunId') is null order by ordinal desc limit 1`);
+  const output = db.prepare(`select 1 from orchestration_v2_projection_turn_items
+    where thread_id = ? and run_id = ? and type in ('assistant_message', 'reasoning', 'command_execution', 'dynamic_tool', 'file_change') limit 1`);
+  const byNativeId = db.prepare(`select thread_id from orchestration_v2_projection_provider_threads
+    where json_extract(payload_json, '$.nativeThreadRef.nativeId') = ? order by updated_at desc limit 1`);
   const queued = db.prepare("select 1 from orchestration_v2_projection_runs where thread_id = ? and status = 'queued' limit 1");
   const errorOf = db.prepare(`select payload_json from orchestration_v2_projection_turn_items
     where thread_id = ? and run_id = ? and type = 'error' and status = 'failed' order by ordinal desc limit 1`);
@@ -66,14 +77,14 @@ export function openT3(file = path.join(home, "userdata/statev2.sqlite")) {
     where thread_id = ? and role = 'assistant' and json_extract(payload_json, '$.text') <> '' order by created_at desc limit 1`);
   const lastGood = db.prepare(`select max(completed_at) as at from orchestration_v2_projection_runs
     where status = 'completed' and provider_instance_id = ?`);
-  const working = db.prepare(`select 1 from orchestration_v2_projection_subagents
-    where thread_id = ? and status in ('pending', 'running', 'waiting') limit 1`);
+  const working = db.prepare(`select child_thread_id as child from orchestration_v2_projection_subagents
+    where thread_id = ? and status in ('pending', 'running', 'waiting')`);
   // A helper whose turn was requested but never began. T3 records no error for it, so nothing wakes the thread that asked.
-  const unstarted = db.prepare(`select runs.run_id as id, runs.requested_at, helpers.thread_id as parent, json_extract(helpers.payload_json, '$.title') as title
+  const unstarted = db.prepare(`select runs.run_id as id, runs.requested_at, runs.thread_id as thread, helpers.thread_id as parent, json_extract(helpers.payload_json, '$.title') as title
     from orchestration_v2_projection_subagents helpers join orchestration_v2_projection_runs runs on runs.thread_id = helpers.child_thread_id
     where helpers.status in ('pending', 'running') and runs.status in ('preparing', 'starting') and json_extract(runs.payload_json, '$.startedAt') is null`);
-  const reviewed = db.prepare(`select 1 from orchestration_v2_projection_subagents
-    where thread_id = ? and status = 'completed' and json_extract(payload_json, '$.title') like '%review%' limit 1`);
+  const finishedHelpers = db.prepare(`select json_extract(payload_json, '$.title') as title from orchestration_v2_projection_subagents
+    where thread_id = ? and status = 'completed'`);
 
   function describe(row) {
     const thread = decodeThread(row.payload_json);
@@ -100,20 +111,24 @@ export function openT3(file = path.join(home, "userdata/statev2.sqlite")) {
         status: run.status,
         startedAt: time(run.started_at ?? run.requested_at),
         endedAt: time(run.completed_at),
-        scheduled: String(run.message_id).startsWith("scheduled-task-message:"),
+        failures: run.status === "failed" ? failures.get(thread.id, freshStart.get(thread.id).ordinal ?? 0).count : 0,
+        scheduled: String(startedBy.get(thread.id, run.ordinal)?.message).startsWith("scheduled-task-message:"),
         stoppedByUser: stopped.get(thread.id, run.run_id) !== undefined,
         failure: run.status === "failed" ? decodeError(errorOf.get(thread.id, run.run_id)?.payload_json ?? "{}").failure ?? null : null,
       } : null,
     };
   }
 
+  const unstartedHelpers = () => unstarted.all().map((helper) => ({ id: helper.id, thread: helper.thread, parent: helper.parent, title: helper.title ?? "untitled", since: time(helper.requested_at) }));
   return {
+    unstartedHelpers,
     readThreads: () => threads.all().map(describe),
     readThread: (id) => { const row = oneThread.get(id); return row ? describe(row) : null; },
-    unstartedHelpers: () => unstarted.all().map((helper) => ({ id: helper.id, parent: helper.parent, title: helper.title ?? "untitled", since: time(helper.requested_at) })),
     lastGoodAt: (provider) => time(lastGood.get(provider)?.at),
-    waitingOnAgents: (id) => working.get(id) !== undefined,
-    hasReview: (id) => reviewed.get(id) !== undefined,
+    responded: (thread) => output.get(thread.id, thread.run.id) !== undefined,
+    threadOfSession: (id) => byNativeId.get(id)?.thread_id ?? null,
+    workingHelpers: (id) => working.all(id).map((helper) => helper.child),
+    hasReview: (id) => finishedHelpers.all(id).some((helper) => /\breview\b/i.test(helper.title ?? "")),
     close: () => db.close(),
   };
 }

@@ -1,12 +1,13 @@
-/** The three closing lines of a reply. The overview page reads the same lines the user does. */
-const closing = /^\W*goal\W*:\W*(?<goal>.+)\n+\W*now\W*:\W*(?<now>.+)\n+\W*needs you\W*:\W*(?<needs>.+)$/im;
+/** The three lines that end a reply. The overview page reads the same lines the user does. */
+const closing = /(?:^|\n)\W*goal\W*:\W*(?<goal>.+)\n+\W*now\W*:\W*(?<now>.+)\n+\W*needs you\W*:\W*(?<needs>.+)\s*$/i;
 
 export function readStatus(reply) {
   const found = closing.exec(reply ?? "")?.groups;
   if (!found) return null;
   const clean = (text) => text.replaceAll("**", "").trim();
   const needs = clean(found.needs);
-  return { goal: clean(found.goal), now: clean(found.now), needs: /^(nothing|no|none|n\/a)\b/i.test(needs) ? null : needs };
+  // "No code change, but approve the deploy" does need something.
+  return { goal: clean(found.goal), now: clean(found.now), needs: /^(nothing\b|(no|none|n\/a)\W*$)/i.test(needs) ? null : needs };
 }
 
 /** Addresses on this computer that a reply tells the user to open. Ones inside code blocks are usually commands. */
