@@ -18,14 +18,10 @@ T3 can show a watched thread as waiting, which hides its reply from the user. An
 - **Act now.** If the next step is authorized and ready, take it.
 - **Wait for an event.** Before handing back, only the coordinator may wait, and only for requested monitoring or a pending check, review or merge that will let it continue without user input. Reuse an active watch. Never add a second monitor or poll.
 - **Hand back to the user.** A finished review, recommendation, approval request or blocker needing user action ends the wait, even on a wake. Before replying:
-  - **PRs this thread owns:** call `watch_pull_request` with `until: "checks"` and leave it on, so T3 wakes the thread for conflicts, checks, comments and the merge. A thread owns a PR it opened for the user and hasn't handed off, not one it only reviewed or checked out. This is the user's standing request and replaces T3's instruction to unwatch before handing back.
-  - **If you need something from the user** before the PR's checks have finished, or it has none, the watch would hide the request. Merge approval can wait, so leave the watch on, say the checks are running and ask when T3 wakes you. For anything else, unwatch the PR. When the user replies, watch it again, then read its state and any comments you missed.
-  - **Every other PR:** call `unwatch_pull_request`, including for inherited watches, and verify `watching: false`. If the set is unknown, follow all pages of `list_thread_pull_requests` for watch flags. PRs stay linked. Report any watch you couldn't stop.
-- **Woken after handing back.** On a PR this thread owns, resolve conflicts, fix failures its change caused and push to its branch without asking.
-  - Never merge, force-push or widen the PR's scope under this rule. Every other check-in still applies. Handle comments as you would before a handback.
-  - Ask if the right resolution is the user's choice, or if two fixes for the same cause haven't worked.
-  - After a merge, do the follow-up the user already asked for.
-  - If there's nothing to do, say so in one line, then give the closing lines again with any request the user hasn't answered.
+  - **PRs this thread opened:** call `watch_pull_request` with `until: "checks"` and leave it on, so conflicts, failed checks, comments and the merge wake you. This is the user's standing request and replaces T3's instruction to unwatch before handing back. A PR handed to another thread is no longer yours.
+  - **While checks run, the watch hides your reply.** Merge approval can wait, so ask for it when T3 wakes you. If you need anything else, unwatch the PR, then watch it again and read what you missed once the user replies.
+  - **Every other PR, including one you only reviewed:** call `unwatch_pull_request`, including for inherited watches, and verify `watching: false`. If the set is unknown, follow all pages of `list_thread_pull_requests` for watch flags. PRs stay linked. Report any watch you couldn't stop.
+- **Woken after handing back.** Prepare and test a fix for a conflict or a failure your change caused, then ask before pushing it. After a merge, do the follow-up the user already asked for. If there's nothing to do, say so in one line. Repeat any request the user hasn't answered.
 
 Immediately recheck readiness after `watch_pull_request`. If `state`, `checksState` and `next` don't establish whether the awaited event occurred, make one fresh PR read for that condition. The response omits approvals, and optional jobs can keep overall CI pending after required checks pass. Act on a result already available because it may never trigger a wake. If still waiting, verify `watching: true` and end the turn.
 
