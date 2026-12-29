@@ -52,6 +52,9 @@ This repo owns the user's global agent instructions:
   `AGENTS.md` points to.
 - `REPO/machines.md` covers sending work from the Mac Studio to the Linux PC.
 - `REPO/claude/CLAUDE.md` is a short summary of `AGENTS.md` for Claude Code.
+- `~/.config/agents/local.md` is optional and never part of this repo. Users can put
+  private rules for one computer there. Agents that load `AGENTS.md` or the Claude
+  summary read it if it exists. Others, such as Gemini CLI, don't.
 
 Link per harness (replace existing dead symlinks; ask before replacing real
 files with local edits):
@@ -151,6 +154,27 @@ is exactly `fable-orchestrator`. Within `~/.claude/agents/`, remove
 `claude/agents/` or a verified earlier clone. Check targets even when links are broken.
 Preserve real files, foreign links, other agent selections, and every other
 setting. Skip this step for other harnesses.
+
+### One-hour prompt cache
+
+Every Claude Code install from this repo requires `"promptCacheTtl": "1h"` at the top
+level of `settings.json` in `~/.claude`, or in `CLAUDE_CONFIG_DIR` for each separate
+profile. Conversations here often pause for more than five minutes while agents and
+checks run. With API-key, cloud-provider or usage-credit billing, the default
+five-minute cache expires in those gaps and the whole conversation is processed
+again at a higher price. One-hour cache writes cost more than five-minute ones, so
+short sessions without long pauses can cost more. Subagents keep their own default.
+See Anthropic's [cache lifetime guide](https://code.claude.com/docs/en/prompt-caching#choose-the-ttl-yourself).
+
+- **Missing:** add it and keep every other setting.
+- **Set to anything else:** ask the user before changing it. Do the same if
+  `CLAUDE_CODE_PROMPT_CACHE_TTL=5m` or `FORCE_PROMPT_CACHING_5M=1` is set in the
+  environment or the `env` settings, because both override it.
+- **Claude Code older than 2.1.242:** it ignores the setting. Tell the user to update.
+
+Claude installs with `./install-skills`, including `--dry-run`, report a missing or
+different `promptCacheTtl`. They don't check those overrides and never edit
+`settings.json`.
 
 ## 4. Configure Codex interaction
 
@@ -552,6 +576,8 @@ Report:
 - skills linked
 - selected model profile and whether it was an exact match or fallback
 - retired Claude Code model-routing hooks removed, absent, or skipped
+- Claude Code's one-hour prompt cache already set, added, left at the user's
+  choice, or skipped
 - existing local skills preserved
 - third-party installs run or skipped
 - repo runtime dependencies installed

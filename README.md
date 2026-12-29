@@ -93,7 +93,7 @@ Where the skills land, per harness:
 | Pi | `~/.pi/agent/skills` | not linked | not linked |
 | OpenClaw | generated model view via `skills.load.extraDirs` | not linked | not linked |
 
-All rules live in `AGENTS.md`. Claude Code 2.1.277+ loads it only as a project
+All shared rules live in `AGENTS.md`. Claude Code 2.1.277+ loads it only as a project
 file, so other projects get [`claude/CLAUDE.md`](claude/CLAUDE.md), a short summary
 that points back to it. `AGENTS.md` wins where they differ. See
 [global](INSTALL.md#claude-code-global-instructions) and
