@@ -1,151 +1,96 @@
 #!/usr/bin/env node
-import * as Schema from "effect/Schema";
 import fs from "node:fs";
-import http from "node:http";
-import os from "node:os";
-import path from "node:path";
 import { parseArgs } from "node:util";
 
-import { overviewPage } from "./overview.mjs";
-import { mayMessage, planHelperNotices, planRestarts } from "./rules.mjs";
-import { answers } from "./status.mjs";
+import { passingCause } from "./failures.mjs";
 import { openT3, sendToThread } from "./t3.mjs";
 
-/** Fixed, so that a second keeper finds it taken and stops instead of sending everything twice. */
-const port = 4777;
+const help = `Restarts T3 Code threads that stopped by themselves, so the user needn't type "continue".
 
-const help = `Keeps T3 Code threads moving without the user typing "continue".
+  keeper.mjs            Watch threads and act. Runs until stopped. Run one copy.
+  keeper.mjs --dry-run  Look once, show what it would do and send nothing.
 
-  keeper.mjs            Watch threads and act. Runs until stopped.
-  keeper.mjs --dry-run  Show what it would do and send nothing.
-  keeper.mjs --once     Look once, then exit. Combine with --dry-run to try it.
+It restarts a turn that failed because of the connection, sign-in or a slow start, up to eight times. It tells a thread
+once when a helper it is waiting for never started. It never answers questions, approves or merges anything, and it
+leaves alone threads the user stopped, settled or snoozed, and scheduled runs.`;
 
-  --only <thread id>    Act on this thread alone. Repeat for more.
-
-It restarts turns that failed because of the connection, sign-in or a slow start. It tells a thread when a helper it is
-waiting for never started. It never answers questions, approves or merges anything.
-http://localhost:${port} shows every thread and what it needs from you.
-To pause it, create ~/.local/state/thread-keeper/paused.
-
-finish-check.mjs, beside this file, sends an agent back once when its own pull request conflicts, isn't watched or wasn't
-reviewed, when an address it gave doesn't answer, when a helper never started, or when its reply doesn't end with the
-thread's goal, state and what it needs from the user. To turn it on, add this to ~/.claude/settings.json for Claude Code
-or ~/.codex/hooks.json for Codex:
-
-  {"hooks": {"Stop": [{"hooks": [{"type": "command", "command": "node ${path.join(import.meta.dirname, "finish-check.mjs")}", "timeout": 20}]}]}}`;
-
-const Saved = Schema.fromJsonString(Schema.Struct({ tried: Schema.Record(Schema.String, Schema.Any), told: Schema.Array(Schema.String), log: Schema.Array(Schema.Any) }));
+const minute = 60_000;
 const every = 15_000;
-/** T3 refuses every message while it is closed, and some threads' messages for reasons of their own. */
-const longestWaitAfterRefusal = 15 * 60_000;
-/** Any answer from the provider's address means the network is back. This sends no credentials and costs nothing. */
-const hostOf = (provider) => (/claude/i.test(provider) ? "https://api.anthropic.com" : "https://chatgpt.com");
+/** Waits before each try, counted since the thread last finished a turn or the user last wrote. */
+const waits = [every, minute, 3 * minute, 10 * minute, 30 * minute, 60 * minute, 60 * minute, 60 * minute];
+/** Long enough to pick up on Monday what a closed laptop dropped on Friday. */
+const oldestFailure = 96 * 60 * minute;
+/** Nearly every helper starts within seconds. One that hasn't by now almost never does. */
+const helperStart = 15 * minute;
+/** Threads that restart together compete for the same computer. */
+const messagesAtOnce = 3;
 
-export function createKeeper({ t3, send, folder, dryRun = false, only = [], check = answers, clock = Date.now }) {
-  const file = path.join(folder, "state.json");
-  const state = fs.existsSync(file) ? structuredClone(Schema.decodeUnknownSync(Saved)(fs.readFileSync(file, "utf8"))) : { tried: {}, told: [], log: [] };
-  // A dry run remembers its pretend messages only while it runs.
-  const save = () => { if (dryRun) return; fs.mkdirSync(folder, { recursive: true }); fs.writeFileSync(`${file}.partial`, JSON.stringify(state)); fs.renameSync(`${file}.partial`, file); };
-  const paused = () => fs.existsSync(path.join(folder, "paused"));
-  const refused = new Map();
+const footer = "\n\nThis is an automatic message from the thread keeper on this computer, not from the user. It approves nothing: anything that needed the user's yes still does. If your last reply asked the user for something, ask again.";
 
-  /** Marks an action as done, and returns how to undo that if the message never arrives. */
-  function record({ kind, threadId, tried, helpers }) {
-    const before = { tried: { ...state.tried }, told: state.told };
-    if (kind === "restart") state.tried[threadId] = tried;
-    else state.told = [...state.told, ...helpers];
-    return () => Object.assign(state, before);
+/** The message a thread needs now, if any. */
+export function messageFor(thread, now) {
+  const { run } = thread;
+  if (run.status === "failed") {
+    const cause = passingCause(thread.failure);
+    const wait = waits[Math.max(thread.failures, 1) - 1];
+    if (!cause || wait === undefined || now - run.endedAt < wait || now - run.endedAt > oldestFailure) return null;
+    return { needsProvider: true, text: `Your last turn stopped because ${cause}. Continue where you left off. A command it started may have finished or still be running, so check before repeating anything that changes state. If you can't tell, say so instead of repeating it.${footer}` };
   }
-
-  return {
-    paused,
-    state,
-    async tick() {
-      const now = clock();
-      if (paused()) return [];
-      const threads = t3.readThreads().filter((thread) => only.length === 0 || only.includes(thread.id));
-      const helpers = t3.unstartedHelpers();
-      // Forget threads that got somewhere and helpers that are gone.
-      state.tried = Object.fromEntries(threads.filter((thread) => state.tried[thread.id] && thread.run?.status !== "completed").map((thread) => [thread.id, state.tried[thread.id]]));
-      state.told = state.told.filter((id) => helpers.some((helper) => helper.id === id));
-      const providers = [...new Set(threads.filter((thread) => thread.run?.status === "failed").map((thread) => thread.provider))];
-      const up = new Set((await Promise.all(providers.map(async (name) => await check(hostOf(name)) ? name : null))).filter(Boolean));
-      const able = threads.filter((thread) => now >= (refused.get(thread.id)?.until ?? 0));
-      const actions = [
-        ...planRestarts({ threads: able, tried: state.tried, lastGoodAt: t3.lastGoodAt, lastOutputAt: t3.lastOutputAt, reachable: (name) => up.has(name), now }),
-        ...planHelperNotices({ threads: able, helpers, told: state.told, now }),
-      ];
-      const done = [];
-      for (const { message, ...action } of actions) {
-        const current = t3.readThread(action.threadId);
-        // The user or T3 got there first.
-        if (!current || !mayMessage(current, now) || current.run?.id !== threads.find((thread) => thread.id === action.threadId).run.id) continue;
-        // Saved before sending. A crash here loses one message, where the other order could send it twice.
-        const undo = record(action);
-        save();
-        if (!dryRun) {
-          try {
-            await send(action.threadId, message);
-            refused.delete(action.threadId);
-          } catch (fault) {
-            const after = t3.readThread(action.threadId);
-            // A command can fail after T3 took the message. A new turn shows that it did.
-            if (!after?.queued && after?.run?.id === current.run.id) {
-              undo();
-              save();
-              const wait = Math.min((refused.get(action.threadId)?.wait ?? 30_000) * 2, longestWaitAfterRefusal);
-              if (!refused.has(action.threadId)) console.error(`T3 didn't take a message for "${action.title}". Trying again later. ${fault.message}`);
-              refused.set(action.threadId, { until: now + wait, wait });
-              continue;
-            }
-          }
-        }
-        done.push({ kind: action.kind, threadId: action.threadId, title: action.title, why: action.why, at: now });
-      }
-      state.log = [...state.log, ...done].slice(-200);
-      save();
-      return done;
-    },
-  };
+  if (run.status !== "completed") return null;
+  // A turn requested after a helper was overdue has already been told about it, by this program or by the user.
+  const stuck = thread.unstartedHelpers.filter((helper) => now > helper.since + helperStart && run.requestedAt < helper.since + helperStart);
+  if (stuck.length === 0) return null;
+  return { needsProvider: false, text: `You are waiting for work that never began: ${stuck.map((helper) => `"${helper.title}"`).join(", ")}. T3 reports no error for this, so nothing else will wake you. Check once. If it still hasn't started, cancel it and give the same brief to a model that is available. If you no longer need it, cancel it and carry on.${footer}` };
 }
 
-/** Resolves once this is the only keeper running. */
-function listen(server) {
-  return new Promise((resolve, reject) => {
-    server.once("error", (fault) => reject(fault.code === "EADDRINUSE" ? new Error(`Port ${port} is taken, so a keeper is probably already running.`) : fault));
-    server.listen(port, "127.0.0.1", resolve);
-  });
+/** Any answer from the provider's address means the network is back. This sends no credentials and costs nothing. */
+async function online(provider) {
+  try {
+    await fetch(/claude/i.test(provider) ? "https://api.anthropic.com" : "https://chatgpt.com", { signal: AbortSignal.timeout(3000), redirect: "manual" });
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Looks once and sends what is due. `refused` holds the turns whose message T3 wouldn't take, so they aren't tried again. */
+export async function look({ t3, send, reachable = online, refused, now }) {
+  const sent = [];
+  const reached = new Map();
+  for (const thread of t3.threads(now).sort((a, b) => (b.run.endedAt ?? 0) - (a.run.endedAt ?? 0))) {
+    if (sent.length >= messagesAtOnce) break;
+    const message = refused.has(thread.run.id) ? null : messageFor(thread, now);
+    if (!message) continue;
+    if (message.needsProvider && !reached.has(thread.provider)) reached.set(thread.provider, await reachable(thread.provider));
+    if (message.needsProvider && !reached.get(thread.provider)) continue;
+    // The user or T3 may have got there first.
+    if (t3.thread(thread.id, now)?.run.id !== thread.run.id) continue;
+    try {
+      await send(thread.id, message.text);
+      sent.push(thread);
+    } catch (fault) {
+      // T3 is closed, so every message would fail. Look again once it's back.
+      if (/No running T3 Code server/.test(fault.message)) break;
+      refused.add(thread.run.id);
+      console.error(`T3 wouldn't take a message for "${thread.title}": ${fault.message}`);
+    }
+  }
+  return sent;
 }
 
 async function main() {
-  const { values } = parseArgs({ options: { "dry-run": { type: "boolean" }, once: { type: "boolean" }, only: { type: "string", multiple: true }, help: { type: "boolean", short: "h" } } });
+  const { values } = parseArgs({ options: { "dry-run": { type: "boolean" }, help: { type: "boolean", short: "h" } } });
   if (values.help) { console.log(help); return; }
   const t3 = openT3();
-  const folder = path.join(process.env.XDG_STATE_HOME ?? path.join(os.homedir(), ".local/state"), "thread-keeper");
-  const keeper = createKeeper({ t3, send: sendToThread, folder, dryRun: values["dry-run"], only: values.only });
-  const look = async () => {
-    for (const entry of await keeper.tick()) console.log(`${new Date(entry.at).toISOString()} ${values["dry-run"] ? "would " : ""}${entry.kind === "restart" ? "restart" : "report a stuck helper to"} "${entry.title}" (${entry.why})`);
+  const refused = new Set();
+  const report = async (send, verb) => {
+    for (const thread of await look({ t3, send, refused, now: Date.now() })) console.log(`${new Date().toISOString()} ${verb} "${thread.title}"`);
   };
-  if (values.once && values["dry-run"]) { await look(); return; }
-  const environment = fs.readFileSync(path.join(process.env.T3CODE_HOME ?? path.join(os.homedir(), ".t3"), "userdata/environment-id"), "utf8").trim();
-  const link = (id) => `https://app.t3.codes/threads/${environment}/${encodeURIComponent(id)}`;
-  const server = http.createServer((request, response) => {
-    // Another site's page can point its own name at this address, so only answer to the local name.
-    if (!["127.0.0.1", "localhost"].includes((request.headers.host ?? "").split(":")[0])) { response.writeHead(403).end(); return; }
-    try {
-      const page = overviewPage({ threads: t3.readThreads(), tried: keeper.state.tried, log: keeper.state.log, link, now: Date.now(), paused: keeper.paused() });
-      response.setHeader("content-type", "text/html; charset=utf-8");
-      response.end(page);
-    } catch (fault) {
-      response.writeHead(500, { "content-type": "text/plain; charset=utf-8" }).end(`The keeper can't read T3's threads: ${fault.message}`);
-    }
-  });
-  await listen(server);
-  if (values.once) { await look(); server.close(); return; }
+  if (values["dry-run"]) { await report(async () => {}, "would message"); return; }
   for (;;) {
-    await look().catch((fault) => console.error(`${new Date().toISOString()} ${fault.message}`));
+    await report(sendToThread, "messaged").catch((fault) => console.error(`${new Date().toISOString()} ${fault.message}`));
     await new Promise((resolve) => { setTimeout(resolve, every); });
   }
 }
 
-if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) await main().catch((fault) => { console.error(fault.message); process.exitCode = 1; });
+if (process.argv[1] && fs.realpathSync(process.argv[1]) === import.meta.filename) await main();
