@@ -12,14 +12,14 @@ The profile pins these models. Read [Model turns](../AGENTS.md#model-turns) for 
 
 | Role | Model | Reasoning |
 | --- | --- | --- |
-| Coordinator | GPT-6.3 Astra | high |
-| `implementer` — implementation, test design and repairs | GPT-6.3 Astra | high |
-| `test_executor` — established validation execution | GPT-6.3 Astra | high |
-| `investigator` — bounded investigation and research | GPT-6.3 Astra | high |
+| Coordinator | GPT-6.3 Astra | medium |
+| `implementer` — implementation, test design and repairs | GPT-6.3 Astra | medium |
+| `test_executor` — established validation execution | GPT-6.3 Astra | medium |
+| `investigator` — bounded investigation and research | GPT-6.3 Astra | medium |
 | `findings_reviewer` — independent findings only | GPT-6.3 Astra | high |
-| Unnamed child | GPT-6.3 Astra | high |
+| Unnamed child | GPT-6.3 Astra | medium |
 
-At most four child threads run concurrently. Implement directly by default, and use child threads to run independent parts in parallel. Hand anything bigger than a small edit that the table gives to Claude over through the [implementation handoff](../skills/code-review/references/codex-implementation.md), not a child thread. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. For an approved exception, use an unnamed child with explicit settings or a separately configured role. A really basic edit may use an unnamed child with `gpt-6.2-sol` at `high`.
+At most four child threads run concurrently. Implement directly by default, and use child threads to run independent parts in parallel. Hand anything bigger than a small edit that the table gives to Claude over through the [implementation handoff](../skills/code-review/references/codex-implementation.md), not a child thread. Explicit spawn arguments override unnamed-child defaults, but named roles retain their pinned model and effort. Keep the reviewer and oracle profiles intact so their memory and skill restrictions apply. Only for `implementer`, `investigator` and `test_executor`, when the required effort differs from the pin, launch a fresh unnamed child with `fork_turns="none"`, the role’s model and the required effort. Include the full `developer_instructions` from that role’s file in `codex/orchestration/` in the brief to preserve its duties and limits. If the role file is unavailable, report the blocker. A really basic edit may use an unnamed child with `gpt-6.2-sol` at `medium`.
 
 Report unavailable roles. If a single review can't run on its fallback either, report it incomplete. Follow the implementation handoff when delegation is unavailable. See the official [Codex model guidance](https://learn.chatgpt.com/docs/models).
 
@@ -29,7 +29,7 @@ The native profile supplies only the Astra reviewer. [Reviewer dispatch](../skil
 
 For established validation, `writing-good-tests` selects `test_executor` and defines the batch, result record and failure handoff.
 
-On a launcher exposing these roles, set `agent_type="investigator"` or `agent_type="implementer"` on `spawn_agent`. A task name alone does not select a role. Report missing roles instead of rebuilding their prompts or changing live settings; continue suitable work locally.
+When the launcher exposes these roles and their pins match the assignment, set `agent_type="investigator"` or `agent_type="implementer"` on `spawn_agent`. A task name alone does not select a role. Report missing roles instead of rebuilding their prompts or changing live settings; continue suitable work locally.
 
 Use `findings_reviewer` only for an authorized findings-only review in fresh context, never for a delegated until-clean workflow. Its regular file is `orchestration/findings-reviewer.toml`; the standalone `findings-reviewer.config.toml` profile links to that same definition, including its skill exclusions and memory settings. The named-role loader rejects a file symlink as its final path component, so role paths go through the linked directory. Use a fresh instance for each Astra assessment, including targeted re-checks. The coordinator owns the shared round record, integration, repairs and the stop decision.
 
