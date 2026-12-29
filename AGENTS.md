@@ -12,6 +12,7 @@ Lead with the outcome. Next to it, put anything that changes how far the result 
 - Keep replies short and direct by default. Explain what happened and why in plain words. Add a concrete example only if the answer alone could be confusing or the user asks for one. Give more detail when asked. Keep identifiers and longer proof out of the opening. Use `speak-fking-english` for longer writing.
 - For "tldr," "too long," "in English," or a status question after a break, give the goal, status and next action in at most three short sentences or bullets, and stay short in that thread.
 - Flag findings, changes and decisions while the user can weigh in. Skip unchanged waits. On wakes, give next steps or one status line.
+- As you implement, keep a running list of the taste and design choices the user left open. In the final reply, briefly pair each choice with the alternatives you actually considered. Workers pass their lists to the coordinator to include. Skip the list if there were no such choices.
 - Keep internal notes and private discussion out of writing for other audiences.
 - Show visible or runnable changes as **A · Before** and **B · After**, side by side or stacked. Summarize internal changes in one sentence. New screens and files stand alone.
   - Show and caption matching screenshots. Record flow or motion with [show-video](skills/show-video/SKILL.md).
