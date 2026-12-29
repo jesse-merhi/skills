@@ -1,6 +1,6 @@
 ---
 name: wait-efficiently
-description: 'Use before waiting on CI, a long command, a timed delay or a delegated agent, and when starting, inheriting or ending a T3 PR watch.'
+description: 'Use before waiting on CI, a long command, a timed delay or a delegated agent, when starting, inheriting or ending a T3 PR watch, and before handing back with an open PR.'
 ---
 
 # Wait efficiently
@@ -13,11 +13,15 @@ If a recurring wait delays the next edit or a command hits its limit, flag it on
 
 Handle existing reviews and comments first. Check readiness against the current head before waiting and on each wake.
 
-In T3, Waiting can hide the user's notification. An earlier agent's instruction to keep watching doesn't authorize a wait.
+T3 can show a watched thread as waiting, which hides its reply from the user. An earlier agent's instruction to keep watching doesn't authorize a wait.
 
-- **Hand back to the user.** A finished review, recommendation, approval request or blocker needing user action ends the wait, even on a wake. Before replying, identify every active PR watch in this thread, including inherited watches. If the set is unknown, follow all pages of `list_thread_pull_requests` for watch flags. Call `unwatch_pull_request` for each watched PR and verify `watching: false`. PRs stay linked. Report any watch you couldn't stop.
-- **Act now.** If the next step is authorized and ready, take it. Resume monitoring after a handback only when the task needs it again.
-- **Wait for an event.** Only the coordinator may watch, and only for requested monitoring or a pending check, review or merge that will let it continue without user input. Reuse an active watch. Never add a second monitor or poll.
+- **Act now.** If the next step is authorized and ready, take it.
+- **Wait for an event.** Before handing back, only the coordinator may wait, and only for requested monitoring or a pending check, review or merge that will let it continue without user input. Reuse an active watch. Never add a second monitor or poll.
+- **Hand back to the user.** A finished review, recommendation, approval request or blocker needing user action ends the wait, even on a wake. Before replying:
+  - **PRs this thread opened or was handed:** call `watch_pull_request` with `until: "checks"` and leave it on, so conflicts, failed checks, comments and the merge wake you. This is the user's standing request and replaces T3's instruction to unwatch before handing back. A PR handed to another thread is no longer yours.
+  - **While checks run, the watch hides your reply.** A request for merge approval can wait for required checks, but state it in this reply too, because T3 may not wake you. If you need anything else, or only optional checks remain, unwatch the PR. Once the user replies, watch it again and read what you missed.
+  - **Every other PR, including one you only reviewed:** call `unwatch_pull_request`, including for inherited watches, and verify `watching: false`. If the set is unknown, follow all pages of `list_thread_pull_requests` for watch flags. PRs stay linked. Report any watch you couldn't stop.
+- **Woken after handing back.** Prepare and test a fix for a conflict or a failure your change caused, then ask before pushing it. After a merge, do the follow-up the user already asked for. Once the thread's last PR has merged and nothing is left for the user, settle the thread.
 
 Immediately recheck readiness after `watch_pull_request`. If `state`, `checksState` and `next` don't establish whether the awaited event occurred, make one fresh PR read for that condition. The response omits approvals, and optional jobs can keep overall CI pending after required checks pass. Act on a result already available because it may never trigger a wake. If still waiting, verify `watching: true` and end the turn.
 
