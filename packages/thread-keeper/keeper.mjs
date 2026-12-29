@@ -72,8 +72,6 @@ export async function look({ t3, send, reachable = online, refused, now }) {
     } catch (fault) {
       refused.set(thread.run.id, now + waitAfterRefusal);
       console.error(`T3 didn't take a message for "${thread.title}": ${fault.message}`);
-      // If T3 is closed, every message would fail. The next look goes on to the other threads.
-      break;
     }
   }
   return sent;

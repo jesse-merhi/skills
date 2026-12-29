@@ -96,10 +96,11 @@ test("a thread that keeps failing gets eight tries, until the user writes again"
   assert.equal(t3.sent.length, 9);
 });
 
-test("messages T3 doesn't take are delayed, and one refused thread doesn't hold up the rest", async (context) => {
+test("messages T3 doesn't take are delayed, and refused threads don't hold up the rest", async (context) => {
   let fault = "The T3 command is missing.";
-  const t3 = setUp(context, { send: (id) => { if (fault || id === "refused") throw new Error(fault ?? "Its worktree can't be restored."); } });
-  for (const id of ["refused", "one", "two", "three"]) t3.thread(id, { status: "failed" });
+  const t3 = setUp(context, { send: (id) => { if (fault || id.startsWith("refused")) throw new Error(fault ?? "Its worktree can't be restored."); } });
+  for (let index = 0; index < 25; index += 1) t3.thread(`refused ${index}`, { status: "failed" });
+  for (const id of ["one", "two", "three"]) t3.thread(id, { status: "failed" });
   await t3.run(20 * minute);
   fault = null;
   await t3.run(10 * minute);
