@@ -4,6 +4,8 @@ description: 'Hunt for hidden 10× speedups, recurring failures and costly work 
 metadata:
   source: https://x.com/theo/status/2136193752117252340
   sources: |
+    - [Igor Bedesqui’s before and after measurements](https://x.com/bedesqui/status/2137941092800635066)
+    - [Theo’s runtime hunt and follow-up prompt](https://x.com/theo/status/2136193758953976207)
     - [Monokern’s summary of Theo’s ten prompts](https://x.com/monokern/status/2137303459154284714)
 ---
 
@@ -47,7 +49,7 @@ Start with the largest avoidable delay the user experiences, accounting for freq
 
 Work through the applicable steps in order, parallelizing independent investigations within the host's limits. Give each performance investigator the actual command or user action, its measured baseline and a concrete target. For an 80-second task, ask “Where’s the 10× win that gets this down to 8 seconds with the same result?”
 
-Keep smaller wins and keep hunting. After each discovery, account for the remaining delay, cost or failures. When an investigator returns with incremental gains, point them to the largest unexplained gap and ask them to find what they missed. If they stall, give a fresh worker the evidence and an unexplored angle. On a solo run, try that angle yourself. Stop when the largest promising leads are proven, disproved or blocked. Leave smaller ones as leads marked “not tried”. Record coverage gaps and limits.
+Keep a running ranking in the assignment list. Keep smaller wins. After each discovery ask “What still makes this slow, expensive or unreliable?” For performance wins, re-profile the improved task. Send the largest unexplained gap back to the investigator. On long hunts, check for stalls every hour or two. If progress stalls, give a fresh worker the evidence and an unexplored angle. On a solo run, try that angle yourself. Stop when the largest promising leads are proven, disproved or blocked. Mark smaller untested leads “not tried” and record coverage gaps.
 
 ## Prove it by building it
 
@@ -57,12 +59,14 @@ For a bug or recurring failure, reproduce it, then show that a prototype fix sto
 
 Have a different agent try to disprove each proven win before recommending it. Give them the prototype and evidence, and ask what would break, which cost might move elsewhere or what else explains the result. Check objections against the original evidence. Keep findings without an independent challenge provisional, including on solo runs.
 
+For a medium- or high-risk win, ask its owner to try a narrower change in isolation. Recheck the specific failure at risk and measure the gain again. Lower the rating only if the evidence supports it. Show any gain sacrificed and the risk that remains.
+
 ## Ten audit steps
 
 1. **History.** Check each in-scope machine and agent for at least six months of retention unless the user sets a different target. Compare settings and cleanup jobs with actual coverage using date metadata, without widening the session search. Report gaps, duplicates, disk growth and what would need changing.
 2. **Compute.** Find sessions where CPU contention, memory pressure or unavailable workers limited parallel work. Trace them to the command or workflow. Compare cold, unchanged and edited inputs for repeated builds, imports and checks. Separate CPU time, peak memory and elapsed time. Verify cache invalidation.
 3. **Tools.** Find calls worth making 10× faster. Pair calls and completions by ID. Group by project, operation and outcome. Deduplicate resumed sessions. Merge overlapping intervals within a session, exclude human waits and distinguish queueing, polling, retries and actual work. Report frequency, typical and worst waits and total blocked agent time. Parallel agents' hours can overlap. A poll while a job runs is rarely all recoverable. Check whether a faster command still catches a real failure.
-4. **Runtime.** Follow a complete user action through startup, rendering, network, storage and memory. Replay earlier complaints and repeat the action at realistic scale, including large accounts or slow devices where relevant. Exercise a failure the action can encounter, such as a failed local write or a dropped connection. Check for work shifted to the first interaction.
+4. **Runtime.** Follow a common action through to the visible result. Replay earlier complaints where available. Split independent searches across startup, rendering, network, storage, memory and background work. Measure individual interactions at ordinary and heavy loads. For example, time the first keystroke, continued typing and clearing search, or adding an item to a short and a long list. Include the longest stall and check whether work moved to the next interaction. Repeat on a slow device or connection where relevant and exercise a failure such as a dropped connection.
 5. **Feedback.** Turn repeated failures across independent sessions into sanitized, scored exercises. Recreate the relevant instructions, skills, tools and inputs in isolation. Confirm the original failure recurs before crediting a fix. Keep an unseen example to test transfer. In a scratch copy, change the narrowest cause and rerun both cases with the same scoring rules.
 6. **Code.** Report only. Read every in-scope source and test file in full. Look for redundant wrappers, comments, repeated logic, obsolete compatibility paths, impossible cases and tests that cannot fail. Ask the second agent to prove the code is needed through entry points, configuration, build scripts, dynamic loading or downstream users. Group surviving findings by kind, location and risk, counting removable lines once. Separate real bugs.
 7. **Cost.** Trace repeated database trips, overfetching, missing caches, large payloads, noisy logs and idle jobs. Count operations and bytes per outcome at small and large sizes. Use authorized billing evidence and matching usage and prices for money claims. When leads run out, try a different source of waste each round. Stop after two consecutive rounds without a viable new win or when the budget runs out.
@@ -80,6 +84,10 @@ Isolate independent fixes in separate worktrees. When publication is authorized,
 
 ## Return one ranked report
 
-Collect each result in the assignment list. On repeat runs identify what is new, fixed, regressed or still unverified. Verify the leading claims against the underlying evidence. For noisy comparisons use repeated matched runs and show the spread. Claim a speedup only from measured before and after times for the same complete task. Reject shortcuts that skip work, weaken checks or mishandle failures. If the measurements rule out 10×, show what sets the limit.
+Verify the leading claims against the underlying evidence. Link proof for every finding and distinguish estimates, local prototypes and shipped changes. For noisy comparisons use repeated matched runs and show the spread. Claim a speedup only from measured before and after times for the same complete task. Reject shortcuts that skip work, weaken checks or mishandle failures. If the measurements rule out 10×, show what sets the limit.
 
-Lead with the best three findings or fewer: proven wins, showing what each prototype did before and after, or well-evidenced findings from the code, backlog and history steps. Mark any that no other agent challenged as provisional. List unproven leads separately with what blocked the proof or “not tried”, and include attempts that failed. Include the complete list ranked by recurring impact, downside, confidence and effort. Count a shared cause once. Show who waits or what breaks, frequency, measured baseline, potential gain, high/medium/low risk, smallest next step and how to prevent recurrence. Label estimates, local results and shipped changes separately. Link proof and summarize covered, skipped and blocked projects and topics. Include every PR opened with its label, gain and risk, and outstanding approvals. If nothing holds up, say so.
+Lead with a **Service tray** table of up to three findings. Put large recurring gains with low risk first. Use one row per independent win and the columns **Action and load | Before | After | Gain | Risk | Next step**. Name the action in the user's words. Give the absolute saving and speedup for timed actions. Flag slower cases alongside the gain. Show component timings and work counts in the proof, separate from elapsed time.
+
+Include proven wins and well-evidenced code, backlog or history findings only. For report-only findings show the observed problem and proposed decision in place of a measured change. Mark unchallenged findings provisional. If nothing qualifies, say so and skip the table.
+
+Below the tray, rank all findings by recurring impact, downside, confidence and effort. Count a shared cause once. Show who waits or what breaks, frequency, baseline, potential gain, high/medium/low risk, smallest next step and how to prevent recurrence. On repeat runs identify new, fixed, regressed and still unverified findings. Separate estimates, failed attempts and unproven leads with what blocked proof or “not tried”. Summarize covered, skipped and blocked projects and topics. Include every PR opened with its label, gain and risk, and outstanding approvals.
