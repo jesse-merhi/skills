@@ -27,3 +27,8 @@ config_file = "orchestration/findings-reviewer.toml"
 [agents.oracle]
 description = "Read-only Astra advice for council decisions or explicit Astra requests. Keep advice separate from independent review."
 config_file = "orchestration/oracle.toml"
+
+# multi_agent_v2 reads its own thread cap. Keep it equal to the [agents] cap.
+[features.multi_agent_v2]
+enabled = true
+max_concurrent_threads_per_session = 4
