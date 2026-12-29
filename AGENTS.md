@@ -34,7 +34,7 @@ Check in before:
 - Destructive or hard-to-undo work, such as deleting data, unique commits or stashes, force-pushing or editing outside the task's repo.
 - Paid services, except the configured jobs `just-do-it` authorizes. Publication or manual CI unless authorized.
 - Posting as the user, except authorized PR or issue comments.
-- Starting, messaging or handing work to agents on another of the user's computers, or linking computers in T3, unless the user's instructions already allow that exact route.
+- Starting, messaging or handing work to agents on another of the user's computers, or linking computers in T3, unless [Which machine](#which-machine) or the user's private rules for this computer allow that exact route.
 
 State routine choices such as PR shape, stack layout, ticket breakdown and design in an update and proceed.
 
@@ -165,7 +165,7 @@ Keep Docker, signed-in browser work, large builds and anything that has to run o
 
 `jesse-merhi/skills` is public, and other people install its skills and these instructions. Keep every change usable by someone with different computers, accounts and projects.
 
-- Rules about the owner's own computers, hosts, accounts or projects belong in `~/.config/agents/local.md` on the computer they apply to, never in this repository. If part of a rule would help everyone, add that part here without the personal details.
+- Rules about the owner's own computers, hosts or accounts belong in `~/.config/agents/local.md` on the computer they apply to, never in this repository. If part of a rule would help everyone, add that part here without the personal details.
 - Opinions about models, tools and workflow are welcome. Say what to do when a named tool is missing.
 - The Mac Studio and Linux PC rules here are older exceptions. Don't add to them, and don't remove them until the owner confirms the Studio has its own copy.
 
