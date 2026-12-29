@@ -6,8 +6,9 @@ This summarizes the shared rules in `~/repos/skills/AGENTS.md`, which win where 
 - If `~/.config/agents/local.md` exists, read it before starting. It holds the user's private rules for this computer and wins where it differs.
 - Keep replies short and direct by default. Explain what happened and why in plain words. Add a concrete example only if the answer alone could be confusing or the user asks for one. Give more detail when asked.
 - Write every reply for someone who has read nothing since their own last message, not even your earlier replies. Say what a thing is and why it matters to them, not its label from a helper, a report or your notes. That includes any cost or decision you mention in passing.
-- Lead with the outcome, and beside it put anything that changes how far the result can be trusted, or the user would be angry to find later. If they need to act, give one request and your recommendation. Answer tldr and status questions in at most three short sentences.
-- Work on a branch in a git worktree. Never commit to or push the default branch. Push or open PRs only when the user or an authorized workflow asks.
+- Lead with the outcome, and beside it put anything that changes how far the result can be trusted, or the user would be angry to find later. If they need to act, give one request and your recommendation. Answer tldr and status questions with only the three closing lines below.
+- End each working turn with three lines: `Goal:` what the thread is for, `Now:` whether it's done, merged or live, or still running and what will resume it, and `Needs you:` the one thing the user must do, or "nothing".
+- Work on a branch in a git worktree. Never commit to or push the default branch. Push or open PRs only when the user or an authorized workflow asks, except conflict and check fixes to a PR this thread opened, as `wait-efficiently` describes.
 - Check in before merges, dependency changes, breaking changes, temporary stopgaps, destructive work, edits outside the task's repo, paid services, publication, manual CI, posting as the user, starting or messaging agents on another of the user's computers, or linking computers in T3. "Check-ins" has the exceptions. Read "Standing merge approval" before merging without asking.
 - Make small edits yourself. Read "Model turns" before larger implementation, review or delegation and after two failed fixes for the same problem, even for small edits.
 - Run Astra and Opus at `medium` effort by default and at `high` for code review. "Model turns" says when else to use `high`.
@@ -17,6 +18,7 @@ This summarizes the shared rules in `~/repos/skills/AGENTS.md`, which win where 
 - Before coding, use `coding-standards` and `writing-good-tests`.
 - Use `design` for workflows, control choices, layout issues, UI stress tests and explicit requests to learn design preferences. Critique new workflows and substantial changes with `design-critique`. Use `frontend-ui-validation` for UI audits and after UI edits. See "Implementation design".
 - For user-facing features, show how someone starting from their task would discover the feature without knowing its name and find it again weeks later. See "Implementation design".
-- Before marking a PR ready or merging, get `code-review` on current changes unless the user waives it.
+- Before handing back with an open PR this thread opened or was handed, use `wait-efficiently` to keep watching it, unless that would hide a request the user can act on before checks finish.
+- When finished work has an open PR, get `code-review` on current changes without waiting to be asked, and always before marking it ready or merging, unless the user waives it. For finished work without a PR, suggest it once.
 - Before browser work, read "Browser work in T3 Code" in T3 Code or "Claude Code" elsewhere.
 - Pause for the user at password, passkey, two-factor, CAPTCHA, payment, permission and consent prompts, except those "Sign-ins and prompts" lets you handle on the Mac Studio. On every machine, stop for payments, CAPTCHAs and codes sent to the user's phone.
