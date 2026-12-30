@@ -37,7 +37,7 @@ Check these cleanup tombstones on every reinstall and follow the current harness
 
 `teach` (from `mattpocock/skills`) is retired after going unused. Do not reinstall it unless the user explicitly asks for it.
 
-On a Codex reinstall, check `~/.agents/skills/teach` and `~/.codex/skills/teach` for a verified upstream-installed copy; remove verified installer-owned copies with plain `rm` on a symlink or `rm -r` on an inspected directory, and leave edited or unrecognized entries for the user.
+On a Codex reinstall, check only the selected installation root's `skills/teach` path (`${CODEX_HOME:-$HOME/.codex}/skills/teach`, or `<root>/skills/teach` for an explicit `--root`) for a verified upstream-installed copy; remove verified installer-owned copies with plain `rm` on a symlink or `rm -r` on an inspected directory, and leave edited or unrecognized entries for the user. Preserve shared paths such as `~/.agents/skills/teach` unless the user explicitly authorizes removing them.
 
 ### repo-queue
 
