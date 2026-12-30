@@ -12,11 +12,11 @@ test("pins a draft, rejects intervening changes and rolls back replaced files wi
   const directory = path.join(root, "skills/example");
   fs.mkdirSync(path.join(directory, "variants"), { recursive: true });
   const original = "---\nname: example\ndescription: Fixture\n---\nOriginal\n";
-  const profiles = ["gpt-6", "claude-fable-5.1", "claude-opus-5.5"];
+  const profiles = ["gpt-6", "claude-opus-5.5"];
   for (const profile of profiles) {
     const variant = path.join(directory, "variants", profile + ".md");
     if (profile !== "claude-opus-5.5") fs.writeFileSync(variant, original);
-    else fs.symlinkSync("claude-fable-5.1.md", variant);
+    else fs.symlinkSync("gpt-6.md", variant);
   }
   fs.symlinkSync(path.join(directory, "variants/gpt-6.md"), path.join(directory, "SKILL.md"));
   const master = original.replace("Original\n", "Audited café → baseline\r\nKeep trailing spaces.  ");
@@ -42,13 +42,13 @@ test("pins a draft, rejects intervening changes and rolls back replaced files wi
   await applyPlan(plan, readDetail);
   assert.match(fs.readFileSync(path.join(directory, "SKILL.md"), "utf8"), /Updated/);
   assert.equal(fs.readFileSync(path.join(directory, "BASE.md"), "utf8"), master);
-  assert.equal(fs.readlinkSync(path.join(directory, "variants/claude-opus-5.5.md")), "claude-fable-5.1.md");
+  assert.equal(fs.readlinkSync(path.join(directory, "variants/claude-opus-5.5.md")), "gpt-6.md");
   fs.writeFileSync(path.join(directory, "later.txt"), "later edit");
   assert.throws(() => rollbackPlan(plan), /edited later/);
   fs.unlinkSync(path.join(directory, "later.txt"));
   rollbackPlan(plan);
   assert.equal(fs.readFileSync(path.join(directory, "SKILL.md"), "utf8"), original);
-  assert.equal(fs.readlinkSync(path.join(directory, "variants/claude-opus-5.5.md")), "claude-fable-5.1.md");
+  assert.equal(fs.readlinkSync(path.join(directory, "variants/claude-opus-5.5.md")), "gpt-6.md");
   assert.equal(fs.existsSync(path.join(directory, "BASE.md")), false);
   assert.equal(record.draft.content.notes, "Keep this comment");
 });

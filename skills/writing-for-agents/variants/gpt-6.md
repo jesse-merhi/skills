@@ -67,7 +67,7 @@ Keep edits in scope. Installation and model switching follow repository `INSTALL
 
 For shared instructions such as AGENTS.md or CLAUDE.md, use only the named target models' guides; otherwise stay model-neutral. These files need no variants.
 
-For skill changes, edit `BASE.md` first, then make the same change in every variant under `variants/`, adapting it with each model's guide: [GPT-6](references/gpt-6.md), [Fable](references/claude-fable-5.1.md) or [Opus](references/claude-opus-5.5.md). Read [variants.md](references/variants.md) before changing variants or adding a model.
+For skill changes, edit `BASE.md` first, then make the same change in every active variant under `variants/`, adapting it with each model's guide: [GPT-6](references/gpt-6.md) or [Opus](references/claude-opus-5.5.md). Read [variants.md](references/variants.md) before changing variants, adding a model, or retiring an older variant.
 
 ## Exercise changed instructions
 

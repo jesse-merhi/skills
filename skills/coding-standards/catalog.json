@@ -734,7 +734,7 @@
 		{
 			"id": "strict-types",
 			"title": "No escape hatches out of the type system",
-			"principle": "`any` and type assertions tell the checker to stop looking, so the first wrong assumption surfaces at runtime instead of at the keyboard. Describe the real type, or validate the value at the boundary.",
+			"principle": "`any` and type assertions tell the checker to stop looking, so the first wrong assumption surfaces at runtime instead of at the keyboard. Describe the real type, or validate the value at the boundary. Never use `as any`; check in with the reason before adding an unavoidable `any`, `@ts-ignore`, or `@ts-expect-error` (stricter repository bans still apply).",
 			"scope": "typescript",
 			"origin": "uplinked eslint-config/typescript-rules.cjs",
 			"enforcement": {

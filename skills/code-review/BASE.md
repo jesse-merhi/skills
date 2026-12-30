@@ -5,9 +5,11 @@ metadata:
   source: https://github.com/mattpocock/skills
   source-path: skills/engineering/code-review
   source-revision: abeeaf95660ba9e8b7c753eb38f441ca707a8823
+  license: Preserve the upstream HumanLayer notice in [LICENSE](LICENSE) when redistributing the adapted React prop contract guidance.
   sources: |
     - Council approach inspired by Theo’s [tstack council](https://github.com/t3dotgg/tstack/blob/1085050f3baed1ac724caa4a8166145fb2ac88af/skills/council/SKILL.md). Adapted with this repository's reviewer lineup and round, evidence and authority rules.
     - UI polish mode informed by Theo’s [Agents Sucked At UI (Until Today)](https://www.youtube.com/watch?v=xq0eB8vxeqk), reviewed 2026-11-13.
+    - React prop contract guidance adapted from [narrow-react-prop-types](https://github.com/humanlayer/skills/blob/ca7c8088db69e315a8b2deea43820270457f8f3c/plugins/narrow-react-prop-types/skills/narrow-react-prop-types/SKILL.md).
 ---
 
 # Code review
@@ -31,7 +33,7 @@ Make small edits yourself. When delegating, follow the [implementation handoff](
 - **Consolidate duplicated code.** Apply `no-redundant-or-duplicated-code` across the change and overlapping sibling or shared packages.
 - **Name things from their uses.** Prefer `sendNotification` to `executeNotificationDispatch`. Keep meaningful units such as `expiresAtMs`. Change public contracts only when authorized.
 - **Make the flow readable on the first pass.** Trace each branch's result, including fields added, moved or omitted. Extract a function only if its name clarifies a step. Skip changes based only on taste.
-- **Check React prop contracts.** Use [typescript-discipline](../typescript-discipline/SKILL.md#react-prop-contracts) to establish supported caller states before removing optionality or fallbacks.
+- **Check React prop contracts.** Use [React prop contracts](references/react-prop-contracts.md) to establish supported caller states before removing optionality or fallbacks.
 
 Integrate any delegated patch and resolve verification failures before independent review. Record the concrete before and after, checks and unresolved concerns.
 
@@ -63,7 +65,7 @@ Count each selected model once per round, only for a fresh assessment of that re
 Each reviewer uses both lenses unless the request narrows the lens, and reports every supported finding, including minor ones.
 
 - **Standards.** Independently apply Step 2’s criteria and linked standards. Test the design for overengineering even when the code is correct and each helper reads well. When changed or new code could overlap with sibling or shared packages, inspect them and flag duplicated or misplaced shared code rather than treating sibling parity as reassurance. Cite relevant standard IDs and exceptions. A maintenance finding shows the code, its current reading or change cost, and a simpler alternative that preserves behavior.
-- **Requirements and correctness:** trace real entry points through failure and recovery to the consumer-visible result. Look for missing or unrequested behavior and consequential defects that would pass the existing tests. Exercise every reader, including tools and UIs, with pre-change state when data formats change. On UI, performance, lazy-loading, caching or query-key changes, check intermediate loading, interaction and revisit frames so lower latency does not introduce layout jumps, blank flashes or disappearing options. Apply typescript-discipline and relevant domain lenses.
+- **Requirements and correctness:** trace real entry points through failure and recovery to the consumer-visible result. Look for missing or unrequested behavior and consequential defects that would pass the existing tests. Exercise every reader, including tools and UIs, with pre-change state when data formats change. On UI, performance, lazy-loading, caching or query-key changes, check intermediate loading, interaction and revisit frames so lower latency does not introduce layout jumps, blank flashes or disappearing options. Apply relevant domain lenses.
 
 Give each finding’s location, evidence and proposed Step 4 severity. For behavior findings, include expected behavior, reachable trigger, likelihood in supported use and consequence. Separate source inspection from executed proof. An empty findings list is valid, but proves no coverage. State confidence in the reviewed revision, why, and what remains unverified. Supported findings take precedence over confidence.
 

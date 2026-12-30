@@ -11,7 +11,6 @@ export const commandCatalog = [
   ["skill-render-diagram", "design-technical-diagrams", "render-diagram.mjs"],
   ["skill-check-rendered-diagram", "design-technical-diagrams", "check-rendered-diagram.mjs"],
   ["skill-audit-layout", "frontend-ui-validation", "audit-layout.mjs"],
-  ["skill-collect-context", "grilling", "collect-context.mjs"],
   ["codex-handoff-tmux", "handoff", "codex-handoff-tmux"],
   ["detect-handoff-surface", "handoff", "detect-handoff-surface", ["bash"]],
   ["game-dev", "game-dev", "game-dev", ["python3"]],

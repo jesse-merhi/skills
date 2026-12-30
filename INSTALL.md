@@ -26,7 +26,7 @@ proceeding.
 
 Resolve the intended model from the user's request or the harness's actual
 configuration, not from writing style. GPT-6 Astra, Sol and Luna share the `gpt-6`
-skill profile. Claude Fable 5.1 and 5.2 share `claude-fable-5.1`, and both match exactly without a fallback notice. Claude Opus 5.5 and 5.6 share `claude-opus-5.5` and match exactly without a fallback notice. An unsupported newer model in a known family uses its nearest preceding variant and produces an informational update notice.
+skill profile. Claude Opus 5.5 and 5.6 share `claude-opus-5.5` and match exactly without a fallback notice. An unsupported newer model in a known family uses its nearest preceding variant and produces an informational update notice.
 Antigravity and Gemini CLI use the shared `gemini` profile, which installs the model-neutral prompts from `BASE.md`.
 Cursor runs models from every family and accepts any profile; `--model auto` selects the same model-neutral prompts.
 Installation stops on an unknown family or a missing profile prompt.
@@ -38,7 +38,7 @@ links stay stable while their copied prompts and profile marker are refreshed.
 The installer preserves model configuration and saved review history. Subsequent
 Astra, Sol and Luna selections use the same profile.
 
-Opus 5 is also retired. To upgrade its managed view, run the full installer with
+Opus 5 and Claude Fable 5.1/5.2 are also retired. To upgrade a managed view from either, run the full installer with
 `--model claude-opus-5-6`, omitting `--skill`. The `opus` alias selects the same
 `claude-opus-5.5` profile. Managed links stay stable; model settings remain user-owned.
 
@@ -126,7 +126,7 @@ For the separate Gemini CLI, add the following rule directly to its [global cont
 
 > Make small edits yourself. Delegate anything bigger to GPT-6.3 Astra at `medium` through Codex signed in with ChatGPT. Use `high` for reviews, re-checks, the oracle, the council and really difficult problems. If two fixes for the same problem fail at `medium`, give one fresh subagent the evidence and what failed. Set `model_reasoning_effort="high"` for its single attempt. If that fails, stop and tell the user. Claude Opus 5.6 is the first choice for long or hard implementation, performance work, and new screens or visual direction, but this CLI has no supported way to launch it. Give that work to Astra too and report the fallback. Use Astra for UI polish, user-facing copy, reviews and work that needs audio understood. A really basic edit, meaning a text or value swap such as a typo, fixed string or version number, may go to GPT-6.2 Sol (`gpt-6.2-sol`) the same way. Never give Sol a bug fix or logic change, however small. If in doubt, use Astra. Start separate implementers together for independent parts, each with its own files or worktree. Give tightly coupled work to one implementer. Report the model used or the launch failure. If Astra can't launch, leave the delegated work pending and report why. Never substitute another model. Inspect the diff and verify the result yourself. The council is GPT-6.3 Astra, Claude Opus 5.6 and Gemini 4 Neon. A single oracle is Claude Opus 5.6. Report any that can't launch here. When the installed `code-review` skill refers to `AGENTS.md`, read "Model turns" in `~/repos/skills/AGENTS.md` for the model table. To launch reviewers and advisers, follow `~/repos/skills/skills/code-review/references/reviewer-dispatch.md`.
 
-Copy [When unsure](AGENTS.md#when-unsure) and the standalone CLI instructions from the [implementation handoff guide](skills/code-review/references/codex-implementation.md) into the same file. Omit T3 Code launch steps for standalone use. The copy has no model table, so change "each model in the table's Council row" to "GPT-6.3 Astra, Claude Opus 5.6 and Gemini 4 Neon", the members named in the paragraph above. From an unrelated project, run `/memory show` to confirm the handoff, command and council instructions are loaded.
+Copy [When unsure](AGENTS.md#when-unsure) and the standalone CLI instructions from the [implementation handoff guide](skills/code-review/references/codex-implementation.md) into the same file. Omit T3 Code launch steps for standalone use. From an unrelated project, run `/memory show` to confirm the handoff, command and council instructions are loaded.
 
 OpenClaw does not receive a global-instructions link from this repo. Skip this
 step when installing only into OpenClaw.
@@ -545,7 +545,6 @@ Public aliases:
 | `skill-audit-layout` | `frontend-ui-validation/scripts/audit-layout.mjs` |
 | `skill-cleanup-inventory` | `cleanup/scripts/inventory.mjs` |
 | [`skill-scratch`](skills/cleanup/SKILL.md#during-a-task) | `cleanup/scripts/skill-scratch` (Python 3.8+, macOS and Linux. Stopping detached helpers requires `lsof`.) |
-| `skill-collect-context` | `grilling/scripts/collect-context.mjs` |
 | `skill-render-diagram`, `skill-check-rendered-diagram` | `design-technical-diagrams/scripts/render-diagram.mjs`, `check-rendered-diagram.mjs` |
 | `codex-handoff-tmux`, `detect-handoff-surface` | `handoff/scripts/<name>` |
 | `game-dev` | `game-dev/scripts/game-dev` |

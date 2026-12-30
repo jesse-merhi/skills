@@ -29,42 +29,15 @@ Keep the installed `gh stack` CLI extension. Use it for dependent PR chains and 
 
 The separate external gh-stack skill is retired. Do not reinstall it or copy its command tutorial into another skill. Removing the skill must not remove the GitHub CLI, extension binary, package cache or repository.
 
-## teach
-
-- **Source:** <https://github.com/mattpocock/skills/tree/697d4ce9742da558fd1ba6697c8e9775e2e302dd/skills/productivity/teach>
-- **License:** MIT
-- **What it is:** A stateful teaching workflow. It grounds lessons in a learner
-  mission, trusted resources, learning records, retrieval practice, reusable
-  HTML lesson components, and quick-reference material.
-- **Why it is external:** Matt Pocock owns the workflow and its update path. The
-  upstream installer should own the installed files; this repository only pins
-  the reviewed source and installer versions.
-- **Update model:** The source is pinned to commit
-  `697d4ce9742da558fd1ba6697c8e9775e2e302dd`, which adds Teach's Codex
-  `agents/openai.yaml` metadata to the otherwise unchanged `v1.0.1` files. The
-  installer is pinned to `skills@1.5.23`. Review upstream changes before
-  deliberately updating either pin.
-
-### Install
-
-Run from the directory above the harness's config directory, `~`, so the
-installer writes into the normal global skills folder. Only Codex has been
-verified here; other harnesses must skip this entry until a tested command is
-added. The installer cannot clone a raw commit SHA as a GitHub tree ref, so the
-command first proves that
-the upstream metadata branch still points at the reviewed commit and refuses to
-install if it moved.
-
-| Harness | Method |
-| --- | --- |
-| Codex | `test "$(git ls-remote https://github.com/mattpocock/skills.git refs/heads/codex-skill-metadata \| awk '{print $1}')" = "697d4ce9742da558fd1ba6697c8e9775e2e302dd" && (cd ~ && npx --yes skills@1.5.23 add 'https://github.com/mattpocock/skills/tree/codex-skill-metadata/skills/productivity/teach' --global --agent codex --skill teach --yes)` |
-
-The installer owns the external skill files. Do not symlink `teach` from this
-repo.
-
 ## Retired third-party skills
 
 Check these cleanup tombstones on every reinstall and follow the current harness's procedure. Do not reinstall a retired skill unless the user explicitly asks for it.
+
+### teach
+
+`teach` (from `mattpocock/skills`) is retired after going unused. Do not reinstall it unless the user explicitly asks for it.
+
+On a Codex reinstall, check only the selected installation root's `skills/teach` path (`${CODEX_HOME:-$HOME/.codex}/skills/teach`, or `<root>/skills/teach` for an explicit `--root`) for a verified upstream-installed copy; remove verified installer-owned copies with plain `rm` on a symlink or `rm -r` on an inspected directory, and leave edited or unrecognized entries for the user. Preserve shared paths such as `~/.agents/skills/teach` unless the user explicitly authorizes removing them.
 
 ### repo-queue
 

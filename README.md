@@ -153,7 +153,7 @@ Two ways one gets used:
   task. That is why the descriptions in this repo are written as trigger
   conditions rather than summaries.
 - **You name it.** Use `$skill-name` in Codex, `/skill-name` in Claude Code, or
-  say "use `grilling` on this" in either harness. Codex waits for you to name
+  say "use `code-review` on this" in either harness. Codex waits for you to name
   `just-do-it`. It runs `code-review` when you name it or when
   [AGENTS.md](AGENTS.md#working-rules) calls for it.
 
@@ -172,7 +172,7 @@ in the target repository, asking before installing dependencies. This catalog
 does not need a bundled linter for every language. Standalone `translate`
 proposes a mapping; shared-catalog changes require a separate explicit request.
 
-Every skill has three model-specific profiles. Astra, Sol and Luna share `gpt-6`. Claude Fable 5.1 and 5.2 share `claude-fable-5.1` and match exactly without a fallback notice. Claude Opus 5.5 and 5.6 share `claude-opus-5.5` and match exactly without a fallback notice.
+Every skill has two model-specific profiles plus Gemini's model-neutral `BASE.md`. Astra, Sol and Luna share `gpt-6`. Claude Opus 5.5 and 5.6 share `claude-opus-5.5` and match exactly without a fallback notice. Older model variants (including GPT-5.6, Opus 5 and Claude Fable 5.1/5.2) are retired as part of model updates.
 
 Selection happens locally before the model sees the workflow, so there is no router turn or unused prompt in context. Harness views expose the selected prompt directly. An unsupported newer model in a known family uses the nearest preceding variant and produces one update notice during materialization.
 
@@ -181,17 +181,15 @@ Selection happens locally before the model sees the workflow, so there is no rou
 The skills are not a menu. They snap into the loop I actually run:
 
 1. **Find the thing.** `session-recall` for prior context; trace the relevant code and callers for the current change.
-2. **Make it grill me.** `grilling` pulls in repo docs, code and Obsidian notes, then asks until the undecided decisions are on the
-   table with recommendations attached. Use primary sources for questions outside the repo.
-3. **Hand off and let it run.** `handoff` for a clean fresh thread,
+2. **Hand off and let it run.** `handoff` for a clean fresh thread,
    `just-do-it` to finish a proposed change, the installed `gh stack` tool when one story needs a dependency-ordered
    stack; discover commands through `gh stack --help`.
-4. **Prove it.** `writing-good-tests` for useful test proof and `frontend-ui-validation`, because
+3. **Prove it.** `writing-good-tests` for useful test proof and `frontend-ui-validation`, because
    the transcript is not evidence.
-5. **Simplify and review.** `code-review` removes unnecessary complexity, then uses one fresh reviewer for routine changes. The coordinator honors the user's chosen mode or runs the three-model council when a [risk trigger](skills/code-review/BASE.md#3-choose-a-review-mode) applies. Later council rounds default to a [targeted re-check](skills/code-review/BASE.md#decide-whether-to-repeat) after blocking or uncontained fixes.
-6. **Ship it.** `proof-pack` for evidence in chat and PRs and
+4. **Simplify and review.** `code-review` removes unnecessary complexity, then uses one fresh reviewer for routine changes. The coordinator honors the user's chosen mode or runs the three-model council when a [risk trigger](skills/code-review/BASE.md#3-choose-a-review-mode) applies. Later council rounds default to a [targeted re-check](skills/code-review/BASE.md#decide-whether-to-repeat) after blocking or uncontained fixes.
+5. **Ship it.** `proof-pack` for evidence in chat and PRs and
    `wait-efficiently` for CI.
-7. **Clean the loop itself.** `skill-cleaner` when the skills start costing more
+6. **Clean the loop itself.** `skill-cleaner` when the skills start costing more
    than they return.
 
 The coordinator verifies and resolves findings, reruns review when a fix needs it, and reports the review mode, evidence and confidence for the revision reviewed. See the [round](skills/code-review/BASE.md#4-repeat-rounds-until-only-minor-findings-remain) and [reporting rules](skills/code-review/BASE.md#5-report-and-finish).
@@ -218,14 +216,12 @@ Independent reviewers assess the result without inheriting implementation ration
 | Skill | What it does |
 | --- | --- |
 | [`writing-good-tests`](skills/writing-good-tests/SKILL.md) | Prioritizes integration tests with real stores and end-to-end tests for complete journeys. Uses temporary checks for investigation. Requires explicit user approval before adding any unit test. |
-| [`typescript-discipline`](skills/typescript-discipline/SKILL.md) | Shared types, validation at boundaries, safe narrowing, no `as any`. |
 | [`coding-standards`](skills/coding-standards/SKILL.md) | Applies standards using native checks and local guidance, records honest coverage, and translates unfamiliar stacks on demand. |
 
-### Planning, context, and handoff
+### Context and handoff
 
 | Skill | What it does |
 | --- | --- |
-| [`grilling`](skills/grilling/SKILL.md) | Interviews you as a design tree, one full round of questions at a time, each with a recommended answer, grounded in repo docs, code and Obsidian notes when the plan touches them. |
 | [`session-recall`](skills/session-recall/SKILL.md) | Finds the earlier local Codex or Claude session that already answered this, without dumping transcripts into context. |
 | [`handoff`](skills/handoff/SKILL.md) | Compacts the current conversation into a handoff document a fresh agent can start from. |
 
@@ -262,14 +258,11 @@ Independent reviewers assess the result without inheriting implementation ration
 The ownership model is explicit: repo-owned skills are maintained here;
 repo-owned forks keep their upstream license and document intentional drift;
 external skills remain installed and updated by their upstream owner. See the
-ownership table and reviewed pins in [`external.md`](external.md). The installer
+ownership table and cleanup notes in [`external.md`](external.md). The installer
 runs external install commands; this repo never copies or symlinks those files.
 
-| Skill | Owner | Harnesses with a tested command |
-| --- | --- | --- |
-| `teach` | Matt Pocock | Codex |
-
-`external.md` keeps cleanup procedures for retired third-party skills. Check them on every reinstall: [RepoQ](external.md#repo-queue) archives verified skill files while preserving its package and state; `impeccable` also requires removing hook state outside its skill directory.
+No active third-party skills are currently pinned. `external.md` keeps cleanup
+procedures for retired third-party skills (`teach`, `repo-queue`, `impeccable`). Check them on every reinstall.
 
 ## Verify
 
@@ -290,12 +283,11 @@ PRs are welcome.
 - Read [`writing-for-agents`](skills/writing-for-agents/SKILL.md) first. Skill
   descriptions are trigger conditions; if yours reads like a summary, the agent
   will not load it at the right moment.
-- Give every skill a complete prompt in `variants/gpt-6.md`,
-  `variants/claude-fable-5.1.md`, and
+- Give every skill a complete prompt in `variants/gpt-6.md` and
   `variants/claude-opus-5.5.md`. Preserve one
   behavior contract while following the applicable official prompting guide. The
   [`writing-for-agents`](skills/writing-for-agents/SKILL.md) skill owns the
-  guide links, selector, fallback order, and new-model workflow.
+  guide links, selector, fallback order, and new-model/retirement workflow.
 - One skill per directory, root `SKILL.md` linked to the shared GPT-6 variant, and
   `name` unique across the repo. Keep each complete variant short. Put anything
   every use needs inline; put conditional or advanced detail in `references/`,
