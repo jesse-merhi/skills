@@ -180,17 +180,15 @@ Selection happens locally before the model sees the workflow, so there is no rou
 
 The skills are not a menu. They snap into the loop I actually run:
 
-1. **Find the thing.** `session-recall` for prior context; trace the relevant code and callers for the current change.
+1. **Find the thing.** Trace the relevant code, callers and prior decisions for the current change.
 2. **Hand off and let it run.** `handoff` for a clean fresh thread,
    `just-do-it` to finish a proposed change, the installed `gh stack` tool when one story needs a dependency-ordered
    stack; discover commands through `gh stack --help`.
 3. **Prove it.** `writing-good-tests` for useful test proof and `frontend-ui-validation`, because
    the transcript is not evidence.
 4. **Simplify and review.** `code-review` removes unnecessary complexity, then uses one fresh reviewer for routine changes. The coordinator honors the user's chosen mode or runs the three-model council when a [risk trigger](skills/code-review/BASE.md#3-choose-a-review-mode) applies. Later council rounds default to a [targeted re-check](skills/code-review/BASE.md#decide-whether-to-repeat) after blocking or uncontained fixes.
-5. **Ship it.** `proof-pack` for evidence in chat and PRs and
+5. **Ship it.** `proof-pack` for evidence (screenshots, video or text) in chat and PRs and
    `wait-efficiently` for CI.
-6. **Clean the loop itself.** `skill-cleaner` when the skills start costing more
-   than they return.
 
 The coordinator verifies and resolves findings, reruns review when a fix needs it, and reports the review mode, evidence and confidence for the revision reviewed. See the [round](skills/code-review/BASE.md#4-repeat-rounds-until-only-minor-findings-remain) and [reporting rules](skills/code-review/BASE.md#5-report-and-finish).
 
@@ -209,7 +207,7 @@ Independent reviewers assess the result without inheriting implementation ration
 | --- | --- |
 | [`just-do-it`](skills/just-do-it/SKILL.md) | Delivers one well-defined change through review, proof, and CI. |
 | [`code-review`](skills/code-review/SKILL.md) | Simplifies changes, then uses a single reviewer or a three-model council to assess code and affected UI. In UI polish mode, reviewers score changes against a target. Reports fixes, evidence and reviewer confidence. |
-| [`proof-pack`](skills/proof-pack/SKILL.md) | Shows how a change works in chat or a PR, then lists requested changes and extras separately. [`pr-proof-pack`](skills/pr-proof-pack/SKILL.md) still works. |
+| [`proof-pack`](skills/proof-pack/SKILL.md) | Shows how a change works with screenshots, video or text in chat or a PR, then lists requested changes and extras separately. |
 
 ### Code quality and correctness
 
@@ -222,7 +220,6 @@ Independent reviewers assess the result without inheriting implementation ration
 
 | Skill | What it does |
 | --- | --- |
-| [`session-recall`](skills/session-recall/SKILL.md) | Finds the earlier local Codex or Claude session that already answered this, without dumping transcripts into context. |
 | [`handoff`](skills/handoff/SKILL.md) | Compacts the current conversation into a handoff document a fresh agent can start from. |
 
 ### Frontend and design
@@ -235,19 +232,11 @@ Independent reviewers assess the result without inheriting implementation ration
 | [`frontend-ui-validation`](skills/frontend-ui-validation/SKILL.md) | Checks rendered spacing, moving targets, responsive states and console errors with screenshots and recordings. |
 | [`game-dev`](skills/game-dev/SKILL.md) | Keeps a game to its owner's decisions, copies real movement, and proves changes on film, with a command that runs and films Godot safely beside other agents. |
 
-### Communication
-
-| Skill | What it does |
-| --- | --- |
-| [`speak-fking-english`](skills/speak-fking-english/SKILL.md) | Makes replies concise and easy to understand. |
-| [`show-video`](skills/show-video/SKILL.md) | Records motion and timing, or makes a video on request, with aligned A/B comparisons when useful. |
-
 ### Meta and operations
 
 | Skill | What it does |
 | --- | --- |
 | [`writing-for-agents`](skills/writing-for-agents/SKILL.md) | How to write skills, `AGENTS.md`, and `CLAUDE.md` so the instruction actually changes behaviour. Read this before adding a skill. |
-| [`skill-cleaner`](skills/skill-cleaner/SKILL.md) | Audits installed skill roots for duplicates, unused skills, and prompt-budget pressure, with safety checks before deleting. |
 | [`find-wins`](skills/find-wins/SKILL.md) | Audits recent projects in ten steps for hidden speedups, recurring failures and wasted work. Builds and measures prototypes in private copies. The report opens with a service tray of up to three findings showing before and after results, risk and the next step. Narrow the audit with `$find-wins in this repo` or `$find-wins tools`. Use `$find-wins threads` for a new T3 thread per topic. Fixes and PRs require a separate request. |
 | [`sweep`](skills/sweep/SKILL.md) | Runs recurring codebase sweeps from [`.sweeps/sweeps.json`](.sweeps/sweeps.json), measures a baseline, and verifies approved changes against guardrails. |
 | [`cleanup`](skills/cleanup/SKILL.md) | Limits temporary output per job and removes disposable files from finished or abandoned work. Preserves saved work and shared services. Archives the session when asked. |
@@ -307,14 +296,13 @@ PRs are welcome.
 
 Some of this started somewhere else.
 
-Matt Pocock's agent workflow ideas shaped the grilling, spec, slicing, and
-handoff parts of the loop, and `writing-good-tests` adapts his skill directly. Emil Kowalski's
-design-engineering work shaped the interaction, motion, and prototyping skills.
-Matt Pocock's `wait-what` and HumanLayer's `show-me` shaped the reader-reset and
-visual-selection passes now living inside `speak-fking-english`, and Lauren
-Tan's `unslop` supplied its AI-tells catalogue. Adapted material keeps its own MIT
-notices. [`upstreams.json`](upstreams.json) records the source paths and exact
-commits used for the latest upstream review.
+Matt Pocock's agent workflow ideas shaped the review and handoff parts of the
+loop, and `writing-good-tests` and `writing-for-agents` adapt his skills
+directly. Emil Kowalski's design-engineering work shaped the interaction,
+motion, and prototyping skills, and HumanLayer's `narrow-react-prop-types`
+shaped the React prop-contract checklist in `code-review`. Adapted material
+keeps its own MIT notices. [`upstreams.json`](upstreams.json) records the source
+paths and exact commits used for the latest upstream review.
 
 I took the shape, bent it around my own setup, and kept the parts that paid
 rent.

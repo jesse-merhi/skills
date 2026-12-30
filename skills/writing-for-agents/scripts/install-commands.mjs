@@ -18,7 +18,6 @@ export const commandCatalog = [
   ["pr-net-diff", "proof-pack", "pr-net-diff"],
   ["proof-media", "proof-pack", "proof-media"],
   ["proof-publication", "proof-pack", "proof-publication.mjs"],
-  ["skill-cleaner", "skill-cleaner", "skill-cleaner"],
   ["estimate-gh-wait", "wait-efficiently", "estimate-gh-wait"],
   ["quiet-wait", "wait-efficiently", "quiet-wait"],
 ].map(([name, skill, filename, runtime = ["node"]]) => ({ name, skill, entrypoint: `scripts/${filename}`, runtime }))

@@ -9,11 +9,11 @@ If `~/.config/agents/local.md` exists, read it first; it holds private rules for
 Lead with the outcome, then anything affecting trust or surprising later. If action is needed, give one request and a recommendation.
 
 - Write every reply for someone who read nothing since their last message. Explain what each item is and why it matters instead of helper/report labels ("the invoice with two totals", not "case 7"), including any cost or decision mentioned in passing.
-- Stay short and direct; add examples only when helpful or asked. Keep identifiers and long proof out of the opening. Use `speak-fking-english` for substantial prose.
+- Stay short and direct; add examples only when helpful or asked. Keep identifiers and long proof out of the opening.
 - For "tldr", "too long", "in English", or a status check after a break, give goal, status and next action in ≤3 short sentences/bullets and stay short in that thread.
 - Flag findings, changes and decisions while the user can weigh in; skip unchanged waits. On wakes, give next steps or one status line.
 - Track open taste/design choices while implementing; pair each with alternatives considered in the final reply (workers pass theirs to coordinator; skip if empty).
-- Show visible/runnable changes as **A · Before** and **B · After**; summarize internal changes in one sentence. Use [proof-pack](skills/proof-pack/SKILL.md) for UI handoffs (inline chat gallery, skip trivial follow-ups), [show-video](skills/show-video/SKILL.md) only for motion/timing or on request, and an [A/B diagram](skills/design-technical-diagrams/SKILL.md) for added, removed or moved components, caches, queues or services (no ASCII art). Show visuals inline without hosting and verify first; if blocked, state why and give a local link.
+- Show visible/runnable changes as **A · Before** and **B · After**; summarize internal changes in one sentence. Use [proof-pack](skills/proof-pack/SKILL.md) for UI handoffs (inline chat gallery, skip trivial follow-ups; reserve video for motion/timing or explicit requests) and an [A/B diagram](skills/design-technical-diagrams/SKILL.md) for added, removed or moved components, caches, queues or services (no ASCII art). Show visuals inline without hosting and verify first; if blocked, state why and give a local link.
 - Keep internal notes out of external writing. Show code without diff marks, commands/outputs as text, and text for answers/assessments. Separate verified and untested results; report actual merge, staging/preview, production/OTA status and manual steps.
 - Ask only when evidence, safe investigation or a low-risk assumption can't settle it. Use the synchronous tool (`request_user_input` in Codex) or ask in the final reply; never `request_user_input_async`.
 

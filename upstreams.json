@@ -18,11 +18,6 @@
           "upstreamPaths": ["skills/productivity/handoff"]
         },
         {
-          "localSkill": "speak-fking-english",
-          "relationship": "adapted",
-          "upstreamPaths": ["skills/productivity/wait-what"]
-        },
-        {
           "localSkill": "writing-good-tests",
           "relationship": "adapted",
           "upstreamPaths": ["skills/engineering/tdd"]
@@ -69,25 +64,9 @@
       ]
     },
     {
-      "repository": "https://github.com/steipete/agent-scripts",
-      "reviewedCommit": "168f22313cecc5c173421d1b3a8c1911812c0d2a",
-      "mappings": [
-        {
-          "localSkill": "skill-cleaner",
-          "relationship": "adapted",
-          "upstreamPaths": ["skills/skill-cleaner"]
-        }
-      ]
-    },
-    {
       "repository": "https://github.com/humanlayer/skills",
       "reviewedCommit": "ca7c8088db69e315a8b2deea43820270457f8f3c",
       "mappings": [
-        {
-          "localSkill": "speak-fking-english",
-          "relationship": "adapted",
-          "upstreamPaths": ["plugins/show-me/skills/show-me"]
-        },
         {
           "localSkill": "code-review",
           "relationship": "adapted",
@@ -99,11 +78,6 @@
       "repository": "https://github.com/cursor/plugins",
       "reviewedCommit": "792440e8a560a4a3f63748cdee70491ecd412982",
       "mappings": [
-        {
-          "localSkill": "speak-fking-english",
-          "relationship": "adapted",
-          "upstreamPaths": ["pstack/skills/unslop"]
-        },
         {
           "localSkill": "writing-for-agents",
           "relationship": "inspired",
