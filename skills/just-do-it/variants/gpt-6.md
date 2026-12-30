@@ -27,7 +27,7 @@ Before every push or CI trigger, pass all locally reproducible checks on the rev
 
 Before GitHub writes, verify the active login against the GitHub username the user confirmed for this work. Sign-in alone isn't confirmation. Before pushing to an existing PR or changing its details or readiness, also verify the user authored it. If unclear or mismatched, pause the affected action and ask.
 
-Once review and local checks pass, push the branch, open a draft or update the user's existing PR, then publish [PR proof](../proof-pack/SKILL.md) for the final diff. For an approved dependent stack, apply these steps to each PR.
+Once review and local checks pass, push the branch, open a draft or update the user's existing PR, then publish [PR proof](../pr-proof-pack/SKILL.md) for the final diff. For an approved dependent stack, apply these steps to each PR.
 
 ## 4. Verify readiness
 
@@ -35,7 +35,7 @@ Resolve feedback and conflicts. Diagnose CI failures and fix confirmed defects. 
 
 Follow `AGENTS.md` for PR and issue comments.
 
-Confirm review and proof cover the current PR diff, conflicts are resolved and all checks available in draft have passed. Check in under `AGENTS.md` with the result, PR link, findings, fixes and CI status. Separate local results from provider-only checks. Include decisions, commands, results, platform gaps and review focus in the PR proof or in chat if missing or stale.
+Confirm review and proof cover the current PR diff, conflicts are resolved and all checks available in draft have passed. Check in under `AGENTS.md` with the result, PR link, findings, fixes and CI status. Separate local results from provider-only checks. Keep routine checks in the readiness update. Put only consequential limits and decisions beside the affected claims in the PR.
 
 Recheck the base and head. If either changed, reassess the diff, conflicts and checks. Repeat only the steps whose results no longer apply. Mark the draft ready once all conditions hold. Report checks triggered by readiness as pending until verified. Follow [wait-efficiently](../wait-efficiently/SKILL.md) while checks or reviews are pending and before handing back.
 

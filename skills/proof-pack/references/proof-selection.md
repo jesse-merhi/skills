@@ -43,6 +43,6 @@ Combine evidence types when they prove different claims; omit captures that repe
 
 ## Workflow based evidence
 
-When a PR introduces or materially changes a system or workflow, you may also load `design-technical-diagrams` and include a diagram.
+When a change introduces or materially changes a system or workflow, you may also load `design-technical-diagrams` and include a diagram.
 
 Place it beside the task it explains.
