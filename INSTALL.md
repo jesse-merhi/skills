@@ -26,7 +26,7 @@ proceeding.
 
 Resolve the intended model from the user's request or the harness's actual
 configuration, not from writing style. GPT-6 Astra, Sol and Luna share the `gpt-6`
-skill profile. Claude Fable 5.1 and 5.2 share `claude-fable-5.1`, and both match exactly without a fallback notice. Claude Opus 5.5 and 5.6 share `claude-opus-5.5` and match exactly without a fallback notice. An unsupported newer model in a known family uses its nearest preceding variant and produces an informational update notice.
+skill profile. Claude Opus 5.5 and 5.6 share `claude-opus-5.5` and match exactly without a fallback notice. An unsupported newer model in a known family uses its nearest preceding variant and produces an informational update notice.
 Antigravity and Gemini CLI use the shared `gemini` profile, which installs the model-neutral prompts from `BASE.md`.
 Cursor runs models from every family and accepts any profile; `--model auto` selects the same model-neutral prompts.
 Installation stops on an unknown family or a missing profile prompt.
@@ -38,7 +38,7 @@ links stay stable while their copied prompts and profile marker are refreshed.
 The installer preserves model configuration and saved review history. Subsequent
 Astra, Sol and Luna selections use the same profile.
 
-Opus 5 is also retired. To upgrade its managed view, run the full installer with
+Opus 5 and Claude Fable 5.1/5.2 are also retired. To upgrade a managed view from either, run the full installer with
 `--model claude-opus-5-6`, omitting `--skill`. The `opus` alias selects the same
 `claude-opus-5.5` profile. Managed links stay stable; model settings remain user-owned.
 

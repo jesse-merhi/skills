@@ -29,12 +29,6 @@ export const profiles = [
     matches: /^(?:(?:gpt-6(?:-(?:astra|sol|luna))?|gpt-6\.1-sol|gpt-6\.2-(?:astra|sol)|gpt-6\.3-astra)(?:-\d{4}-\d{2}-\d{2})?|astra|sol|luna)$/i,
   },
   {
-    id: "claude-fable-5.1",
-    family: "anthropic-fable",
-    version: [5, 1],
-    matches: /^(?:(?:anthropic\/)?claude-fable-5(?:[.-][12](?:\[1m\])?|\[1m\])(?:-\d{8})?|fable(?:\[1m\])?)$/i,
-  },
-  {
     id: "claude-opus-5.5",
     family: "anthropic-opus",
     version: [5, 5],
@@ -50,7 +44,6 @@ export const profiles = [
 
 function modelFamily(model) {
   const normalized = model.slice(model.lastIndexOf("/") + 1).toLowerCase();
-  if (/^(?:(?:anthropic\/)?claude-)?fable(?:[-.]\d|\[)/.test(normalized)) return "anthropic-fable";
   if (/^(?:claude-)?opus[-.]\d/.test(normalized)) return "anthropic-opus";
   if (/^(?:openai\/)?gpt-\d/.test(normalized)) return "openai-gpt";
   return undefined;
@@ -63,8 +56,7 @@ function modelVersion(model, family) {
     const match = normalized.match(/^gpt-(\d+)(?:[.-](\d+))?/);
     return match === null ? undefined : [Number(match[1]), Number(match[2] ?? 0)];
   }
-  if (normalized === "fable[1m]" || normalized === "claude-fable-5[1m]") return [5, 1];
-  const match = normalized.match(/^(?:claude-)?(?:fable|opus)-(\d+)(?:[.-](\d+))?/);
+  const match = normalized.match(/^(?:claude-)?opus-(\d+)(?:[.-](\d+))?/);
   return match === null ? undefined : [Number(match[1]), Number(match[2] ?? 0)];
 }
 

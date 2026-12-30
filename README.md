@@ -172,7 +172,7 @@ in the target repository, asking before installing dependencies. This catalog
 does not need a bundled linter for every language. Standalone `translate`
 proposes a mapping; shared-catalog changes require a separate explicit request.
 
-Every skill has three model-specific profiles. Astra, Sol and Luna share `gpt-6`. Claude Fable 5.1 and 5.2 share `claude-fable-5.1` and match exactly without a fallback notice. Claude Opus 5.5 and 5.6 share `claude-opus-5.5` and match exactly without a fallback notice.
+Every skill has two model-specific profiles plus Gemini's model-neutral `BASE.md`. Astra, Sol and Luna share `gpt-6`. Claude Opus 5.5 and 5.6 share `claude-opus-5.5` and match exactly without a fallback notice. Older model variants (including GPT-5.6, Opus 5 and Claude Fable 5.1/5.2) are retired as part of model updates.
 
 Selection happens locally before the model sees the workflow, so there is no router turn or unused prompt in context. Harness views expose the selected prompt directly. An unsupported newer model in a known family uses the nearest preceding variant and produces one update notice during materialization.
 
@@ -283,12 +283,11 @@ PRs are welcome.
 - Read [`writing-for-agents`](skills/writing-for-agents/SKILL.md) first. Skill
   descriptions are trigger conditions; if yours reads like a summary, the agent
   will not load it at the right moment.
-- Give every skill a complete prompt in `variants/gpt-6.md`,
-  `variants/claude-fable-5.1.md`, and
+- Give every skill a complete prompt in `variants/gpt-6.md` and
   `variants/claude-opus-5.5.md`. Preserve one
   behavior contract while following the applicable official prompting guide. The
   [`writing-for-agents`](skills/writing-for-agents/SKILL.md) skill owns the
-  guide links, selector, fallback order, and new-model workflow.
+  guide links, selector, fallback order, and new-model/retirement workflow.
 - One skill per directory, root `SKILL.md` linked to the shared GPT-6 variant, and
   `name` unique across the repo. Keep each complete variant short. Put anything
   every use needs inline; put conditional or advanced detail in `references/`,

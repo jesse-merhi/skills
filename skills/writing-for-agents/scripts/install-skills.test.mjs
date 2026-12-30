@@ -16,7 +16,7 @@ function fixture(t) {
     const skill = path.join(sourceRoot, name);
     fs.mkdirSync(path.join(skill, "variants"), { recursive: true });
     fs.writeFileSync(path.join(skill, "SKILL.md"), `---\nname: ${path.basename(name)}\ndescription: fixture\n---\n`);
-    for (const model of ["gpt-6", "claude-fable-5.1", "claude-opus-5.5"]) {
+    for (const model of ["gpt-6", "claude-opus-5.5"]) {
       fs.writeFileSync(path.join(skill, "variants", `${model}.md`), `selected:${model}\n`);
     }
   }
@@ -300,20 +300,22 @@ test("targeted installation updates only the selected prompt", (context) => {
   assert.equal(fs.readFileSync(beta, "utf8"), originalBeta);
 });
 
-test("switches Fable to Opus through stable links without changing other skills or settings", (t) => {
+test("switches profiles through stable links without changing other skills or settings", (t) => {
   const current = fixture(t);
+  fs.writeFileSync(path.join(current.temporary, "AGENTS.md"), "# Global\n");
   fs.mkdirSync(path.join(current.root, "skills", "personal"), { recursive: true });
   fs.writeFileSync(path.join(current.root, "skills", "personal", "SKILL.md"), "my instructions");
-  fs.writeFileSync(path.join(current.root, "settings.json"), '{"model":"claude-fable-5[1m]"}\n');
-  installSkills({ ...current, harness: "claude", model: "fable", requireExact: true });
-  assert.equal(selected(current.root), "selected:claude-fable-5.1\n");
+  fs.writeFileSync(path.join(current.root, "settings.json"), '{"model":"claude-opus-5-6"}\n');
+  installSkills({ ...current, harness: "cursor", model: "gpt-6", requireExact: true });
+  assert.equal(selected(current.root), "selected:gpt-6\n");
   const before = fs.readlinkSync(path.join(current.root, "skills", "alpha"));
-  const result = installSkills({ ...current, harness: "claude", model: "opus", requireExact: true });
+  const result = installSkills({ ...current, harness: "cursor", model: "opus", requireExact: true });
   assert.equal(selected(current.root), "selected:claude-opus-5.5\n");
   assert.equal(fs.readlinkSync(path.join(current.root, "skills", "alpha")), before);
   assert.equal(result.linksChanged, 0);
   assert.equal(fs.readFileSync(path.join(current.root, "skills", "personal", "SKILL.md"), "utf8"), "my instructions");
-  assert.equal(fs.readFileSync(path.join(current.root, "settings.json"), "utf8"), '{"model":"claude-fable-5[1m]"}\n');
+  assert.equal(fs.readFileSync(path.join(current.root, "settings.json"), "utf8"), '{"model":"claude-opus-5-6"}\n');
+  assert.throws(() => installSkills({ ...current, harness: "claude", model: "fable" }), /unsupported model family/u);
 });
 
 test("Claude installs report a missing or different prompt cache lifetime without editing settings", (t) => {
@@ -339,7 +341,6 @@ test("Claude installs report a missing or different prompt cache lifetime withou
 });
 
 for (const { profile, models, futureModel } of [
-  { profile: "claude-fable-5.1", models: ["claude-fable-5-2"], futureModel: "claude-fable-5.3" },
   {
     profile: "claude-opus-5.5",
     models: ["opus", "claude-opus-5-5", "claude-opus-5-6", "claude-opus-5.6", "claude-opus-5-6-20261222", "claude-opus-5.6-20261222"],

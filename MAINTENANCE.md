@@ -72,5 +72,6 @@ The user chose `medium` by default and `high` for review on 2026-12-28. Before t
    ```
 
 5. Review the model's writing guide under `skills/writing-for-agents/references/`. Check whether the style rules in `AGENTS.md` and its Claude summary, `claude/CLAUDE.md`, still help it, and remove those that don't. Keep the summary in step with `AGENTS.md`. Follow [variants.md](skills/writing-for-agents/references/variants.md) for skill variants.
-6. Exercise the change as [writing-for-agents](skills/writing-for-agents/BASE.md#exercise-changed-instructions) describes: give the new model ordinary tasks from the rows that moved and compare it with the model it replaces.
-7. Update the reviewed dates here, in the table and in the writing guide. Tell the user to reinstall the skills and profiles.
+6. **Retire older model variants (standing rule):** Whenever a model family or older version is replaced or removed from `AGENTS.md` (`Model turns`), retire its obsolete profile in the same update — materialize any active symlinks pointing to it, delete its `variants/<profile>.md` files, writing guide, materializer profile, CLI aliases and tests, and record the retirement in `INSTALL.md`.
+7. Exercise the change as [writing-for-agents](skills/writing-for-agents/BASE.md#exercise-changed-instructions) describes: give the new model ordinary tasks from the rows that moved and compare it with the model it replaces.
+8. Update the reviewed dates here, in the table and in the writing guide. Tell the user to reinstall the skills and profiles.

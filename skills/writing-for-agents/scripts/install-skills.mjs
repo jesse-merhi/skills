@@ -187,7 +187,7 @@ export function installSkills({ harness, model, root, sourceRoot = sourceDefault
 export function runInstaller() {
   const command = Command.make("install-skills", {
     harness: Flag.choice("harness", ["codex", "claude", "gemini", "antigravity", "cursor"]),
-    model: Flag.string("model").pipe(Flag.withDescription("astra, sol, luna, fable, opus, gemini, or a full model ID. For Cursor, auto installs model-neutral prompts")),
+    model: Flag.string("model").pipe(Flag.withDescription("astra, sol, luna, opus, gemini, or a full model ID. For Cursor, auto installs model-neutral prompts")),
     root: Flag.string("root").pipe(Flag.optional, Flag.withDescription("Configuration root containing skills/. Defaults: CODEX_HOME or ~/.codex, CLAUDE_CONFIG_DIR or ~/.claude, GEMINI_CLI_HOME/.gemini or ~/.gemini for Gemini CLI, ~/.gemini/config for Antigravity, and ~/.cursor for Cursor.")),
     binDir: Flag.string("bin-dir").pipe(Flag.optional, Flag.withDescription("Shared command directory; defaults to ~/.local/bin, independently of --root")),
     previousSource: Flag.string("previous-source").pipe(Flag.optional),
