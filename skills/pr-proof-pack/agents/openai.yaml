@@ -1,6 +1,0 @@
-interface:
-  display_name: "PR Proof Pack (legacy)"
-  short_description: "Use Proof Pack through its former PR name"
-  default_prompt: "Use $pr-proof-pack to check my PR description and evidence."
-policy:
-  allow_implicit_invocation: false

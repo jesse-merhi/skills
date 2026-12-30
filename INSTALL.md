@@ -217,7 +217,7 @@ codex exec --profile findings-reviewer "Inspect this diff and return findings on
 ```
 
 The preset also sets `memories.use_memories`, `memories.generate_memories`, and
-`memories.dedicated_tools` to false, and hides `session-recall`. This prevents
+`memories.dedicated_tools` to false. This prevents
 automatic memory injection/generation for these reviewer sessions; it does not
 restrict filesystem reads. Always launch a fresh reviewer rather than resume
 the implementer's context. App subagent tools that cannot select a profile do
@@ -533,7 +533,6 @@ launchers also stop installation. Full installs retire only obsolete aliases
 still pointing at this command owner, preserving foreign replacements.
 `--skill NAME` updates that skill's aliases while preserving unselected aliases;
 it retains the existing requirement for the same installed model and source.
-Selecting either `proof-pack` or its former name `pr-proof-pack` refreshes both names and their shared commands.
 Command or prompt publication failures restore changed aliases and the previous
 command catalog. The standalone materializer does not publish PATH commands.
 
@@ -541,7 +540,6 @@ Public aliases:
 
 | Commands | Owning skill / entrypoint |
 | --- | --- |
-| `skill-cleaner` | `skill-cleaner/scripts/skill-cleaner` |
 | `skill-audit-layout` | `frontend-ui-validation/scripts/audit-layout.mjs` |
 | `skill-cleanup-inventory` | `cleanup/scripts/inventory.mjs` |
 | [`skill-scratch`](skills/cleanup/SKILL.md#during-a-task) | `cleanup/scripts/skill-scratch` (Python 3.8+, macOS and Linux. Stopping detached helpers requires `lsof`.) |
@@ -557,8 +555,8 @@ Public aliases:
 After an authorized installation, verify the PATH aliases rather than resolving a skill directory:
 
 ```sh
-command -v skill-cleaner quiet-wait
-skill-cleaner --help
+command -v pr-net-diff quiet-wait
+pr-net-diff --help
 ```
 
 `codex-review` and `review-findings` are retired. An authorized reinstall removes only unchanged aliases managed by this installer; preserve foreign or modified commands. Existing SQLite review databases are historical data and need no migration or deletion. Retire an obsolete `AGENT_REVIEW_FINDINGS_BIN` export when updating its owning configuration.

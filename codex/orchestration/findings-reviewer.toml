@@ -22,10 +22,6 @@ generate_memories = false
 dedicated_tools = false
 
 [[skills.config]]
-name = "session-recall"
-enabled = false
-
-[[skills.config]]
 name = "code-review"
 enabled = false
 
@@ -38,13 +34,5 @@ name = "proof-pack"
 enabled = false
 
 [[skills.config]]
-name = "pr-proof-pack"
-enabled = false
-
-[[skills.config]]
 name = "handoff"
-enabled = false
-
-[[skills.config]]
-name = "speak-fking-english"
 enabled = false

@@ -128,4 +128,4 @@ Read [Godot traps](references/godot.md) before writing checks, benchmarks, captu
 
 ## Show the user
 
-Show a short film of what changed without being asked, the whole scene first and then closer. During long work, show the current state now and then, so they can correct you early. Use [show-video](../show-video/SKILL.md) for before-and-after editing and delivery.
+Show a short film of what changed without being asked, the whole scene first and then closer. During long work, show the current state now and then, so they can correct you early. Use [proof-pack](../proof-pack/SKILL.md) for before-and-after video editing and delivery.

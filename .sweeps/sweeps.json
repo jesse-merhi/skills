@@ -10,7 +10,6 @@
       "collector": {
         "fixture": "Use clean checkouts, the locked dependencies, the repo's GPT-6 skill catalogue, and matching macOS and Linux environments. Freeze the audit date and a copy of .sweeps/ledger.jsonl across base and head. Review coverage is the set of reviewed sweep runs closed in the preceding 14 days.",
         "commands": {
-          "promptBudget": "skills/skill-cleaner/scripts/skill-cleaner --root ./skills --root-only --all --no-logs --model gpt-6 --context-tokens 128000 --budget-percent 2 --chars-per-token 4 --json",
           "skillLint": "bun run lint:skills",
           "installerEntryPoints": "test -x ./install-skills && node --check ./install-skills && test -x ./install-codex-profiles && node --check ./install-codex-profiles",
           "executableTests": "./tests/skills-test",
@@ -21,10 +20,6 @@
         }
       },
       "primaryMetrics": {
-        "promptBudgetPercent": {
-          "kind": "value", "unit": "percent of skill prompt allocation", "direction": "lower", "budget": 100, "mde": 0,
-          "evidence": "Multiply promptBudget's budget.unbudgetedBudgetUsedRatio by 100. Keep the untruncated estimate and list the largest descriptions."
-        },
         "lintViolations": {
           "kind": "count", "unit": "findings", "direction": "lower", "budget": 0, "mde": 0,
           "evidence": "Count error: and warning: findings from skillLint and retain their paths and messages. Treat an execution failure without a lint report as missing evidence."
@@ -49,7 +44,6 @@
         }
       },
       "ratchets": {
-        "promptBudgetPercent": "After a confirmed reduction, cap the fixed-fixture estimate at the verified value in CI.",
         "lintViolations": "Keep lint:skills in Validate. Tighten the relevant rule or enforce the lower verified count.",
         "overdueMaintenance": "Keep the zero-overdue target. Use the existing due-date policy and check it from CI when the dates can be read reliably.",
         "nonConvergingReviewRounds": "Keep the existing code-review repeated-blocker gate. Ratchet a reproducible cause with a lint or test check when one fits."
