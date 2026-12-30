@@ -13,11 +13,6 @@
           "upstreamPaths": ["skills/engineering/code-review"]
         },
         {
-          "localSkill": "grilling",
-          "relationship": "adapted",
-          "upstreamPaths": ["skills/productivity/grilling", "skills/engineering/grill-with-docs"]
-        },
-        {
           "localSkill": "handoff",
           "relationship": "adapted",
           "upstreamPaths": ["skills/productivity/handoff"]
@@ -94,7 +89,7 @@
           "upstreamPaths": ["plugins/show-me/skills/show-me"]
         },
         {
-          "localSkill": "typescript-discipline",
+          "localSkill": "code-review",
           "relationship": "adapted",
           "upstreamPaths": ["plugins/narrow-react-prop-types/skills/narrow-react-prop-types"]
         }
