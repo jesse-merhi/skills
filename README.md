@@ -244,7 +244,7 @@ Independent reviewers assess the result without inheriting implementation ration
 | Skill | What it does |
 | --- | --- |
 | [`speak-fking-english`](skills/speak-fking-english/SKILL.md) | Makes replies concise and easy to understand. |
-| [`show-video`](skills/show-video/SKILL.md) | Shows UI, API and CLI changes in video, including review fixes, with aligned A/B comparisons when useful. |
+| [`show-video`](skills/show-video/SKILL.md) | Records motion and timing, or makes a video on request, with aligned A/B comparisons when useful. |
 
 ### Meta and operations
 

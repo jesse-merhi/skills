@@ -4,7 +4,7 @@ For each changed behavior, choose the smallest example that lets someone see the
 
 ## Comparisons
 
-Show UI screenshots and short values side by side in a Markdown table with the headers `Before: <what happened before>` and `After: <what happens now>`. Give each compared state its own row, adding a first column that names the state when there are several. Highlight the changed values or visible behavior.
+In PRs, show UI screenshots and short values side by side in a Markdown table with the headers `Before: <what happened before>` and `After: <what happens now>`. Give each compared state its own row, adding a first column that names the state when there are several. Highlight the changed values or visible behavior.
 
 Use text for a textual comparison and matched media for a visual comparison. Table cells cannot hold fenced blocks or rendered videos, so show multi-line output and recordings as separate blocks, each labeled with what it shows, such as `Before: <what happened before>`.
 
