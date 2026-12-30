@@ -211,7 +211,7 @@ Independent reviewers assess the result without inheriting implementation ration
 | --- | --- |
 | [`just-do-it`](skills/just-do-it/SKILL.md) | Delivers one well-defined change through review, proof, and CI. |
 | [`code-review`](skills/code-review/SKILL.md) | Simplifies changes, then uses a single reviewer or a three-model council to assess code and affected UI. In UI polish mode, reviewers score changes against a target. Reports fixes, evidence and reviewer confidence. |
-| [`proof-pack`](skills/proof-pack/SKILL.md) | Shows what changed, what was verified and what remains open in chat or a PR. [`pr-proof-pack`](skills/pr-proof-pack/SKILL.md) still works. |
+| [`proof-pack`](skills/proof-pack/SKILL.md) | Shows how a change works in chat or a PR, then lists requested changes and extras separately. [`pr-proof-pack`](skills/pr-proof-pack/SKILL.md) still works. |
 
 ### Code quality and correctness
 

@@ -1,6 +1,6 @@
 # Proof selection
 
-For each changed behavior, show the smallest example that lets a reviewer see the result. Identify gaps. Passing tests, builds, CI and validators are supporting checks.
+For each changed behavior, choose the smallest example that lets someone see the result. If the evidence covers only part of a claim, narrow the claim or state the limit beside it.
 
 ## Comparisons
 
@@ -18,7 +18,7 @@ If the evidence is text based e.g.
 
 Use a fenced block, a short request/response example, or a small Markdown table.
 
-Focused before/after source can explain a code change. Use actual source, mark omissions and add plain captions explaining the important lines. Keep it separate from observed runtime evidence; unavailable media or execution remains a stated gap, not proof supplied by the excerpt.
+If the reader asks for source, use actual excerpts, mark omissions and distinguish them from observed behavior.
 
 However if the text based content has important visual traits then consider visual evidence. e.g.
 - appearance, spacing, hierarchy, responsive layout, or rendered output;
@@ -29,11 +29,7 @@ However if the text based content has important visual traits then consider visu
 
 ## Visual Evidence
 
-Visual evidence is either in the form of image or video.
-
-Inspect the images and play recordings before upload. Check that text is readable and actions are easy to follow.
-
-Do not use diagrams in place of visual evidence.
+Show actual product states and interactions. Diagrams can explain how the parts fit together but cannot demonstrate behavior.
 
 ## Choosing Evidence types
 
@@ -49,4 +45,4 @@ Combine evidence types when they prove different claims; omit captures that repe
 
 When a PR introduces or materially changes a system or workflow, you may also load `design-technical-diagrams` and include a diagram.
 
-Place the diagram before the practical proof and introduce it with what the reviewer should learn.
+Place it beside the task it explains.

@@ -5,19 +5,28 @@ description: 'Explain finished work with evidence in chat, or check and update P
 
 # Proof pack
 
-Write for someone who missed the conversation. Lead with what changed for them and why it matters. Put any limit that affects their decision beside the claim.
+Write for someone who missed the conversation. Give the title a verb and name the full outcome, including what happens after the action. For example, “Schedule PDF exports and email each client their own report”. For a typo, just show the correction in one sentence.
 
 ## Check the whole result
 
-Compare the request with the final diff or finished artifact yourself. Include relevant uncommitted and new files for local work. Treat summaries as leads. Reconcile review fixes and reversions through the current revision. Keep evidence that still applies and flag anything you can no longer verify.
+Compare the original request, ticket and follow-ups with the final diff or finished artifact yourself. Include relevant uncommitted and new files for local work. Treat summaries as leads. Reconcile review fixes and reversions through the current revision. Reuse evidence only where it still applies.
 
-Cover every meaningful change. Separate the requested outcome from extras, even a small unrelated fix. Group worthwhile cleanup by what it simplifies. Include taste and design choices the user left open, including those reported by workers, with the alternatives actually considered. Never infer alternatives from the diff. Say what was deferred and where it is tracked, or whether tracking is absent or unknown.
+## Show the result
 
-Match the detail to the reader. Skip empty sections, private details and internal deliberations. A verified typo can take one sentence.
+In chat and PRs, lead with what people can do now, then walk through the main tasks. Start where the person would discover the feature. Show the action and its result together. Put real screenshots beside the relevant steps and use [recordings](references/media.md) of live interactions for flows. For nonvisual work, show representative input and actual output. Pair comparable before and after states. Show a new capability on its own.
+
+Finish with short lists of every meaningful change in the revision, in this order. Skip empty lists.
+
+- **What you asked for** — match each outcome to an explicit request. Keep local follow-ups distinct from what the PR includes.
+- **What wasn’t explicitly requested** — include added behaviour, defaults, small unrelated fixes and worthwhile cleanup. Say what each changes and show visible extras with a screenshot or clip beside each item. Reuse a relevant moment by timestamp if it’s already shown above.
+
+Include design choices left open and alternatives actually considered, including those reported by workers. Never infer alternatives from the diff. Flag consequential gaps beside the affected claim, including deferred work and its tracking status. Keep private details and internal deliberations out.
+
+Do the checks privately. Leave out routine assurances such as “verified locally”. Unless requested or required by the destination, omit verification sections, test and CI summaries, code-only proof, change counts, review history and release checklists. Keep limitations that change what readers can rely on or need to do.
 
 ## Chat or local handoff
 
-Show the result directly. Pair comparable before and after values, output or inspected media with captions explaining the difference. Show a new capability on its own. Distinguish observations from supporting checks and untested behavior. Say what remains local or needs action when it matters. Stop here for chat alone. No PR, provider access or upload is required.
+Show the result directly in chat. Use [Proof selection](references/proof-selection.md) when choosing examples. Stop here for chat alone. No PR, provider access or upload is required.
 
 ## PR
 

@@ -1,42 +1,31 @@
 # PR writing
 
-Give the PR a title that describes the outcome. Use `speak-fking-english` for the opening, explanation and proof captions. Put the requested outcome, additional changes and consequential open issues above the proof. Keep details that affect review or rollout visible.
+Follow [Proof pack](../SKILL.md) for the order and level of detail. Use plain language for someone who missed the development conversation.
 
-Adapt this template's headings and detail to the change.
+Adapt this outline to the change. Use public headings for the scope lists. Keep the requester's private conversation out of the PR.
 
 ```md
-<What got in the way and what can people do now?>
+<What can people do now and why does it matter?>
 
-<What else changed and why? Include relevant choices and deferred findings here or beside the affected change.>
+## <First task>
 
-## Proof
+<Where to start, what to do and what to notice in the recording.>
 
-<Group evidence by outcome. Place any useful explanation diagram before the practical evidence.>
+<Live walkthrough or concrete input and output.>
 
-<For UI screenshots or short values:>
+## <Next task or result>
 
-| Before: <what happened before> | After: <what happens now> |
-| --- | --- |
-| <Screenshot or short value showing the previous behavior.> | <Comparable evidence making the change obvious.> |
+<Captioned screenshot, second clip or matching before and after evidence.>
 
-<Multi-line output or recordings that cannot sit in a table cell, each labeled with what it shows.>
+## Requested changes
 
-<Keep consequential limitations and necessary rollout actions visible here.>
+- <Outcome from the request.>
 
-<details>
-<summary>Supporting checks and change details</summary>
+## Additional changes
 
-<Relevant check results and their limits. Include reproduction steps or exact commands when the reader needs them to act.>
+- <Extra behaviour and why it matters.>
 
-<Optional context affecting review or rollout, such as a migration or compatibility decision.>
-
-<Category table from pr-net-diff, including files, additions, deletions, and totals.>
-
-</details>
+  <Screenshot of this addition or a timestamp in the walkthrough.>
 ```
 
-Include the category breakdown for every PR, with the helper's totals. If you refine its categories, keep the totals consistent.
-
-Do not add a generic verification checklist just to fill the template. If the provider guide says `<details>` shows as literal text, use a plain `## Supporting checks and change details` heading instead.
-
-For a new capability without a meaningful before state, explain that briefly and show what it enables.
+Use the diff breakdown to check coverage. Include the category table only when requested or required, with the helper's totals intact. Put any required project details before the scope lists.
