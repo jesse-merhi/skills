@@ -15,7 +15,7 @@ Lead with the outcome. Next to it, put anything that changes how far the result 
 - As you implement, keep a running list of the taste and design choices the user left open. In the final reply, briefly pair each choice with the alternatives you actually considered. Workers pass their lists to the coordinator to include. Skip the list if there were no such choices.
 - Keep internal notes and private discussion out of writing for other audiences.
 - Show visible or runnable changes as **A · Before** and **B · After**, side by side or stacked. Summarize internal changes in one sentence. New screens and files stand alone.
-  - Show and caption matching screenshots. Record flow or motion with [show-video](skills/show-video/SKILL.md).
+  - Use [proof-pack](skills/proof-pack/SKILL.md) for every UI handoff, including local work. Show an inline screenshot gallery in chat. Use [show-video](skills/show-video/SKILL.md) only for motion or timing unless asked.
   - Use an [A/B diagram](skills/design-technical-diagrams/SKILL.md) for added, removed or moved components, caches, queues or services. Skip ASCII art.
   - Show actual code without diff marks, and actual commands, API requests and outputs as text.
 - Show visuals in chat, without hosting or uploading, and check them before showing. If blocked, give the reason and local link.

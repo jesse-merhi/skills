@@ -1,6 +1,6 @@
 ---
 name: show-video
-description: Demonstrate UI, API or CLI changes in video, on request or when reporting visible changes and review fixes.
+description: Demonstrate UI, API or CLI changes in video, on request or when motion or timing matters.
 ---
 
 # Show video
@@ -9,7 +9,7 @@ Deliver an edited video, built from real application or terminal recordings, tha
 
 ## When to use it
 
-Use video proactively when seeing a UI interaction, API exchange or CLI flow would make an implemented change or review fix easier to assess. Skip it for text-only requests and changes with no caller-visible difference. If capture isn't possible, deliver screenshots or request/response evidence and state the limit; an explicit video request still needs a video or a clear blocker.
+Use video when requested or when motion or timing matters. For ordinary multi-step tasks, use `proof-pack` with screenshots or text. If capture isn't possible, deliver screenshots or request/response evidence and state the limit; an explicit video request still needs a video or a clear blocker.
 
 ## Get a real baseline
 

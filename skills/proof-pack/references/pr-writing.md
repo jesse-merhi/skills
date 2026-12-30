@@ -9,9 +9,9 @@ Adapt this outline to the change. Use public headings for the scope lists. Keep 
 
 ## <First task>
 
-<Where to start, what to do and what to notice in the recording.>
+<Where to start, what to do and what to notice.>
 
-<Live walkthrough or concrete input and output.>
+<Captioned screenshots, a clip for motion or concrete input and output.>
 
 ## <Next task or result>
 

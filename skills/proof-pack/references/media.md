@@ -2,7 +2,7 @@
 
 Frame the part of the product that matters. Use matching inputs, viewports and scale for comparisons. Keep private information out of the media.
 
-Record real interactions from the usual starting point through the visible result. Keep the clicks, typing, transitions and meaningful waits. A sequence of stills cannot demonstrate a flow. Split distinct tasks into separate clips when that makes them easier to follow.
+When recording, show real interactions from the usual starting point through the visible result. Keep the clicks, typing, transitions and meaningful waits. Stills cannot demonstrate motion. Split distinct tasks into separate clips when that makes them easier to follow.
 
 Give people time to read each choice and see what changed before moving on. Use short captions and a subtle spotlight to guide attention. Keep the frame steady and zoom only when the relevant detail would otherwise be unreadable. When available, record the live interaction with Cutaway and add captions and spotlights to that footage with HyperFrames. Use an existing recorder and editor or FFmpeg otherwise.
 

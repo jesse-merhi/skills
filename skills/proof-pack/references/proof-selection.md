@@ -35,7 +35,7 @@ Show actual product states and interactions. Diagrams can explain how the parts 
 
 Combine evidence types when they prove different claims; omit captures that repeat what another example already shows.
 
-- **UI or interaction:** use actual product screenshots for a static appearance, layout, responsive, or rendered-state change. But also include an edited recording for motion, timing, gesture, or a manual interaction.
+- **UI or interaction:** use actual product screenshots for a static appearance, layout, responsive, or rendered-state change. Show successive states with stills. Use a recording for motion or timing.
 - **API or backend:** show the representative request, response, and persisted or rejected state as copyable text.
 - **Infrastructure, migration, worker, or scheduled job:** show the operator input and resulting resource, record, delivery, cleanup, or rollback.
 - **Test-only:** demonstrate the product behavior the test protects.

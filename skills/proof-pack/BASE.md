@@ -13,7 +13,7 @@ Compare the original request, ticket and follow-ups with the final diff or finis
 
 ## Show the result
 
-In chat and PRs, lead with what people can do now, then walk through the main tasks. Start where the person would discover the feature. Show the action and its result together. Put real screenshots beside the relevant steps and use [recordings](references/media.md) of live interactions for flows. For nonvisual work, show representative input and actual output. Pair comparable before and after states. Show a new capability on its own.
+In chat and PRs, lead with what people can do now, then walk through the main tasks. Start where the person would discover the feature. Show the action and its result together. Show each step with real screenshots. Use [live recordings](references/media.md) only when the claim depends on motion or timing, such as a gesture, transition or layout jump, or when explicitly requested. Multiple steps alone call for stills. For nonvisual work, show representative input and actual output. Pair comparable before and after states. Show a new capability on its own.
 
 Finish with short lists of every meaningful change in the revision, in this order. Skip empty lists.
 
@@ -26,7 +26,11 @@ Do the checks privately. Leave out routine assurances such as “verified locall
 
 ## Chat or local handoff
 
-Show the result directly in chat. Use [Proof selection](references/proof-selection.md) when choosing examples. Stop here for chat alone. No PR, provider access or upload is required.
+On the first or full UI handoff, inventory the entire change against its base. Cover every affected page and meaningful state, including relevant desktop and phone layouts, dialogs, empty and populated views, errors, permission differences and outcomes. Inspect real app captures. Label older evidence and name any missing views. On follow-ups, show fresh screenshots of substantive fixes only. Skip repeat presentations for trivial fixes.
+
+In T3, use `html_preview` then `html_render` to show a user-paced HTML slideshow inline. Give each view a descriptive name, a brief caption, direct navigation and previous/next controls. Pair matching **A · Before** and **B · After** where useful. Show new screens alone. If inline HTML is unavailable, embed captioned screenshots directly in chat. Links alone are insufficient. Keep PRs in the provider’s native format.
+
+Use [Proof selection](references/proof-selection.md) when choosing examples. Stop here for chat alone. No PR, provider access or upload is required.
 
 ## PR
 
