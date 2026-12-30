@@ -53,7 +53,7 @@ For new workflows and substantial interaction or visual changes, replay the deci
 
 ## Keep evidence useful
 
-Record build or revision, local changes, environment, viewport or device, interaction, expected and observed results, and capture paths. Include failures and unavailable checks. When a visual change is subtle, add an annotated before/after image that marks each changed region with a short label. Layout warnings and tests do not prove visual quality. When reporting, embed the screenshots that show the change, paired before and after for changed UI, rather than only listing their paths.
+Record build or revision, local changes, environment, viewport or device, interaction, expected and observed results, and capture paths. Include failures and unavailable checks. When a visual change is subtle, add an annotated before/after image that marks each changed region with a short label. Layout warnings and tests do not prove visual quality. Use `proof-pack` to present UI work in chat, including local changes. If unavailable, embed captioned screenshots inline, pairing matching before and after states when useful. Keep diagnostic recordings for validation unless motion or timing matters to the reader.
 
 Reuse those evidence paths and coverage notes in downstream tickets, reviews, and proof-pack work.
 

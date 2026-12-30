@@ -533,6 +533,7 @@ launchers also stop installation. Full installs retire only obsolete aliases
 still pointing at this command owner, preserving foreign replacements.
 `--skill NAME` updates that skill's aliases while preserving unselected aliases;
 it retains the existing requirement for the same installed model and source.
+Selecting either `proof-pack` or its former name `pr-proof-pack` refreshes both names and their shared commands.
 Command or prompt publication failures restore changed aliases and the previous
 command catalog. The standalone materializer does not publish PATH commands.
 
@@ -549,8 +550,8 @@ Public aliases:
 | `codex-handoff-tmux`, `detect-handoff-surface` | `handoff/scripts/<name>` |
 | `game-dev` | `game-dev/scripts/game-dev` |
 | `quiet-wait`, `estimate-gh-wait` | `wait-efficiently/scripts/<name>` |
-| `pr-net-diff`, `github-verify-rendered-proof`, `proof-media` | `pr-proof-pack/scripts/<name>` |
-| `proof-publication` | `pr-proof-pack/scripts/proof-publication.mjs` |
+| `pr-net-diff`, `github-verify-rendered-proof`, `proof-media` | `proof-pack/scripts/<name>` |
+| `proof-publication` | `proof-pack/scripts/proof-publication.mjs` |
 
 ### Verify commands
 

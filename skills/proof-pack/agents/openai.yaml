@@ -1,0 +1,4 @@
+interface:
+  display_name: "Proof Pack"
+  short_description: "Show how a change works in chat or a PR"
+  default_prompt: "Use $proof-pack to walk me through what changed, then list what I asked for and what else was added."

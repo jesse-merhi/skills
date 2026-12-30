@@ -189,7 +189,7 @@ The skills are not a menu. They snap into the loop I actually run:
 4. **Prove it.** `writing-good-tests` for useful test proof and `frontend-ui-validation`, because
    the transcript is not evidence.
 5. **Simplify and review.** `code-review` removes unnecessary complexity, then uses one fresh reviewer for routine changes. The coordinator honors the user's chosen mode or runs the three-model council when a [risk trigger](skills/code-review/BASE.md#3-choose-a-review-mode) applies. Later council rounds default to a [targeted re-check](skills/code-review/BASE.md#decide-whether-to-repeat) after blocking or uncontained fixes.
-6. **Ship it.** `pr-proof-pack` for reviewer-visible evidence and
+6. **Ship it.** `proof-pack` for evidence in chat and PRs and
    `wait-efficiently` for CI.
 7. **Clean the loop itself.** `skill-cleaner` when the skills start costing more
    than they return.
@@ -211,7 +211,7 @@ Independent reviewers assess the result without inheriting implementation ration
 | --- | --- |
 | [`just-do-it`](skills/just-do-it/SKILL.md) | Delivers one well-defined change through review, proof, and CI. |
 | [`code-review`](skills/code-review/SKILL.md) | Simplifies changes, then uses a single reviewer or a three-model council to assess code and affected UI. In UI polish mode, reviewers score changes against a target. Reports fixes, evidence and reviewer confidence. |
-| [`pr-proof-pack`](skills/pr-proof-pack/SKILL.md) | After finished work is pushed to a PR, checks and refreshes reviewer-visible proof, with before/after tables for UI; never on local commits. |
+| [`proof-pack`](skills/proof-pack/SKILL.md) | Shows how a change works in chat or a PR, then lists requested changes and extras separately. [`pr-proof-pack`](skills/pr-proof-pack/SKILL.md) still works. |
 
 ### Code quality and correctness
 
@@ -244,7 +244,7 @@ Independent reviewers assess the result without inheriting implementation ration
 | Skill | What it does |
 | --- | --- |
 | [`speak-fking-english`](skills/speak-fking-english/SKILL.md) | Makes replies concise and easy to understand. |
-| [`show-video`](skills/show-video/SKILL.md) | Shows UI, API and CLI changes in video, including review fixes, with aligned A/B comparisons when useful. |
+| [`show-video`](skills/show-video/SKILL.md) | Records motion and timing, or makes a video on request, with aligned A/B comparisons when useful. |
 
 ### Meta and operations
 
