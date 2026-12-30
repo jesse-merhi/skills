@@ -26,7 +26,11 @@ Do the checks privately. Leave out routine assurances such as “verified locall
 
 ## Chat or local handoff
 
-On the first or full UI handoff, inventory the entire change against its base. Cover every affected page and meaningful state, including relevant desktop and phone layouts, dialogs, empty and populated views, errors, permission differences and outcomes. Inspect real app captures. Label older evidence and name any missing views. On follow-ups, show fresh screenshots of substantive fixes only. Skip repeat presentations for trivial fixes.
+On the first or full UI handoff, inventory the entire change against its base. Cover every affected page and meaningful state, including relevant desktop and phone layouts, dialogs, empty and populated views, errors, permission differences and outcomes. Inspect real app captures. Label older evidence and name any missing views.
+
+Treat back-to-back feedback as one batch. Apply all clear fixes, including trivial ones. In each follow-up handoff, briefly recap what changed and show the latest screenshots of substantive fixes only. Skip repeat screenshots for trivial edits such as typos.
+
+Assume the user missed earlier updates until they comment on the revised result or explicitly acknowledge it. Until then, carry the recap and current substantive views forward alongside new fixes. Comments on older screenshots, unrelated feedback and “continue” don’t count. Once they respond to the update, show only subsequent changes. Never wait for acknowledgement to keep working.
 
 In T3, use `html_preview` then `html_render` to show a user-paced HTML slideshow inline. Give each view a descriptive name, a brief caption, direct navigation and previous/next controls. Pair matching **A · Before** and **B · After** where useful. Show new screens alone. If inline HTML is unavailable, embed captioned screenshots directly in chat. Links alone are insufficient. Keep PRs in the provider’s native format.
 
