@@ -641,6 +641,8 @@ async function main() {
       "--disable-extensions",
       "--disable-sync",
       "--no-first-run",
+      // Keep macOS from prompting for the user's real keychain.
+      "--use-mock-keychain",
       "--no-default-browser-check",
       "--proxy-server=http://127.0.0.1:9",
       "--proxy-bypass-list=<-loopback>",
