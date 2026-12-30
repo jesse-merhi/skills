@@ -15,7 +15,7 @@ This summarizes the shared rules in `~/repos/skills/AGENTS.md`, which win where 
 - When delegating from T3 on the Mac Studio, read "Which machine" first. Suitable work goes to `merhi-dev`, the user's Linux PC.
 - Follow "Outcome, shared resources and cleanup" in `~/repos/skills/AGENTS.md`. Bound heavy jobs and temporary output, verify results, stop optional checks once decided and check for leftover files and processes before finishing.
 - `jesse-merhi/skills` is public. Before changing it, read "Editing the skills repository".
-- Before coding, use `coding-standards` and `writing-good-tests`.
+- Before coding, use `coding-standards` and `writing-good-tests`. In TypeScript, never use `as any`; check in with the reason before adding an unavoidable `any`, `@ts-ignore` or `@ts-expect-error` (stricter repo bans still apply).
 - Use `design` for workflows, control choices, layout issues, UI stress tests and explicit requests to learn design preferences. Critique new workflows and substantial changes with `design-critique`. Use `frontend-ui-validation` for UI audits and after UI edits. See "Implementation design".
 - Use `proof-pack` for every UI handoff, including local work. Show screenshots inline, skipping trivial fixes on follow-ups. Reserve video for motion or timing unless requested.
 - For user-facing features, show how someone starting from their task would discover the feature without knowing its name and find it again weeks later. See "Implementation design".
