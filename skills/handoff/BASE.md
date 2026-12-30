@@ -25,7 +25,7 @@ State in brief and launch prompt: parent and new session communicate only when e
 
 ## Launch and confirm
 
-Launch a full interactive session, not a subagent, ACPX or background agent. Preserve the intended checkout, dirty changes, base revision and requested settings; stop parent implementation before sharing its checkout. Verify an uncertain launch before retrying. Choose the launcher by destination app, not model provider.
+Launch a full interactive session, not a subagent or background agent. Preserve the intended checkout, dirty changes, base revision and requested settings; stop parent implementation before sharing its checkout. Verify an uncertain launch before retrying. Choose the launcher by destination app, not model provider.
 
 **T3:** `t3_thread_launch` binds `workspaceStrategy` at launch: `existing_worktree` for a continuation or `worktree` with the intended `baseRef` for new work. Inherit unspecified project, model and modes subject to `AGENTS.md` (`Model turns`) rules for effort and fast mode; pass `runtimeMode: "auto"` when launching Codex from a `full-access` thread (omit otherwise). Pass the brief and objective in `message`. In chat, use the `link` it returns verbatim.
 
