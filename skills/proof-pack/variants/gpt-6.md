@@ -32,7 +32,7 @@ Treat back-to-back feedback as one batch. Apply all clear fixes, including trivi
 
 Assume the user missed earlier updates until they comment on the revised result or explicitly acknowledge it. Until then, carry the recap and current substantive views forward alongside new fixes. Comments on older screenshots, unrelated feedback and “continue” don’t count. Once they respond to the update, show only subsequent changes. Never wait for acknowledgement to keep working.
 
-In T3, use `html_preview` then `html_render` to show a user-paced HTML slideshow inline. Give each view a descriptive name, a brief caption, direct navigation and previous/next controls. Pair matching **A · Before** and **B · After** where useful. Show new screens alone. If inline HTML is unavailable, embed captioned screenshots directly in chat. Links alone are insufficient. For local video demos, embed the absolute MP4 path with Markdown image syntax where supported and include a direct file link. Keep PRs in the provider’s native format.
+In T3, use `html_preview` then `html_render` to show a user-paced HTML slideshow inline. Give each view a descriptive name, a brief caption, direct navigation and previous/next controls. Pair matching **A · Before** and **B · After** where useful. Show new screens alone. If inline HTML is unavailable, embed captioned screenshots directly in chat. Links alone are insufficient. Follow [Media](references/media.md) for local video delivery. Keep PRs in the provider’s native format.
 
 Use [Proof selection](references/proof-selection.md) when choosing examples. Stop here for chat alone. No PR, provider access or upload is required.
 
