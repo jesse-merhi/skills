@@ -136,7 +136,7 @@ export function installSkills({ harness, model, root, sourceRoot = sourceDefault
   };
   const preview = preflight();
   const globalRule = harness === "cursor" ? cursorRulePath(harnessRoot) : undefined;
-  const commandOptions = { binDir, sourceRoot: plan.sourceRoot, previousSourceRoot, skills: plan.skills, skillNames };
+  const commandOptions = { binDir, sourceRoot: plan.sourceRoot, previousSourceRoot, skills: plan.skills, skillNames: skillNames && plan.skills.map(skill => skill.name) };
   if (dryRun) {
     const commandPreview = planCommands(commandOptions);
     return {

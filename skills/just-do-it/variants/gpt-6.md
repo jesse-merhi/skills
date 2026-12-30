@@ -35,7 +35,7 @@ Resolve feedback and conflicts. Diagnose CI failures and fix confirmed defects. 
 
 Follow `AGENTS.md` for PR and issue comments.
 
-Confirm review and proof cover the current PR diff, conflicts are resolved and all checks available in draft have passed. Check in under `AGENTS.md` with the result, PR link, findings, fixes and CI status. Separate local results from provider-only checks. Include decisions, commands, results, platform gaps and review focus in the PR proof or in chat if missing or stale.
+Confirm review and proof cover the current PR diff, conflicts are resolved and all checks available in draft have passed. Check in under `AGENTS.md` with the result, PR link, findings, fixes and CI status. Separate local results from provider-only checks. Keep routine checks in the readiness update. Put only consequential limits and decisions beside the affected claims in the PR.
 
 Recheck the base and head. If either changed, reassess the diff, conflicts and checks. Repeat only the steps whose results no longer apply. Mark the draft ready once all conditions hold. Report checks triggered by readiness as pending until verified. Follow [wait-efficiently](../wait-efficiently/SKILL.md) while checks or reviews are pending and before handing back.
 

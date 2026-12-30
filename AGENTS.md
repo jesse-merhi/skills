@@ -15,7 +15,7 @@ Lead with the outcome. Next to it, put anything that changes how far the result 
 - As you implement, keep a running list of the taste and design choices the user left open. In the final reply, briefly pair each choice with the alternatives you actually considered. Workers pass their lists to the coordinator to include. Skip the list if there were no such choices.
 - Keep internal notes and private discussion out of writing for other audiences.
 - Show visible or runnable changes as **A · Before** and **B · After**, side by side or stacked. Summarize internal changes in one sentence. New screens and files stand alone.
-  - Show and caption matching screenshots. Record flow or motion with [show-video](skills/show-video/SKILL.md).
+  - Use [proof-pack](skills/proof-pack/SKILL.md) for every UI handoff, including local work. Show an inline screenshot gallery in chat, skipping trivial fixes on follow-ups. Use [show-video](skills/show-video/SKILL.md) only for motion or timing unless asked.
   - Use an [A/B diagram](skills/design-technical-diagrams/SKILL.md) for added, removed or moved components, caches, queues or services. Skip ASCII art.
   - Show actual code without diff marks, and actual commands, API requests and outputs as text.
 - Show visuals in chat, without hosting or uploading, and check them before showing. If blocked, give the reason and local link.
@@ -151,7 +151,7 @@ Keep Docker, signed-in browser work, large builds and anything that has to run o
 - Avoid forced deletion (`rm -f`, `rm -rf`, `--force`) in routine cleanup. Use plain `rm` for verified disposable files and `rmdir` for empty directories. Inspect any blocked target and error before retrying.
 - Load relevant skills only. The user's instructions take precedence. Name the skill and quote any rule causing a pause, question or departure from the request.
 - Work on a branch in a dedicated git worktree. Never push agent-authored commits to the default branch.
-- Push, open or update PRs only when the user or an authorized workflow asks. You may push conflict and check fixes to a PR this thread opened, as `wait-efficiently` describes. Otherwise show a local checkpoint. Use `pr-proof-pack` after pushing finished work.
+- Push, open or update PRs only when the user or an authorized workflow asks. You may push conflict and check fixes to a PR this thread opened, as `wait-efficiently` describes. Otherwise show a local checkpoint. Use `proof-pack` to explain finished work in chat and refresh PR evidence after pushing.
 - Keep each story and follow-ups in one PR. Use `gh stack` only for dependent review units.
 - When finished work has an open PR, run [code-review](skills/code-review/SKILL.md) without waiting to be asked. For finished work without a PR, suggest it once. Skip both if the user waived it or it has run and the PR's own changes haven't materially changed since. A clean merge of the base branch doesn't count.
 - Before marking ready or merging, get `code-review` on current changes unless the user waives it. Check in with findings, fixes, proof and CI.

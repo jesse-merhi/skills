@@ -1,10 +1,10 @@
 # Proof selection
 
-Start from the PR's main claim and select one or more pieces of evidence that lets a reviewer verify the claims easily. Tests, builds, CI, and validator runs are not considered easy to review evidence.
+For each changed behavior, choose the smallest example that lets someone see the result. If the evidence covers only part of a claim, narrow the claim or state the limit beside it.
 
 ## Comparisons
 
-Show UI screenshots and short values side by side in a Markdown table with the headers `Before: <what happened before>` and `After: <what happens now>`. Give each compared state its own row, adding a first column that names the state when there are several. Highlight the changed values or visible behavior.
+In PRs, show UI screenshots and short values side by side in a Markdown table with the headers `Before: <what happened before>` and `After: <what happens now>`. Give each compared state its own row, adding a first column that names the state when there are several. Highlight the changed values or visible behavior.
 
 Use text for a textual comparison and matched media for a visual comparison. Table cells cannot hold fenced blocks or rendered videos, so show multi-line output and recordings as separate blocks, each labeled with what it shows, such as `Before: <what happened before>`.
 
@@ -18,7 +18,7 @@ If the evidence is text based e.g.
 
 Use a fenced block, a short request/response example, or a small Markdown table.
 
-Focused before/after source can explain a code change. Use actual source, mark omissions and add plain captions explaining the important lines. Keep it separate from observed runtime evidence; unavailable media or execution remains a stated gap, not proof supplied by the excerpt.
+If the reader asks for source, use actual excerpts, mark omissions and distinguish them from observed behavior.
 
 However if the text based content has important visual traits then consider visual evidence. e.g.
 - appearance, spacing, hierarchy, responsive layout, or rendered output;
@@ -29,17 +29,13 @@ However if the text based content has important visual traits then consider visu
 
 ## Visual Evidence
 
-Visual evidence is either in the form of image or video.
-
-Inspect the images and play recordings before upload. Check that text is readable and actions are easy to follow.
-
-Do not use diagrams in place of visual evidence.
+Show actual product states and interactions. Diagrams can explain how the parts fit together but cannot demonstrate behavior.
 
 ## Choosing Evidence types
 
 Combine evidence types when they prove different claims; omit captures that repeat what another example already shows.
 
-- **UI or interaction:** use actual product screenshots for a static appearance, layout, responsive, or rendered-state change. But also include an edited recording for motion, timing, gesture, or a manual interaction.
+- **UI or interaction:** use actual product screenshots for a static appearance, layout, responsive, or rendered-state change. Show successive states with stills. Use a recording for motion or timing.
 - **API or backend:** show the representative request, response, and persisted or rejected state as copyable text.
 - **Infrastructure, migration, worker, or scheduled job:** show the operator input and resulting resource, record, delivery, cleanup, or rollback.
 - **Test-only:** demonstrate the product behavior the test protects.
@@ -47,6 +43,6 @@ Combine evidence types when they prove different claims; omit captures that repe
 
 ## Workflow based evidence
 
-When a PR introduces or materially changes a system or workflow, you may also load `design-technical-diagrams` and include a diagram.
+When a change introduces or materially changes a system or workflow, you may also load `design-technical-diagrams` and include a diagram.
 
-Place the diagram before the practical proof and introduce it with what the reviewer should learn.
+Place it beside the task it explains.
