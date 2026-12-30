@@ -116,4 +116,3 @@ Name the final review mode in the round record.
 - **Full or restricted council with a targeted re-check** when a council review closes on a clean targeted round. Name the council round and whether it was full or restricted. Give the reason each re-check reviewer was selected.
 
 Never carry confidence onto later edits or call unreviewed repairs approved. Leave readiness and the check-in to the caller. Include any [show-video](../show-video/SKILL.md) recording. A clean or findings-only review needs no new one by itself.
-
