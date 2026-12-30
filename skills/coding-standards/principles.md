@@ -168,7 +168,7 @@ typescript-eslint's recommended set catches the TypeScript mistakes the compiler
 
 `strict-types` · `typescript`
 
-`any` and type assertions tell the checker to stop looking, so the first wrong assumption surfaces at runtime instead of at the keyboard. Describe the real type, or validate the value at the boundary.
+`any` and type assertions tell the checker to stop looking, so the first wrong assumption surfaces at runtime instead of at the keyboard. Describe the real type, or validate the value at the boundary. Never use `as any`; check in with the reason before adding an unavoidable `any`, `@ts-ignore`, or `@ts-expect-error` (stricter repository bans still apply).
 
 ## Components render as pure functions
 
