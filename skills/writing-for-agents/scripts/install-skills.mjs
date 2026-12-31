@@ -41,21 +41,29 @@ function writeCursorRule(rule, instructions) {
   fs.writeFileSync(rule, cursorRuleHeader + instructions);
 }
 
-const decodeClaudeSettings = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Struct({ promptCacheTtl: Schema.optional(Schema.Unknown) })));
+const requiredClaudeSettings = [
+  { name: "promptCacheTtl", value: "1h", guide: "One-hour prompt cache" },
+  { name: "autoMemoryEnabled", value: false, guide: "No automatic memory" },
+];
+const decodeClaudeSettings = Schema.decodeUnknownSync(Schema.fromJsonString(Schema.Record(Schema.String, Schema.Unknown)));
 
-// Only reports the setting. Whoever runs the install adds it, because a different value may be the user's choice.
-function promptCacheNotice(harnessRoot) {
+// Only reports the settings. Whoever runs the install adds them, because a different value may be the user's choice.
+function claudeSettingsNotices(harnessRoot) {
   const file = path.join(harnessRoot, "settings.json");
-  let lifetime;
+  let settings = {};
   try {
-    lifetime = decodeClaudeSettings(fs.readFileSync(file, "utf8")).promptCacheTtl;
+    settings = decodeClaudeSettings(fs.readFileSync(file, "utf8"));
   } catch (error) {
     const missingFile = error instanceof Error && "code" in error && error.code === "ENOENT";
-    if (!missingFile) return `Could not check the required "promptCacheTtl": "1h" setting in ${file}: ${String(error)}`;
+    if (!missingFile) return [`Could not check the required Claude Code settings in ${file}: ${String(error)}`];
   }
-  if (lifetime === "1h") return undefined;
-  if (lifetime === undefined) return `Required Claude Code setting missing: add "promptCacheTtl": "1h" to ${file}. See "One-hour prompt cache" in INSTALL.md.`;
-  return `Claude Code's "promptCacheTtl" is ${JSON.stringify(lifetime)} in ${file}, but this setup requires "1h". Ask the user before changing it.`;
+  return requiredClaudeSettings.flatMap(({ name, value, guide }) => {
+    const current = settings[name];
+    const required = JSON.stringify(value);
+    if (current === value) return [];
+    if (current === undefined) return [`Required Claude Code setting missing: add "${name}": ${required} to ${file}. See "${guide}" in INSTALL.md.`];
+    return [`Claude Code's "${name}" is ${JSON.stringify(current)} in ${file}, but this setup requires ${required}. Ask the user before changing it.`];
+  });
 }
 
 function withHarnessInstallationLock(harnessRoot, operation) {
@@ -204,9 +212,9 @@ export function runInstaller() {
       sessionId: Option.getOrUndefined(options.session), requireExact: options.requireExact, dryRun: options.dryRun,
       skillNames: options.skills.length === 0 ? undefined : options.skills,
     }));
-    const settingsNotice = result.harness === "claude" ? promptCacheNotice(result.root) : undefined;
+    const settingsNotices = result.harness === "claude" ? claudeSettingsNotices(result.root) : [];
     // stderr, so scripts that discard stdout still show it.
-    if (settingsNotice !== undefined) yield* Console.error(settingsNotice);
+    for (const notice of settingsNotices) yield* Console.error(notice);
     if (options.json) return yield* Console.log(JSON.stringify(result));
     yield* Console.log(`${options.dryRun ? "Would install" : "Installed"} ${result.skillCount} skills for ${result.harness}: ${result.profile}\nRoot: ${result.root}`);
     yield* Console.log(`Commands: ${result.commands.length} in ${result.binDir} (${result.commandsChanged} changed, ${result.commandsRetired} retired)`);
