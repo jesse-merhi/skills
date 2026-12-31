@@ -10,12 +10,12 @@ metadata:
 
 **The default is no new test.** Agents write the code, agents write its tests, and people use the result. A test written alongside the code mostly repeats what its author already believed, and nobody can write one for a problem they don't know about. So prove a change by using it the way a person would, and keep a permanent test only when it earns its upkeep on every later run.
 
-- **A test earns its place** when it runs a whole journey people depend on, breaking that journey would really hurt them, and nobody would notice otherwise.
-- **Fixing a bug doesn't call for a regression test.** Reproduce the bug, fix it, show the fix working and stop.
+- **A test earns its place** when it runs a whole journey people depend on, breaking that journey would really hurt them, and nothing else would catch it before it reached them.
+- **Fixing a bug doesn't call for a regression test.** Reproduce the bug, fix it, show the fix working, run the required checks and stop there.
 - **Do not add a unit test without the user's explicit approval.** Say what serious harm it prevents and why no journey can catch it. Complexity, purity, many edge cases or a faster isolated test do not justify an exception. Working unattended, don't add it; report the case instead.
 - **"No test needed" is a good answer.** Don't make up for it with a smaller test. Keep tests and checks that the user or the repository explicitly requires.
 
-When a test does earn its place, go through the software's supported interfaces with real first-party collaborators and stores. Use end-to-end tests for complete user journeys and UI or native interactions. Hold existing tests to the same standard and retire those that fall short. No test or deletion quota.
+When a test does earn its place, go through the software's supported interfaces with real first-party collaborators and stores. Use end-to-end tests for complete user journeys and UI or native interactions. Retire existing tests in the affected area that protect nothing serious or repeat other proof. Keep one that is the only guard against a security failure, a leak, lost data or an outage. No test or deletion quota.
 
 Keep complete journeys that prove useful actions and lasting results. Prefer clear code to dedicated tests for configuration, plumbing, routine helpers and obvious guards. A unique branch, prior bug, sensitive category, coverage percentage, failing mutant or runner entry alone does not justify a test.
 
@@ -46,7 +46,7 @@ Use temporary scripts, scratch tests and manual checks for investigation. Keep r
 
 Limit cleanup to affected behavior. Rewrite weak tests only where protection matters. Preserve a failing test's expected result unless authorized behavior changed or evidence disproves it; record why. Do not weaken assertions to match a bug.
 
-When you delete a test because another covers it and the loss would matter, run the surviving test on clean code, reintroduce the fault in isolation and rerun the test. Confirm the intended assertion fails, then restore the code and check it passes again. A setup error, unrelated timeout or skipped assertion proves nothing. If the fault slips through, restore the missing protection. Add no tooling for this.
+If a test for a fix is required or earns its place, confirm it fails for the intended reason without the fix and passes with it. When you delete a test because another covers it and the loss would matter, run the surviving test on clean code, reintroduce the fault in isolation and rerun the test. Confirm the intended assertion fails, then restore the code and check it passes again. A setup error, unrelated timeout or skipped assertion proves nothing. If the fault slips through, restore the missing protection. Add no tooling for this.
 
 ## Backend
 
