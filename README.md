@@ -213,7 +213,7 @@ Independent reviewers assess the result without inheriting implementation ration
 
 | Skill | What it does |
 | --- | --- |
-| [`writing-good-tests`](skills/writing-good-tests/SKILL.md) | Prioritizes integration tests with real stores and end-to-end tests for complete journeys. Uses temporary checks for investigation. Requires explicit user approval before adding any unit test. |
+| [`writing-good-tests`](skills/writing-good-tests/SKILL.md) | Defaults to no new test. Proves changes by using them, and keeps permanent tests only for journeys whose failure would really hurt people. Requires explicit user approval before adding any unit test. |
 | [`coding-standards`](skills/coding-standards/SKILL.md) | Applies standards using native checks and local guidance, records honest coverage, and translates unfamiliar stacks on demand. |
 
 ### Context and handoff
