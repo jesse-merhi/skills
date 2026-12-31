@@ -172,9 +172,25 @@ See Anthropic's [cache lifetime guide](https://code.claude.com/docs/en/prompt-ca
   environment or the `env` settings, because both override it.
 - **Claude Code older than 2.1.242:** it ignores the setting. Tell the user to update.
 
+### No automatic memory
+
+Every Claude Code install from this repo requires `"autoMemoryEnabled": false` in the
+same `settings.json` files. Automatic memory saves notes that go stale and loads them
+into later sessions. Lasting rules belong in `AGENTS.md` or
+`~/.config/agents/local.md`, where the user can review them.
+
+- **Missing:** add it and keep every other setting.
+- **Set to `true`:** ask the user before changing it. Do the same if
+  `CLAUDE_CODE_DISABLE_AUTO_MEMORY=0` is set in the environment or the `env` settings,
+  because it overrides the setting.
+- **Notes already saved** in `projects/*/memory/`: leave them. Tell the user they exist
+  and delete them only if asked.
+
+### Settings check
+
 Claude installs with `./install-skills`, including `--dry-run`, report a missing or
-different `promptCacheTtl`. They don't check those overrides and never edit
-`settings.json`.
+different `promptCacheTtl` or `autoMemoryEnabled`. They don't check the environment
+overrides and never edit `settings.json`.
 
 ## 4. Configure Codex interaction
 
@@ -197,6 +213,24 @@ codex features enable secret_auth_storage
 If a feature is absent from the list, report that the installed Codex version
 does not support it and continue installing the skills. A new Codex task or app
 restart may be required before an existing session picks up the change.
+
+Turn off Codex memory for the same reason as [Claude's](#no-automatic-memory). Set
+`memories = false` under `[features]` in `${CODEX_HOME:-$HOME/.codex}/config.toml`, and
+ask first if it is `true`. Edit the file directly: `codex features disable memories`
+writes nothing while memory is off by default, so a later default could turn it on.
+Check the result with `codex features list`.
+
+In the same file, set `ambient-suggestions-enabled = false` under `[desktop]` if the
+ChatGPT desktop app is installed. It turns off the suggestions on the app's home page,
+which are on by default.
+
+ChatGPT memory belongs to the user's account, not `config.toml`. Turn it off yourself at
+`https://chatgpt.com/settings/personalization`, in a browser where the user is signed in
+or in the ChatGPT app with computer use. Turn off **Enable memory**, **Reference my
+writing style**, **Personalized suggestions** and **Reference record history**. A greyed
+out switch may be set by the workspace. Leave **Fast answers** alone because it doesn't
+use memory. Never use the delete buttons unless asked. If you can't control a signed-in
+page, ask the user to do it.
 
 Link `REPO/codex/findings-reviewer.config.toml` to
 `${CODEX_HOME:-$HOME/.codex}/findings-reviewer.config.toml`. Survey the
@@ -329,6 +363,9 @@ Cursor has no global `AGENTS.md` file, so the Cursor install also copies
 every project. Rerun the install after changing `AGENTS.md`. Cursor also
 loads `~/.claude/skills` and `~/.codex/skills` and doesn't document which copy of
 a repeated skill name wins. Check the loaded copies in Cursor's skills settings.
+If the Cursor app is installed and its settings offer **Memories**, turn it off with
+computer use, or ask the user if you can't, for the same reason as
+[Claude's](#no-automatic-memory).
 
 Run the command matching the requested profile. `astra`, `sol`, `luna` and their
 full model IDs also select `gpt-6`. For Gemini CLI, `auto`, `pro`, `flash`, and

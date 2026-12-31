@@ -318,7 +318,7 @@ test("switches profiles through stable links without changing other skills or se
   assert.throws(() => installSkills({ ...current, harness: "claude", model: "fable" }), /unsupported model family/u);
 });
 
-test("Claude installs report a missing or different prompt cache lifetime without editing settings", (t) => {
+test("Claude installs report missing or different required settings without editing settings", (t) => {
   const { root, binDir } = fixture(t);
   const settings = path.join(root, "settings.json");
   const install = (...options) => {
@@ -326,18 +326,18 @@ test("Claude installs report a missing or different prompt cache lifetime withou
     assert.equal(run.status, 0, run.stderr);
     return run.stderr;
   };
-  const missing = /setting missing: add "promptCacheTtl": "1h"/u;
+  const missing = /setting missing: add "promptCacheTtl": "1h"[^]*setting missing: add "autoMemoryEnabled": false/u;
   assert.match(install("--dry-run"), missing);
   fs.mkdirSync(root);
   fs.writeFileSync(settings, '{"model":"opus"}');
   assert.match(install(), missing);
   assert.equal(fs.readFileSync(settings, "utf8"), '{"model":"opus"}');
-  fs.writeFileSync(settings, '{"promptCacheTtl":"5m"}');
-  assert.match(install("--dry-run"), /is "5m" .* Ask the user before changing it/u);
+  fs.writeFileSync(settings, '{"promptCacheTtl":"5m","autoMemoryEnabled":true}');
+  assert.match(install("--dry-run"), /is "5m" .* Ask the user before changing it[^]*is true .* requires false\. Ask the user before changing it/u);
   fs.writeFileSync(settings, '{"promptCacheTtl":');
   assert.match(install("--dry-run"), /Could not check/u);
-  fs.writeFileSync(settings, '{"promptCacheTtl":"1h"}');
-  assert.doesNotMatch(install("--dry-run"), /promptCacheTtl/u);
+  fs.writeFileSync(settings, '{"promptCacheTtl":"1h","autoMemoryEnabled":false}');
+  assert.doesNotMatch(install("--dry-run"), /promptCacheTtl|autoMemoryEnabled/u);
 });
 
 for (const { profile, models, futureModel } of [
