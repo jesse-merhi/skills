@@ -15,6 +15,8 @@ Compare the original request, ticket and follow-ups with the final diff or finis
 
 In chat and PRs, lead with what people can do now, then walk through the main tasks. Start where the person would discover the feature. Show the action and its result together. Show each step with real screenshots. Use [live recordings](references/media.md) only when the claim depends on motion or timing, such as a gesture, transition or layout jump, or when explicitly requested; follow [game-dev](../game-dev/SKILL.md#film-gameplay-for-developers) for gameplay and keep recordings outside [temporary storage](../cleanup/SKILL.md#during-a-task). Multiple steps alone call for stills. For nonvisual work, show representative input and actual output. Pair comparable before and after states. Show a new capability on its own.
 
+For UI changes, draw a box around the affected area on each real screenshot. Attach a short, plain-language label to each box. On A, say what happened before. On B, say what changed and why it helps. For example, “Checkmark at the far right” and “Checkmark beside the name for easier scanning”. A shared caption alone is insufficient. Anchor boxes and labels to the image as it scales. If space is tight, key each box to a numbered note beside its screenshot. Keep the UI readable.
+
 Finish with short lists of every meaningful change in the revision, in this order. Skip empty lists.
 
 - **What you asked for** — match each outcome to an explicit request. Keep local follow-ups distinct from what the PR includes.
@@ -32,7 +34,9 @@ Treat back-to-back feedback as one batch. Apply all clear fixes, including trivi
 
 Assume the user missed earlier updates until they comment on the revised result or explicitly acknowledge it. Until then, carry the recap and current substantive views forward alongside new fixes. Comments on older screenshots, unrelated feedback and “continue” don’t count. Once they respond to the update, show only subsequent changes. Never wait for acknowledgement to keep working.
 
-In T3, use `html_preview` then `html_render` to show a user-paced HTML slideshow inline. Give each view a descriptive name, a brief caption, direct navigation and previous/next controls. Pair matching **A · Before** and **B · After** where useful. Show new screens alone. If inline HTML is unavailable, embed captioned screenshots directly in chat. Links alone are insufficient. Follow [Media](references/media.md) for local video delivery. Keep PRs in the provider’s native format.
+In T3, show a user-paced inline gallery with named views, direct navigation and previous/next buttons. Show matching **A · Before** on the left and **B · After** on the right at the same scale. Show new screens alone. If the pair becomes hard to read, use a full-width Before/After switch that keeps the same view and framing. Let readers hide the annotations. Size to the chat pane, with wrapping controls and comfortable tap targets. No hover-only actions or horizontal page scrolling.
+
+Before `html_render`, check `html_preview` at desktop and phone widths (e.g. 728 and 360 CSS pixels). Inspect the tightest view in both layouts for readable details, accurate marks and reachable controls. If inline HTML is unavailable, embed captioned screenshots directly in chat. Links alone are insufficient. Follow [Media](references/media.md) for local video delivery. Keep PRs in the provider’s native format.
 
 Use [Proof selection](references/proof-selection.md) when choosing examples. Stop here for chat alone. No PR, provider access or upload is required.
 
