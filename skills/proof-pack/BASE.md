@@ -15,7 +15,7 @@ Compare the original request, ticket and follow-ups with the final diff or finis
 
 In chat and PRs, lead with what people can do now, then walk through the main tasks. Start where the person would discover the feature. Show the action and its result together. Show each step with real screenshots. Use [live recordings](references/media.md) only when the claim depends on motion or timing, such as a gesture, transition or layout jump, or when explicitly requested; follow [game-dev](../game-dev/SKILL.md#film-gameplay-for-developers) for gameplay and keep recordings outside [temporary storage](../cleanup/SKILL.md#during-a-task). Multiple steps alone call for stills. For nonvisual work, show representative input and actual output. Pair comparable before and after states. Show a new capability on its own.
 
-Mark the changed UI directly on real screenshots. Use a light outline or arrow with a short caption explaining what changed for the user. Anchor marks to the image so they stay aligned as it scales. Keep labels clear of the evidence. Skip decoration where the change is obvious.
+For UI changes, draw a box around the affected area on each real screenshot. Attach a short, plain-language label to each box. On A, say what happened before. On B, say what changed and why it helps. For example, “Checkmark at the far right” and “Checkmark beside the name for easier scanning”. A shared caption alone is insufficient. Anchor boxes and labels to the image as it scales. If space is tight, key each box to a numbered note beside its screenshot. Keep the UI readable.
 
 Finish with short lists of every meaningful change in the revision, in this order. Skip empty lists.
 
