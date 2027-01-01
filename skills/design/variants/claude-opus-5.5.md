@@ -38,9 +38,13 @@ Use [design-critique](../design-critique/SKILL.md) on working prototypes before 
 
 Preserve the product’s visual language unless the brief asks for a new direction. Avoid examples the user has rejected.
 
+Reuse the product’s own table, dropdown, filter, tabs, panel and icons before building new ones. If a shared component falls short, extend it where the product owns it and check the other places that use it.
+
+Group content inside a card with spacing and headings, without another card, outline or tinted panel. Lines between rows are fine. Centre icons on the first line of the text beside them, give items in a row the same height and keep padding even.
+
 Keep the common task direct. Put controls beside what they change. Separate actions on the current item from navigation to a collection. Keep advanced settings optional and put them at the step they affect. Let people see the result as they edit without entering the same information twice. Keep the main action reachable as content grows.
 
-Show a few choices directly, wrapping or stacking them on narrow screens. Keep routine settings visible and grouped. Reserve labelled disclosures for optional details. Use a dropdown for larger sets of familiar values and search for long lists. Keep the selection visible afterwards. Tabs switch views. Give actions a clear button and repeated items consistent controls.
+Show a few choices directly, wrapping or stacking them on narrow screens. Keep routine settings visible and grouped. Reserve labelled disclosures for optional details. Use a dropdown for larger sets of familiar values and search for long lists. Keep the selection visible afterwards and the dropdown’s width steady as it changes. Tabs switch views. Give actions a clear button and repeated items consistent controls.
 
 On phones, prefer a familiar icon alone when its context makes the action obvious, such as + beside a collection title. Keep a clear accessible name and a generous tap target. Label ambiguous or consequential actions visibly.
 
