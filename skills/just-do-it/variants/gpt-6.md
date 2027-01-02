@@ -21,6 +21,8 @@ Use [code-review](../code-review/SKILL.md) to simplify and review the full branc
 
 ## 3. Publish the draft
 
+Explicit invocation authorizes pushing the task branch and opening or updating the user's PR without further publication approval. All other check-ins still apply.
+
 Identify which CI and automatic reviews run on draft creation, pushes and readiness. Explicit invocation authorizes those configured jobs, including paid Blacksmith runners even if billing is unclear. Other spending and manual CI still follow `AGENTS.md`.
 
 Before every push or CI trigger, pass all locally reproducible checks on the revision being published. Match CI commands, versions, flags and full scope. Distinguish provider-only and platform-only checks from missing prerequisites. Diagnose failures and resolve gaps or check in before triggering CI. Never suppress checks or dispatch, rerun, push or toggle readiness just to get green results on unchanged code.
